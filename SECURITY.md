@@ -1,42 +1,14 @@
-# Security policy
+# Security and privacy
 
-## Supported version
+Security fixes target the current Skyhaven code on the main branch.
 
-Open Pixel is currently a hackathon prototype. Security fixes target `main`.
+## Where data lives
 
-## Reporting a vulnerability
+- Solo progress is stored in the browser. Anyone with access to an exported world can read its contents. Keep personal saves out of public issues and pull requests.
+- The website serves the static game. It does not need credentials or a database.
+- The optional Express server trusts the players on its network. Room codes select a shared beacon. They provide no authentication. Players share their chosen names, positions, greetings and goal progress. Beacon milestones are written to the host’s data directory.
+- The server also provides unauthenticated world and crest endpoints. Run it only on a trusted private network. For public hosting, serve only the contents of the public directory.
 
-Please open a private report through GitHub Security Advisories if available, or contact the maintainers directly.
+## Report a problem
 
-Do not publicly disclose wallet, Supabase, or signing issues before maintainers can respond.
-
-## Wallet safety policy
-
-Open Pixel must remain guest-first. Wallet proof is optional.
-
-MVP wallet code may only use:
-
-- `eth_requestAccounts`
-- `personal_sign`
-
-Do not add these without review:
-
-- transactions
-- token approvals
-- NFT approvals
-- permits
-- swaps
-- marketplace order signing
-- blind hex signing
-
-## Secret handling
-
-Never commit:
-
-- Supabase `service_role` keys
-- wallet private keys
-- seed phrases
-- API keys
-- `.env` files
-
-Frontend may use Supabase anon key only.
+Use GitHub’s private vulnerability reporting option when available, or contact a maintainer privately. Include the affected version, browser, steps to reproduce and expected behavior. Remove credentials, personal data and private network addresses.

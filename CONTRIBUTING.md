@@ -1,38 +1,25 @@
-# Contributing
+# Contributing to Open Pixel
 
-Thanks for helping build Open Pixel.
+Use Node.js 24 and `npm ci`. Run `npm start` and visit [the development page](http://localhost:3000/src/skyhaven_source.html). It loads the editable scripts and styles. The root URL serves the last bundled game.
 
-## Development
+## Where to make changes
 
-```bash
-npm install
-npm run build
-npm run dev:game
-npm run dev:web
-```
+| Area | Files |
+| --- | --- |
+| World, input, animations and Web Audio | [Scene](src/skyhaven_source.html), [islands](src/islands.js), [scenery](src/scenery.js) |
+| Inventory, trading, recipes and timers | [Economy](src/economy.js), [market](src/market.js) |
+| Townspeople and transport | [Villagers](src/villagers.js) |
+| HUD, saves and placement | [Haven](src/haven.js) |
+| LAN sessions and shared objectives | [Client](src/cooperative.js), [server](server/cooperative.js) |
+| Offline distribution | [Pack script](scripts/pack.js) |
+| Player and agent controls | [Playwright driver](tests/play.js), [testing guide](TESTING.md) |
 
-## Repo hygiene
+## Before submitting
 
-- Keep the game playable without wallet connection.
-- Do not add token, marketplace, approval, or transaction flows without a security review.
-- Put reusable proof/types code in `packages/shared`.
-- Keep Supabase `service_role` keys out of frontend env files.
-- Update docs when behavior changes.
+1. Reproduce the issue with the smallest useful input sequence. Add an assertion that checks the resulting state.
+2. For sprite changes, update the source designs and run `npm run sprites`. Include the corresponding manifest changes.
+3. Run `npm run bundle` and commit the generated `public/index.html` and `src/utilities.css` alongside their source changes. Keep the offline game self-contained.
+4. Run `npx playwright install chromium` once, then `npm run test:all`. Keep test captures, local saves and beacon data out of commits.
+5. Describe the player-visible change and how you verified it. Include a screenshot for visual changes. Document the source and redistribution terms of new art or audio.
 
-## Commit style
-
-Use small, descriptive commits:
-
-```text
-feat(game): add village resource loop
-feat(web): add wallet proof receipt
-docs: document security model
-```
-
-## Pull request checklist
-
-- [ ] `npm run build` passes.
-- [ ] README/docs updated if user-facing behavior changed.
-- [ ] No secret keys committed.
-- [ ] Wallet changes do not introduce tx/approval flows.
-- [ ] Supabase changes include RLS considerations.
+The public deployment serves only `public/`. Its root and the historical `/game/` path both open the solo game. The optional Express host enables LAN sessions. The Remotion files are trailer source material and require a separate editing setup.

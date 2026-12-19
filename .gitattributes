@@ -1,0 +1,9 @@
+* text=auto
+*.js text eol=lf
+*.cjs text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+public/index.html linguist-generated=true
+src/utilities.css linguist-generated=true
+*.png binary
+*.jpg binary

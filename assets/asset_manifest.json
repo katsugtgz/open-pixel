@@ -1,0 +1,426 @@
+{
+  "sprites": [
+    {
+      "file": "assets/sprites/hero_banner_compact.jpg",
+      "width": 560,
+      "height": 315,
+      "bytes": 51545
+    },
+    {
+      "file": "assets/sprites/ico_axe.png",
+      "width": 68,
+      "height": 68,
+      "bytes": 1348
+    },
+    {
+      "file": "assets/sprites/ico_basket.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 2102
+    },
+    {
+      "file": "assets/sprites/ico_coin.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 2059
+    },
+    {
+      "file": "assets/sprites/ico_crest_emblem.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 2696
+    },
+    {
+      "file": "assets/sprites/ico_fishing.png",
+      "width": 68,
+      "height": 68,
+      "bytes": 1383
+    },
+    {
+      "file": "assets/sprites/ico_hoe.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 1144
+    },
+    {
+      "file": "assets/sprites/ico_honey.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 2077
+    },
+    {
+      "file": "assets/sprites/ico_mushroom.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 1948
+    },
+    {
+      "file": "assets/sprites/ico_pickaxe.png",
+      "width": 68,
+      "height": 68,
+      "bytes": 1408
+    },
+    {
+      "file": "assets/sprites/ico_pumpkin.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 2034
+    },
+    {
+      "file": "assets/sprites/ico_quest_scroll.png",
+      "width": 68,
+      "height": 68,
+      "bytes": 1713
+    },
+    {
+      "file": "assets/sprites/ico_seed.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 1918
+    },
+    {
+      "file": "assets/sprites/ico_sprout.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 1481
+    },
+    {
+      "file": "assets/sprites/ico_starberry.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 2539
+    },
+    {
+      "file": "assets/sprites/ico_strawberry.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 2613
+    },
+    {
+      "file": "assets/sprites/ico_sunflower.png",
+      "width": 76,
+      "height": 76,
+      "bytes": 2033
+    },
+    {
+      "file": "assets/sprites/ico_watercan.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 1674
+    },
+    {
+      "file": "assets/sprites/ico_wheat.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 2062
+    },
+    {
+      "file": "assets/sprites/ico_wood_log.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 2181
+    },
+    {
+      "file": "assets/sprites/prop_barrel.png",
+      "width": 68,
+      "height": 68,
+      "bytes": 2110
+    },
+    {
+      "file": "assets/sprites/prop_beehive.png",
+      "width": 76,
+      "height": 76,
+      "bytes": 2525
+    },
+    {
+      "file": "assets/sprites/prop_campfire.png",
+      "width": 76,
+      "height": 76,
+      "bytes": 2327
+    },
+    {
+      "file": "assets/sprites/prop_chest.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 2654
+    },
+    {
+      "file": "assets/sprites/prop_lantern.png",
+      "width": 80,
+      "height": 80,
+      "bytes": 1342
+    },
+    {
+      "file": "assets/sprites/prop_ore_rock.png",
+      "width": 80,
+      "height": 80,
+      "bytes": 3108
+    },
+    {
+      "file": "assets/sprites/prop_sakura.png",
+      "width": 84,
+      "height": 84,
+      "bytes": 3135
+    },
+    {
+      "file": "assets/sprites/prop_scarecrow.png",
+      "width": 80,
+      "height": 80,
+      "bytes": 2174
+    },
+    {
+      "file": "assets/sprites/prop_shippingbin.png",
+      "width": 76,
+      "height": 76,
+      "bytes": 2384
+    },
+    {
+      "file": "assets/sprites/prop_sprinkler.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 1587
+    },
+    {
+      "file": "assets/sprites/prop_stump.png",
+      "width": 76,
+      "height": 76,
+      "bytes": 2055
+    },
+    {
+      "file": "assets/sprites/prop_trellis.png",
+      "width": 84,
+      "height": 84,
+      "bytes": 3221
+    },
+    {
+      "file": "assets/sprites/prop_weathervane.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 1536
+    },
+    {
+      "file": "assets/sprites/prop_workbench.png",
+      "width": 80,
+      "height": 80,
+      "bytes": 2398
+    },
+    {
+      "file": "assets/sprites/spr_cat_sit.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 2076
+    },
+    {
+      "file": "assets/sprites/spr_cat_walk.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 1985
+    },
+    {
+      "file": "assets/sprites/spr_chicken.png",
+      "width": 68,
+      "height": 68,
+      "bytes": 1596
+    },
+    {
+      "file": "assets/sprites/spr_cow.png",
+      "width": 88,
+      "height": 88,
+      "bytes": 2642
+    },
+    {
+      "file": "assets/sprites/spr_farmer_happy.png",
+      "width": 88,
+      "height": 88,
+      "bytes": 2199
+    },
+    {
+      "file": "assets/sprites/spr_farmer_idle.png",
+      "width": 88,
+      "height": 88,
+      "bytes": 2222
+    },
+    {
+      "file": "assets/sprites/spr_farmer_walk.png",
+      "width": 88,
+      "height": 88,
+      "bytes": 2047
+    },
+    {
+      "file": "assets/sprites/spr_farmer_water.png",
+      "width": 88,
+      "height": 88,
+      "bytes": 1954
+    },
+    {
+      "file": "assets/sprites/spr_heart.png",
+      "width": 48,
+      "height": 48,
+      "bytes": 982
+    },
+    {
+      "file": "assets/sprites/spr_npc_owl.png",
+      "width": 84,
+      "height": 84,
+      "bytes": 2876
+    },
+    {
+      "file": "assets/sprites/spr_sheep_graze.png",
+      "width": 80,
+      "height": 80,
+      "bytes": 2116
+    },
+    {
+      "file": "assets/sprites/spr_sheep_idle.png",
+      "width": 80,
+      "height": 80,
+      "bytes": 2290
+    },
+    {
+      "file": "assets/sprites/spr_sheep_jump.png",
+      "width": 80,
+      "height": 80,
+      "bytes": 2428
+    },
+    {
+      "file": "assets/sprites/juice.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 554
+    },
+    {
+      "file": "assets/sprites/bread.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 520
+    },
+    {
+      "file": "assets/sprites/lens.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 691
+    },
+    {
+      "file": "assets/sprites/plank.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 686
+    },
+    {
+      "file": "assets/sprites/chowder.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 709
+    },
+    {
+      "file": "assets/sprites/jam.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 545
+    },
+    {
+      "file": "assets/sprites/nectar.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 629
+    },
+    {
+      "file": "assets/sprites/moonstone.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 631
+    },
+    {
+      "file": "assets/sprites/amberBloom.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 699
+    },
+    {
+      "file": "assets/sprites/tidePearl.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 668
+    },
+    {
+      "file": "assets/sprites/carrot.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 567
+    },
+    {
+      "file": "assets/sprites/blueberry.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 684
+    },
+    {
+      "file": "assets/sprites/eggplant.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 543
+    },
+    {
+      "file": "assets/sprites/birdhouse.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 565
+    },
+    {
+      "file": "assets/sprites/flowerbox.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 783
+    },
+    {
+      "file": "assets/sprites/mailbox.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 504
+    },
+    {
+      "file": "assets/sprites/monarch.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 501
+    }
+  ],
+  "master_sheets": [
+    {
+      "file": "assets/master_sheets/sheet_03_crops_and_tools_1024x1024.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 1606684
+    },
+    {
+      "file": "assets/master_sheets/sheet_05_animals_crops_crest_1024x1024.jpg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 440260
+    },
+    {
+      "file": "assets/master_sheets/sheet_04_props_beehive_campfire_1024x1024.jpg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 531004
+    },
+    {
+      "file": "assets/master_sheets/sheet_06_axe_pickaxe_ore_owl_1024x1024.jpg",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 465729
+    },
+    {
+      "file": "assets/master_sheets/sheet_01_floating_island_hero_1344x756.jpg",
+      "width": 1344,
+      "height": 756,
+      "bytes": 865730
+    },
+    {
+      "file": "assets/master_sheets/sheet_02_farmer_sheep_cat_1024x1024.png",
+      "width": 1024,
+      "height": 1024,
+      "bytes": 2595026
+    }
+  ]
+}

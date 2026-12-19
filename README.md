@@ -1,172 +1,58 @@
-<p align="center">
-  <img src="assets/open-pixel-logo.svg" alt="Open Pixel" width="128" height="128" />
-</p>
+# Open Pixel · Skyhaven
 
-<h1 align="center">Open Pixel</h1>
+**The Lost Airship** is a farming RPG set on floating islands. Grow carrots on your first patch of soil, trade with Mira at the Lantern Market, and help three villagers bring the Skywhale mail service back to life.
 
-<p align="center">
-  <strong>Guest-first cozy pixel RPG in the browser — no token economy, with an optional read-only wallet proof.</strong>
-</p>
+**[Play in your browser](https://open-pixel-beta.vercel.app/)** · [Offline game](public/index.html) · [Field guide](docs/PLAYING.md) · [Test harness](TESTING.md)
 
-<p align="center">
-  <strong>Live demo:</strong> <a href="https://open-pixel-beta.vercel.app">https://open-pixel-beta.vercel.app</a>
-</p>
+![A farm above the clouds, with a waterfall, a crystal quarry and bridges between islands](docs/images/homestead.png)
 
-![Open Pixel gameplay](assets/open-pixel-demo.gif)
+## Your first delivery
 
-<p align="center">
-  <a href="#getting-started">Getting started</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#repository-layout">Repository layout</a> ·
-  <a href="docs/SECURITY_MODEL.md">Security model</a> ·
-  <a href="docs/VISUAL_STYLE.md">Visual style</a> ·
-  <a href="docs/ROADMAP.md">Roadmap</a>
-</p>
+1. Press **V** and choose **Stories → Mira → Plant carrots**. The camera moves to the farm and equips your seeds.
+2. Click an empty plot. Press **3** and water the same plot twice. Press **4** and click the ripe carrot.
+3. Return to **V → Stories → Mira → Deliver**. Flowers appear at the stalls as your first letter arrives.
 
----
+What happens to the next two carrots is up to you. Mira pays a premium for a different crop each morning. Pip needs ingredients for juice. You can also eat your harvest for energy or store it for a festival order.
 
-## What Is Open Pixel?
+| [Lantern Market](docs/images/market.png) | [Skywhale mail route](docs/images/skywhale.png) |
+| --- | --- |
+| ![Trading harvested carrots with Mira](docs/images/market.png) | ![Riding the Skywhale to Tidewatch Bay](docs/images/skywhale.png) |
+| Craft eight recipes, fill orders and upgrade the farm. | Deliver six letters to unlock flights. Finish nine to complete the story. |
 
-Open Pixel is a cozy browser RPG prototype inspired by social pixel worlds like Pixels.xyz. Players enter as guests, explore a farm village, gather resources, fulfill orders, earn off-chain points, and optionally create a safe wallet proof.
+## Play offline
 
-The project is intentionally **not** a token economy. There is no staking, no swaps, no NFT marketplace, and no play-to-earn financial loop. The Web3 layer is limited to an optional readable wallet signature that proves completion.
+Download [public/index.html](public/index.html) with GitHub’s **Download raw file** button and open it in Chrome. The game includes its art, sound and rendering code in one file. Click or press a key to enable sound. No account or server is needed for solo play.
 
-## Features
+**I** opens the bag, **B** folds the tool belt, and **H** hides the HUD. On a phone, swipe the tool belt or enable the touch pad in **Menu → Settings**. See the [field guide](docs/PLAYING.md) for controls, crafting, energy and island travel.
 
-> Demo GIF/video slot. Add the final gameplay capture before submission.
+**Keep your save.** Progress lives in the current browser. Before moving between the website, a downloaded copy and a local server, export your world via **Menu → Studios → Island builder**. Importing replaces the farm at the destination.
 
-<p align="center">
-  <a href="https://example.com/open-pixel-demo.mp4">
-    <img src="assets/open-pixel-demo.gif" alt="Open Pixel animated demo" width="760" />
-  </a>
-</p>
+## Play with friends on a LAN
 
-## Core value
+With Node.js 24 and npm installed, run these commands from the repository root.
 
-- Browser-based cozy resource-village loop.
-- Guest-first onboarding: no wallet required to play.
-- Deterministic resource-village loop: fast, no external API cost.
-- Optional wallet proof via readable `personal_sign` message only.
-- Supabase-backed leaderboard/proof storage using the free tier.
-- Monorepo layout for game, web claim page, and shared proof helpers.
-
-## How it works
-
-```text
-Guest player
-  → enters RPG-JS farm village
-  → plants, waters, harvests crops
-  → chops trees, mines rocks
-  → fulfills village orders
-  → earns off-chain points
-  → claims guest badge
-  → optionally signs readable wallet proof
-  → appears on leaderboard
+```sh
+npm ci
+npm start
 ```
 
-### Wallet Proof
+Open [localhost:3000](http://localhost:3000/) on the host. Friends on the same trusted network can use the host’s LAN address on port 3000. Choose **Village → Co-op** and enter the same four to eight character room code on separate devices or browser profiles.
 
-Wallet proof is deliberately narrow:
+Up to six farmers can meet, wave with **U**, and light the Twinflame beacon. One player fells a tree and another mines a crystal. The two helpers each earn 60G for their first beacon. Everyone keeps their own farm, story and inventory. The host saves beacon progress in `data/beacons/`.
 
-- Only a readable `personal_sign` message — no transaction, gas, or contract call.
-- Never requests token/NFT approvals, permits, swaps, or `setApprovalForAll`.
-- The signature proves quest completion and nothing else.
+The public website and downloaded file are solo editions. Keep the [local server](SECURITY.md) on a trusted network.
 
-Example message:
+## Develop and test
 
-```text
-Open Pixel Proof
+Edit [src/](src/) and open the [source version](http://localhost:3000/src/skyhaven_source.html) while the server is running. Rebuild the standalone file before testing.
 
-I completed the Cozy Resource-Village Loop with off-chain village points.
-
-Domain: openpixel.app
-Wallet: 0x...
-Quest Run: run_...
-Nonce: ...
-Issued At: ...
-Expiration Time: ...
-
-This signature only proves quest completion.
-It does not approve tokens, NFTs, swaps, transfers, or transactions.
+```sh
+npm run bundle
+npx playwright install chromium
+npm run play -- tests/example.json
+npm run test:all
 ```
 
-## Tech Stack
+The example plants a carrot, waters it, harvests it and fills an order through browser inputs. The [agent harness](TESTING.md) also accepts live commands and records actions for replay. The full suite plays all nine letters, exercises co-op with two browser profiles and runs 300 plot visits.
 
-- **RPG-JS** — game world, map, resource events, player variables.
-- **React + Vite** — landing page, claim page, wallet proof UX.
-- **Supabase** — persistence for players, quest runs, proofs, and the leaderboard.
-- **Browser wallet provider API** — optional `personal_sign` proof flow; no transaction library required.
-- **TypeScript** across all workspaces; Husky + lint-staged + Prettier for repo hygiene.
-
-## Getting Started
-
-Prerequisites: Node.js >= 22.
-
-```bash
-npm install
-npm run build
-```
-
-Run the game:
-
-```bash
-npm run dev:game
-```
-
-Run the web app:
-
-```bash
-cp .env.example .env
-npm run dev:web
-```
-
-Supabase setup:
-
-```bash
-# In Supabase SQL editor, paste and run supabase/schema.sql
-```
-
-Then set the following in `.env`:
-
-```bash
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-or-anon-key
-VITE_GAME_URL=/game
-```
-
-> Never expose a Supabase `service_role` key in the browser. This repo only expects an anon/publishable key on the frontend.
-
-## Repository Layout
-
-```text
-open-pixel/
-  apps/
-    game/       # RPG-JS game: map, village, resource loop
-    web/        # React/Vite claim page, wallet proof, leaderboard shell
-  packages/
-    shared/     # proof message helpers + shared types
-  supabase/     # schema and RLS policies
-  docs/         # design, security, roadmap, contributor docs
-  assets/       # README/logo/demo media
-```
-
-## Design Choices
-
-- Fun resource-village loop before financial mechanics.
-- Off-chain progress before tokens.
-- Guest account before wallet.
-- Wallet proof before on-chain transactions.
-- Readable signatures before opaque typed-data signing.
-
-See [`docs/DESIGN.md`](docs/DESIGN.md) for the current product direction.
-
-## Documentation
-
-- Docs: [`docs/`](docs/)
-- Security model: [`docs/SECURITY_MODEL.md`](docs/SECURITY_MODEL.md)
-- Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md)
-- Security policy: [`SECURITY.md`](SECURITY.md)
-
-## License
-
-MIT. See [`LICENSE`](LICENSE).
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE) · [Credits](CREDITS.txt)

@@ -1,0 +1,553 @@
+#villageButton {
+  position: relative;
+  padding: 4px 10px 4px 7px;
+  gap: 7px;
+  border-radius: 12px;
+  background: linear-gradient(#2b5958, #173f42);
+  color: var(--paper);
+  font-size: 13px;
+}
+#villageButton img {
+  width: 27px;
+}
+#energyValue {
+  color: #ffe48d;
+  border-left: 1px solid #fff4;
+  padding-left: 7px;
+  font-variant-numeric: tabular-nums;
+}
+#energyValue::before {
+  content: '';
+  display: inline-block;
+  background: #ffcd4a;
+  width: 10px;
+  height: 14px;
+  clip-path: polygon(44% 0, 100% 0, 61% 42%, 100% 42%, 15% 100%, 36% 58%, 0 58%);
+  vertical-align: -2px;
+  margin-right: 3px;
+}
+#energyValue.low {
+  color: #ffad8c;
+}
+#marketDot {
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  border-radius: 50%;
+  width: 13px;
+  height: 13px;
+  background: #ff7851;
+  border: 2px solid var(--rim);
+}
+#villageButton:hover,
+#harvestHudBox:hover {
+  filter: brightness(1.1);
+}
+#villageModal {
+  padding: 10px;
+  background: rgba(10, 35, 45, 0.6);
+}
+#marketBook {
+  width: min(620px, 100%);
+  max-height: 96vh;
+  max-height: calc(100dvh - 24px);
+  display: flex;
+  flex-direction: column;
+  background: #fff7e1;
+  border-radius: 20px;
+  overflow: hidden;
+  color: var(--ink);
+  border: 3px solid var(--rim);
+  box-shadow:
+    0 5px 0 var(--rim),
+    0 16px 40px #12384866;
+  font:
+    600 14px/1.43 system-ui,
+    sans-serif;
+}
+#marketBook img {
+  image-rendering: pixelated;
+}
+#marketHeader {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 13px 17px;
+  color: var(--paper);
+  background: linear-gradient(110deg, #183844, #245653);
+  flex: none;
+}
+#marketHeader h2 {
+  font:
+    700 26px/1.1 Georgia,
+    serif;
+}
+#marketMeta {
+  font-size: 12px;
+  color: #ffda84;
+  margin-top: 3px;
+  font-variant-numeric: tabular-nums;
+}
+#marketHeader img {
+  width: 44px;
+}
+#marketBook button {
+  font-weight: 800;
+  transition:
+    background 0.14s,
+    transform 0.14s;
+  touch-action: manipulation;
+}
+#coopButton,
+#closeMarket {
+  padding: 7px 12px;
+  color: #fff6d7;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px #fff4;
+  background: #fff1;
+  flex: none;
+}
+#coopButton {
+  margin-left: auto;
+}
+#closeMarket {
+  font-size: 22px;
+  width: 36px;
+  line-height: 1;
+  padding: 7px;
+}
+#marketBook button:enabled:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+#marketBook button:enabled:active {
+  transform: translateY(1px);
+}
+#marketTabs {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  padding: 4px 9px;
+  gap: 2px;
+  background: #f5e5bd;
+  box-shadow: 0 1px #cdb98d;
+  flex: none;
+}
+#marketTabs button {
+  border-radius: 9px;
+  height: 36px;
+  font-size: 13px;
+  color: #665331;
+}
+#marketTabs [aria-selected='true'] {
+  color: #fff9dd;
+  background: #295755;
+  box-shadow: inset 0 -3px #122c2f;
+}
+#marketContent {
+  padding: 16px 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #b49463 #f1e6c7;
+  scrollbar-width: thin;
+}
+#marketContent h3 {
+  font:
+    700 22px/1.22 Georgia,
+    serif;
+  margin: 2px 0 5px;
+}
+#marketContent p {
+  color: #425652;
+  font-size: 14px;
+  font-weight: 500;
+}
+#marketContent small {
+  display: block;
+  color: #566456;
+  font-size: 12px;
+  font-weight: 650;
+  margin-top: 2px;
+}
+#marketNote {
+  background: #f2e5c6;
+  color: #3a564e;
+  padding: 10px 16px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex: none;
+}
+#skyIllustration {
+  position: relative;
+  isolation: isolate;
+  padding: 15px 17px;
+  color: #fff6da;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #315064;
+}
+#skyIllustration canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  z-index: -2;
+}
+#skyIllustration::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #132c44 0%, #16354ade 43%, transparent 85%);
+  z-index: -1;
+}
+#skyIllustration div {
+  width: 73%;
+  text-shadow: 0 2px #0b2738;
+}
+#skyIllustration div small {
+  color: #ffda88;
+  letter-spacing: 1.6px;
+  font-size: 10px;
+  font-weight: 850;
+}
+#skyIllustration div h3 {
+  font-size: 20px;
+}
+#cast {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 12px 0;
+}
+#cast button {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 7px;
+  position: relative;
+  background: #ebdec0;
+  border-radius: 13px;
+  text-align: left;
+  border: 2px solid transparent;
+}
+#cast button[aria-pressed='true'] {
+  background: #ffdf91;
+  border-color: #a2652f;
+  box-shadow: 0 2px 0 #83552a;
+}
+#cast button b {
+  background: #c93b2c;
+  color: white;
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  border-radius: 50%;
+  font-size: 12px;
+  width: 19px;
+  text-align: center;
+}
+#cast img {
+  width: 48px;
+  background: linear-gradient(#326562, #163b40);
+  border-radius: 9px;
+}
+#cast span small {
+  margin-top: 0;
+}
+.letter {
+  padding: 10px 15px 2px;
+  border: 1px solid #d7bc87;
+  background: #fffdf1;
+  border-radius: 13px;
+}
+#marketBook .letter > small {
+  color: #995529;
+  font-weight: 800;
+}
+.bookHeading {
+  margin: 2px 0 10px;
+}
+.marketRow,
+.skillLine {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px dashed #cfbc92;
+}
+.marketRow:last-child,
+.endLine {
+  border-bottom: 0;
+}
+.marketRow.activeJob {
+  background: #ffecad;
+  padding: 10px 8px;
+  border-radius: 10px;
+  margin: 6px 0;
+}
+.endLine {
+  padding-bottom: 0;
+  justify-content: space-between;
+}
+.marketRow > .goods {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+.rowCopy {
+  flex: 1;
+  min-width: 0;
+}
+.rowCopy b,
+.skillLine b {
+  font-weight: 800;
+}
+.needs {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.ingredient {
+  background: #ffead1;
+  color: #8d4622;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+.ingredient.enough {
+  background: #d9ebc5;
+  color: #215a40;
+}
+.ingredient img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+.marketAction {
+  background: var(--gold);
+  border-radius: 10px;
+  color: #512f16;
+  font-size: 13px;
+  padding: 7px 12px;
+  min-height: 36px;
+  border: 1px solid #9f6a1a;
+  box-shadow: 0 2px 0 #94591a;
+  flex: none;
+}
+.marketAction.subtle {
+  background: #e0efda;
+  border-color: #8fa689;
+  color: #204943;
+  box-shadow: 0 2px 0 #749178;
+}
+.marketAction:disabled {
+  color: #7a7668;
+  background: #e7e3d7;
+  border-color: #cfc7b1;
+  box-shadow: none;
+  cursor: default;
+}
+.energyTrack {
+  height: 8px;
+  background: #e8d9b8;
+  border-radius: 8px;
+  flex: 1;
+  overflow: hidden;
+}
+.energyTrack i {
+  height: 100%;
+  display: block;
+  background: linear-gradient(90deg, #468567, #93bf49);
+}
+@media (max-width: 550px) {
+  #villageButton {
+    font-size: 12px;
+    padding: 2px 8px;
+    gap: 5px;
+  }
+  #villageButton img {
+    width: 23px;
+  }
+  #villageModal {
+    padding: 6px;
+  }
+  #marketBook {
+    font-size: 12px;
+    border-radius: 16px;
+  }
+  #marketHeader {
+    gap: 6px;
+    padding: 10px;
+  }
+  #marketHeader h2 {
+    font-size: 20px;
+  }
+  #marketMeta {
+    font-size: 10px;
+  }
+  #marketHeader img {
+    display: none;
+  }
+  #marketContent {
+    padding: 10px;
+  }
+  #marketTabs {
+    padding: 3px;
+  }
+  #marketTabs button {
+    font-size: 11px;
+  }
+  #skyIllustration {
+    padding: 10px;
+  }
+  #skyIllustration div h3 {
+    font-size: 16px;
+  }
+  #cast {
+    gap: 4px;
+    margin: 8px 0;
+  }
+  #cast button {
+    gap: 4px;
+    padding: 4px 3px;
+    font-size: 11px;
+  }
+  #cast img {
+    width: 32px;
+  }
+  #marketContent small {
+    font-size: 10px;
+  }
+  #marketContent p {
+    font-size: 13px;
+  }
+  #marketContent h3 {
+    font-size: 19px;
+  }
+  .marketRow,
+  .skillLine {
+    gap: 5px;
+    padding: 9px 0;
+  }
+  .letter .marketRow {
+    flex-wrap: wrap;
+  }
+  .letter .rowCopy {
+    flex-basis: 100%;
+  }
+  .letter {
+    padding: 6px 10px;
+  }
+  .marketRow > .goods {
+    width: 25px;
+    height: 25px;
+  }
+  .ingredient {
+    font-size: 10px;
+    gap: 3px;
+    padding: 3px 4px;
+  }
+  .ingredient img {
+    width: 16px;
+    height: 16px;
+  }
+  .marketAction {
+    font-size: 11px;
+    padding: 6px;
+  }
+  #marketNote {
+    font-size: 11px;
+    padding: 8px;
+  }
+}
+@media (max-width: 365px) {
+  #cast img {
+    width: 25px;
+  }
+  #cast span small {
+    font-size: 9px;
+  }
+  #coopButton {
+    padding: 6px;
+  }
+  #marketMeta {
+    font-size: 9px;
+  }
+}
+@media (max-height: 500px) {
+  #marketHeader {
+    padding: 6px 12px;
+  }
+  #marketHeader img {
+    width: 32px;
+  }
+  #marketHeader h2 {
+    font-size: 18px;
+  }
+  #marketNote {
+    padding: 6px;
+  }
+}
+#villageModal {
+  z-index: 62;
+}
+#marketBook button[data-page] {
+  transition: none;
+}
+#recipePin:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  pointer-events: auto;
+  background: var(--paper);
+  border-radius: 12px;
+  border: 2px solid var(--rim);
+  padding: 5px 8px;
+  box-shadow: var(--shade);
+  font-size: 12px;
+}
+#marketContent [hidden] {
+  display: none;
+}
+#searchBag {
+  min-width: 0;
+  flex: 1;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #fffdf8;
+  border: 1px solid #ae965f;
+  font-size: 16px;
+}
+#flightModal {
+  z-index: 66;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 14px;
+  background: linear-gradient(transparent 75%, #17283b99);
+  padding: 0 8px max(24px, env(safe-area-inset-bottom));
+  color: white;
+  font-weight: 800;
+  text-shadow: 0 1px 3px #14283a;
+}
+body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnExitZen, #touchControls) {
+  display: none !important;
+}
+.flightChoices {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.flightChoices button {
+  flex: 1;
+  min-width: 42%;
+}
+#flightModal .marketAction {
+  text-shadow: none;
+}

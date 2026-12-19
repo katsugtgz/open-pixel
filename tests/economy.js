@@ -1,0 +1,143 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const createEconomy = require('../src/economy');
+// Use the actual catalog to catch discrepancies between seed cost and sale price.
+const source = fs.readFileSync(require.resolve('../src/skyhaven_source.html'), 'utf8');
+const crops = vm.runInNewContext(
+  'const ASSETS={}; (' + source.match(/const CROPS = (\{[\s\S]*?\n    \});/)[1] + ')',
+);
+const e = createEconomy(crops);
+const s = { village: e.fresh(), gold: 165, wood: 2, ore: 0, day: 1, itemsCrafted: 0 };
+const v = s.village;
+const doIt = (act, key, ref = 0, time = 100) => e.command(s, act, key, ref, time);
+const unchanged = (...args) => {
+  const before = structuredClone(s);
+  assert.equal(doIt(...args), undefined);
+  assert.deepEqual(s, before);
+};
+unchanged('order', 0, 1);
+unchanged('story', 'mira', 0);
+unchanged('start', 'nectar');
+unchanged('start', 'chowder');
+unchanged('sell', 'wooden');
+assert(doIt('buy', 'carrot'));
+unchanged('eat', 'carrot');
+assert(doIt('order', 0, 1));
+assert.equal(s.gold, 165 - e.buyPrice(s, 'carrot') + 61);
+assert(doIt('buy', 'carrot'));
+for (let i = 0; i < 80; i++) unchanged('order', 0, 1);
+v.feats.harvest++;
+assert(doIt('story', 'mira', 0));
+unchanged('story', 'mira', 0);
+assert(doIt('start', 'plank'));
+assert.equal(s.wood, 0);
+unchanged('take', 'plank', 1, 4099);
+assert(doIt('take', 'plank', 1, 4100));
+unchanged('take', 'plank', 1, 4200);
+assert(doIt('store', 'plank'));
+assert.equal(v.bag.plank, 0);
+assert(doIt('withdraw', 'plank'));
+unchanged('withdraw', 'plank');
+v.energy = 0;
+v.restAt = 100;
+assert.equal(e.spend(v, 1, 200), false);
+e.recover(v, 12100);
+assert.equal(v.energy, 1);
+assert(e.spend(v, 1, 12100));
+assert.equal(v.energy, 0);
+s.day++;
+e.dawn(s);
+assert.equal(v.energy, 100);
+assert.deepEqual(v.delivered, []);
+unchanged('order', 0, 1);
+const field = { status: 'planted', cropType: 'eggplant', stage: 0 };
+e.schedule(field, 100);
+assert(!e.grow(field, 90099));
+assert(e.grow(field, 90100));
+assert.equal(field.stage, 1);
+field.watered = true;
+e.schedule(field, 90101);
+assert(e.grow(field, 180101));
+assert.equal(field.status, 'ripe');
+assert(!e.grow(field, 270101));
+assert(e.valid(v));
+for (const bad of [
+  { bag: { wood: 1 } },
+  { skills: {} },
+  { energy: 101 },
+  { story: { mira: 4 } },
+  { jobs: [null] },
+  { chest: { carrot: -1 } },
+  { delivered: [1, 1] },
+]) {
+  assert.equal(e.valid({ ...v, ...bad }), false);
+}
+for (const k of Object.keys(e.items)) e.change(s, k, 1);
+assert.equal(e.size(v), 12);
+assert(Object.keys(v.chest).length > 0);
+assert(e.valid(v));
+for (let day = 1; day <= 365; day++) {
+  s.day = day;
+  e.dawn(s);
+  for (const k of Object.keys(e.items)) {
+    if (e.stockLeft(s, k)) assert(e.price(s, k) < e.buyPrice(s, k));
+  }
+  assert.equal(e.orders(s).length, day % 3 === 0 ? 4 : 3);
+}
+// 20k deterministic mixed commands, including stale job IDs, full bags and
+// repeated deliveries. No failed transaction may debit the farmer.
+let seed = 4752,
+  now = 100000000;
+function next(limit) {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return seed % limit;
+}
+const pick = (xs) => xs[next(xs.length)];
+let passed = 0;
+for (let i = 0; i < 20000; i++) {
+  if (i % 120 === 0) {
+    s.day++;
+    e.dawn(s);
+    s.gold += 1000;
+    v.feats.mine++;
+    v.feats.chop++;
+  }
+  const action = pick([
+    'buy',
+    'sell',
+    'eat',
+    'order',
+    'story',
+    'start',
+    'take',
+    'store',
+    'withdraw',
+    'build',
+    'buy',
+  ]);
+  const key =
+    action === 'story'
+      ? pick(Object.keys(e.people))
+      : action === 'order'
+        ? next(4)
+        : action === 'build'
+          ? pick(Object.keys(e.upgrades))
+          : action === 'start'
+            ? pick(Object.keys(e.recipes))
+            : action === 'take'
+              ? v.jobs[0]?.key
+              : pick(Object.keys(e.items));
+  const ref = action === 'story' ? v.story[key] : action === 'take' ? v.jobs[0]?.id : s.day;
+  const before = JSON.stringify(s);
+  now += 1000;
+  if (doIt(action, key, ref, now)) passed++;
+  else assert.equal(JSON.stringify(s), before);
+  assert(e.valid(v) && s.gold >= 0 && s.wood >= 0 && s.ore >= 0);
+}
+assert(passed > 1000);
+console.log(
+  'Economy · 20,000 actions, ' +
+    passed +
+    ' accepted. No duplicate claims, failed debits or invalid inventory.',
+);
