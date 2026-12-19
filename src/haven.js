@@ -10,7 +10,7 @@ function preference(key,fallback) {
   catch { return fallback; }
 }
 function addSeedSlots(descriptions) {
-  for (const key of ['carrot','blueberry','eggplant']) {
+  for (const key of ['carrot','popberry','blueberry','eggplant']) {
     const crop=CROPS[key];
     const button=document.querySelector('[data-tool="seed_wheat"]').cloneNode(true);
     button.dataset.tool='seed_'+key;
@@ -18,13 +18,14 @@ function addSeedSlots(descriptions) {
     button.querySelector('img').alt='';
     button.firstElementChild.remove();
     button.firstElementChild.textContent=crop.cost+'G';
-    button.lastElementChild.textContent=key[0].toUpperCase()+key.slice(1);
+    button.lastElementChild.textContent=key==='popberry'?'Pop Berry':key[0].toUpperCase()+key.slice(1);
     descriptions[button.dataset.tool]=button.title=crop.name+' · '+crop.cost+'G seed · '+crop.reward+'G base price'+(crop.regrows?' · Regrows':'');
     byId('slots').appendChild(button);
   }
 }
 
 function initHaven() {
+  initQuestTracking();
   window.addEventListener('blur',clearMovement);
   document.addEventListener('visibilitychange',clearMovement);
   byId('hideHud').onclick=()=>byId('btnEnterZen').click();
@@ -74,6 +75,80 @@ function renderOrder(){
   byId('questText').textContent=done?'New order tomorrow.':ready?'Tap to deliver at the board.':'Tap to select seeds. Deliver in Village → Orders.';
   byId('questProgressBar').title=state.cozyXp+' / 100 XP';
 }
+// Track a specific letter or day's order, never its successor. Missing or
+// completed quests disappear before the next autosave, including on reload.
+function trackedObjective(key) {
+  if (!key) return;
+  const guild = QUEST_DEFINITIONS.find(q => q.id === key);
+  if (guild && !state.claimedQuests[guild.id]) {
+    const progress = guild.progressFn();
+    const ready = progress >= guild.target;
+    return {
+      title: guild.title, ready,
+      step: ready ? 'Claim +' + guild.rewardGold + 'G ›' : guild.step() + ' · ' + progress + '/' + guild.target,
+      open: () => window.openQuestCraftModal('quests')
+    };
+  }
+  const v = state.village;
+  function delivery(title, cost, open, feat) {
+    const missing = Object.entries(cost).find(([item, count]) => owned(item) < count);
+    let step;
+    if (feat && !v.feats[feat]) step = featLabel[feat];
+    else if (missing) {
+      const [item, count] = missing;
+      step = economy.items[item].name + ' · ' + owned(item) + '/' + count;
+    }
+    return { title, step: step || 'Ready to deliver ›', ready: !step, open };
+  }
+  for (const [id, person] of Object.entries(economy.people)) {
+    const stage = v.story[id], story = economy.stories[id][stage];
+    if (story && key === 'story:' + id + ':' + stage)
+      return delivery(person.name + ' · ' + story[0], story[2], () => openVillage('stories', id), story[5]);
+  }
+  const order = economy.orders(state).find((row, i) => key === 'order:' + state.day + ':' + i && !v.delivered.includes(i));
+  if (order) return delivery(order[0], order[1], () => openVillage('orders'));
+}
+function trackButton(key) {
+  const active = state.trackedQuest === key;
+  return '<button type="button" data-track="' + key + '" aria-pressed="' + active + '">' +
+    (active ? 'Untrack' : 'Track') + '</button>';
+}
+function renderTrackedQuest() {
+  const goal = trackedObjective(state.trackedQuest);
+  const tracker = byId('trackedQuest');
+  tracker.hidden = !goal;
+  if (!goal) {
+    state.trackedQuest = null;
+    byId('openTracked').onclick = null;
+    return;
+  }
+  tracker.classList.toggle('ready', goal.ready);
+  byId('trackedName').textContent = goal.title;
+  if (byId('trackedStep').textContent !== goal.step) byId('trackedStep').textContent = goal.step;
+  byId('openTracked').onclick = () => {
+    goal.open();
+    // A quest may also appear on a different, hidden page (e.g. Travel).
+    document.querySelector('[id$="Modal"]:not(.hidden) [data-track][aria-pressed=true]')?.scrollIntoView({ block: 'center' });
+  };
+}
+function initQuestTracking() {
+  function choose(key) {
+    state.trackedQuest = key === state.trackedQuest ? null : key;
+    updateHud();
+    for (const button of document.querySelectorAll('[data-track]')) {
+      const active = button.dataset.track === state.trackedQuest;
+      button.setAttribute('aria-pressed', active);
+      button.textContent = active ? 'Untrack' : 'Track';
+    }
+  }
+  for (const id of ['qcPane_quests', 'marketContent']) {
+    byId(id).addEventListener('click', e => {
+      const button = e.target.closest('[data-track]');
+      if (button) choose(button.dataset.track);
+    });
+  }
+  byId('clearTracked').onclick = () => choose(null);
+}
 function cancelCraft(){
   if(!state.pendingPlacement?.fromCraft) return;
   state.pendingPlacement=null;
@@ -83,6 +158,7 @@ function cancelCraft(){
 function farmSnapshot() {
   return {
     village:state.village,
+    trackedQuest:state.trackedQuest,
     fedToday:animals.filter(a=>a.lastGift===state.day).map(a=>a.id),
     orderDone: !!state.orderDone,
     field:plots.map(({status,cropType,stage,watered,hasSprinkler,growAt})=>({status,cropType,stage,watered,hasSprinkler,growAt})),
@@ -93,6 +169,7 @@ function farmSnapshot() {
 }
 function nodeKey(n){return [n.type,n.x,n.z].join('/');}
 function restoreFarm(saved) {
+  state.trackedQuest = saved.trackedQuest ?? null;
   if(saved.village && saved.village.chest===undefined)saved.village.chest={};
   if(economy.valid(saved.village))state.village=saved.village;
   else if(saved.orderDone)state.village.delivered.push(0);
@@ -175,6 +252,7 @@ function validateExport(data) {
     ENGINE_PREFABS.some(p=>p.id===e.prefabId && p.id!=='bulldoze'))) invalid();
   if(data.crest && Object.keys(crestConfig).some(k=>typeof data.crest[k]!==typeof crestConfig[k])) invalid();
   if(data.claimedQuests && (Array.isArray(data.claimedQuests) || typeof data.claimedQuests!=='object')) invalid();
+  if(data.trackedQuest != null && typeof data.trackedQuest !== 'string') invalid();
   if((data.village!==undefined || data.version==='7.0.0') && !economy.valid(data.village)) invalid();
   if(!data.field && !['6.0.0','7.0.0'].includes(data.version)) return;
   if(!Array.isArray(data.field) || data.field.length!==25) invalid();

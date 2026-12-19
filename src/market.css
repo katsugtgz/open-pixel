@@ -125,7 +125,7 @@
 }
 #marketTabs {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(7, 1fr);
   padding: 4px 9px;
   gap: 2px;
   background: #f5e5bd;
@@ -550,4 +550,33 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
 }
 #flightModal .marketAction {
   text-shadow: none;
+}
+
+#visitModal {
+  position:fixed;inset:0;z-index:80;align-items:center;justify-content:center;
+  background:linear-gradient(#163247ef,#285252f5);overflow:auto;padding:10px;
+  color:#ffeac0;font:700 14px/1.4 system-ui,sans-serif;
+}
+#visitModal section {width:min(96vw, 960px, calc((100dvh - 160px)*1.6667));min-width:min(94vw,360px);margin:auto}
+#visitModal header,#visitModal footer,#visitBag,#visitBag span {display:flex;align-items:center;gap:10px}
+#visitModal h2 {font:bold clamp(18px,3vw,29px) Georgia,serif}
+#visitStats,#visitBag {margin-right:auto}
+#visitBag span {gap:3px}
+#visitBag img {width:26px;height:26px;image-rendering:pixelated}
+#visitModal button {border-radius:9px;padding:8px 12px;background:#ffdf8e;color:#263b37;border:2px solid #193638;box-shadow:0 3px #152b32}
+#visitModal button:enabled:hover {background:#fff2c9}
+#visitModal button:disabled {background:#dbebcc}
+#visitScene {position:relative;margin:10px 0 0}
+#visitScene button {position:absolute;top:24%;transform:translate(-50%,-50%);white-space:nowrap}
+#visitGather {left:21%}
+#visitTalk {left:78%}
+#visitScene canvas {image-rendering:pixelated;display:block;width:100%;border-radius:12px 12px 0 0;cursor:crosshair}
+#visitLine {padding:12px 14px;background:#ffefd0;color:#3e352c;border-radius:0 0 12px 12px;margin-bottom:10px}
+@media(max-width:550px),(max-height:500px){
+  #visitModal {font-size:11px}
+  #visitModal button {padding:6px}
+  #visitModal header,#visitModal footer,#visitBag {gap:4px}
+  #visitBag img {width:18px;height:18px}
+  #visitScene button {top:17%}
+  #visitLine {padding:7px}
 }

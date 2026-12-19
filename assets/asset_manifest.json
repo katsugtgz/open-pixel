@@ -283,6 +283,24 @@
       "bytes": 2428
     },
     {
+      "file": "assets/sprites/popberry.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 669
+    },
+    {
+      "file": "assets/sprites/wine.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 567
+    },
+    {
+      "file": "assets/sprites/reserve.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 646
+    },
+    {
       "file": "assets/sprites/juice.png",
       "width": 64,
       "height": 64,
@@ -305,6 +323,12 @@
       "width": 64,
       "height": 64,
       "bytes": 686
+    },
+    {
+      "file": "assets/sprites/trout.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 559
     },
     {
       "file": "assets/sprites/chowder.png",

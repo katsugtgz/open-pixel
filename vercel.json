@@ -1,10 +1,6 @@
 {
   "framework": null,
   "installCommand": "npm ci --include=dev",
-  "buildCommand": "npm run bundle",
-  "outputDirectory": "public",
-  "rewrites": [
-    { "source": "/game", "destination": "/index.html" },
-    { "source": "/game/:path*", "destination": "/index.html" }
-  ]
+  "buildCommand": "npm run site",
+  "outputDirectory": "dist"
 }

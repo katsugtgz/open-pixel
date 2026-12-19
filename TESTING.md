@@ -24,6 +24,8 @@ The driver reads scene state and uses browser keyboard, pointer and button event
 | View | `["camera","farm"]` |
 | Equip | `["tool","seed_blueberry"]` |
 | Hit | `["hit","tree:1"]` |
+| Timed catch after `["camera","falls"]` | `["fish","fishing:0"]` |
+| Automatic catch after `["camera","bay"]` | `["hit","fishing:1"]` |
 | Brush | `["drag","plot:20","plot:24"]` |
 | Button by CSS selector | `["click","#btnNextDay"]` |
 | Mouse coordinates | `["mouse",400,280]` |
@@ -71,3 +73,30 @@ ACTIONS
 * `npm run test:economy` tests atomic transactions, time progression, repeat submissions, overflow and 20,000 mixed commands with a fixed seed.
 * `npm run test:saves` uses fixtures to check old saves, missing chest data, elapsed growth and rejected imports.
 * `npm test` includes all of the above as well as the baseline suites. `npm run test:all` adds the 300-visit field stress run. Keep the bundle unchanged during a campaign because a reload reads the current HTML from disk.
+
+## Neighbours, fishing and distribution
+
+- `npm run test:fishing` observes the line, float, moving arm, sounds, fish leap, timed strike and automatic catch on two piers. It verifies the trout icon after reloading.
+- `npm run test:travel` gathers both ingredients, reloads mid-batch, collects a bottle, delivers on a narrow viewport and plants a regrowing berry. The driver exposes `visiting` and `visitMessage`, and waits for the visit walk to finish.
+- `npm run test:coop` also checks that an opt-in field appears, updates after planting without modifying the viewer's field and disappears after consent is revoked.
+- `npm run test:site` builds the website and exercises the project subpath, guide, download, startup and five viewports. It checks that the downloaded file matches the solo bundle.
+
+### A short trip for an agent
+
+```sh
+node tests/play.js <<'ACTIONS'
+["key","v"]
+["click","[data-page=travel]"]
+["click","[data-track=q_cellar]"]
+["click","[data-action=travel][data-key=bramble]"]
+["click","#visitGather"]
+["expect","village.bag.popberry",2]
+["click","#visitOther"]
+["click","#visitGather"]
+["expect","village.bag.honey",1]
+["click","#visitMake"]
+["click","[data-action=start][data-key=wine]"]
+["click","[data-action=take][data-key=wine]"]
+["expect","village.bag.wine",1]
+ACTIONS
+```

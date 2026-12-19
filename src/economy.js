@@ -9,9 +9,11 @@ function createEconomy(crops) {
     ore: ['Crystal', 19, 0, 'oreRock'],
     honey: ['Wild honey', 28, 14],
     mushroom: ['Moon cap', 20, 7],
-    trout: ['Sky trout', 32, 0, 'fishing'],
+    trout: ['Sky trout', 32],
     plank: ['Oak plank', 32],
     lens: ['Prism lens', 58],
+    wine: ['Pop Berry Wine', 115, 48],
+    reserve: ['Starlight Reserve', 295, 92],
     juice: ['Sunrise juice', 42, 32],
     bread: ['Cloud loaf', 72, 42],
     chowder: ['Fisher’s stew', 96, 60],
@@ -29,6 +31,8 @@ function createEconomy(crops) {
   };
   const recipes = {
     juice: { cost: { carrot: 2 }, skill: 'cook', seconds: 4 },
+    wine: { cost: { popberry: 2, honey: 1 }, skill: 'cook', seconds: 8 },
+    reserve: { cost: { wine: 1, starberry: 1 }, skill: 'cook', seconds: 14, vintage: true },
     plank: { cost: { wood: 2 }, skill: 'smith', seconds: 4 },
     lens: { cost: { ore: 2 }, skill: 'smith', seconds: 5 },
     bread: { cost: { wheat: 2 }, skill: 'cook', seconds: 6 },
@@ -139,6 +143,8 @@ function createEconomy(crops) {
     medals: 0,
     orders: 0,
     festival: 0,
+    vintages: 0,
+    visits: {},
   });
   const maxEnergy = (v) => 100 + (v.story.pip === 3 ? 20 : 0);
   const capacity = (v) => (v.story.flint === 3 ? 3 : 2);
@@ -170,7 +176,7 @@ function createEconomy(crops) {
   const stockLeft = (s, k) => (recipes[k] ? 0 : Math.max(0, 3 - (s.village.bought[k] || 0)));
   const storyReady = (s, row) => !!row && has(s, row[2]) && (!row[5] || s.village.feats[row[5]] > 0);
   const productionCost = (v, r) => (level(v, r.skill) >= 3 ? 1 : 2);
-  const unlocked = (v, r) => (!r.friend || v.story[r.friend] > 0) && level(v, r.skill) >= (r.level || 1);
+  const unlocked = (v, r) => (!r.vintage || v.vintages > 0) && (!r.friend || v.story[r.friend] > 0) && level(v, r.skill) >= (r.level || 1);
   function orders(s) {
     const k = focus(s),
       d = s.day;
@@ -233,11 +239,28 @@ function createEconomy(crops) {
     v.bought = {};
     v.delivered = [];
     v.camped = false;
+    v.visits = {};
     if (v.upgrades.windmill) change(s, 'bread', 1);
   }
   function command(s, action, key, ref, now = Date.now()) {
     const v = s.village;
     const item = Object.hasOwn(items, key) ? items[key] : null;
+    // Visits are part of the same ledger as production. Day guards reject stale clicks.
+    if (action === 'visitFarm' && ref === s.day && !v.visits?.[key]) {
+      const gift = { bramble: 'popberry', copper: 'honey' }[key];
+      if (typeof gift !== 'string' || !spend(v, 2, now)) return;
+      const qty = key === 'bramble' ? 2 : 1;
+      const dest = change(s, gift, qty);
+      (v.visits ??= {})[key] = true;
+      v.skills.farm += 5;
+      return '+' + qty + ' ' + items[gift].name + ' → ' + dest + ' · +5 Farming XP';
+    }
+    if (action === 'vintage' && ref === s.day && key === 'wine' && !v.visits?.cellar && trade(s, { wine: 1 }, 165)) {
+      (v.visits ??= {}).cellar = true;
+      v.vintages = (v.vintages || 0) + 1;
+      v.skills.cook += 10;
+      return '+165G · +10 Cooking XP' + (v.vintages === 1 ? ' · Starlight Reserve unlocked!' : '');
+    }
     if (action === 'store' && item && stock(s, key)) {
       const amount = stock(s, key);
       change(s, key, -amount);
@@ -321,6 +344,8 @@ function createEconomy(crops) {
     const stats = (o, keys) => subset(o, keys, n) && keys.every((k) => Object.hasOwn(o, k));
     return (
       obj(v) &&
+      (v.vintages === undefined || n(v.vintages)) &&
+      (v.visits === undefined || subset(v.visits, ['bramble','copper','cellar'], x => x === true)) &&
       stats(v.skills, skills) &&
       stats(v.story, Object.keys(stories)) &&
       stats(v.feats, ['mine', 'chop', 'harvest']) &&

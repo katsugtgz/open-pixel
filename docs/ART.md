@@ -1,0 +1,7 @@
+# Skyhaven cover
+
+[Website cover](../public/site/skyhaven.webp) · Created with the built-in OpenAI image generator, then encoded as WebP for delivery. This is promotional artwork. Gameplay screenshots are captured from the running game.
+
+## Prompt
+
+Original widescreen 16:9 full bleed background artwork for a cozy floating island farming RPG website, beautiful handcrafted 16-bit pixel art landscape, strong clean square pixel clusters, crisp stepped edges and jewel colors, bright clear morning. Essential composition: entire LEFT 46 percent is quiet pale warm aqua sky with subtle, very sparse clouds, blank for later overlay text. Main focal island fills RIGHT HALF, centered at 74 percent width and 52 percent height. Sunlit isometric floating farm island hovering above a sea of soft billowing ivory and lavender pixel clouds. Tiny yellow cottage with red shingled roof and smoking chimney, little windmill, plots of lush pink berries, honey coloured wooden fences, chunky dark green trees and one pink cherry tree, inviting path, tiny straw hat farmer, a sparkling waterfall flowing over dark rocky bottom into clouds, vines dangling. Tiny distant floating islands further back. A small whimsical blue whale shaped flying mail ship with a wooden basket in the upper sky above the cottage. Pixel art storybook adventure, beautiful silhouettes like a premium original indie game box cover. No words, no UI, no typography, no watermark, no border.

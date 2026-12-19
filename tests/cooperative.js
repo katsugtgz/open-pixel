@@ -22,6 +22,14 @@ const join = async (page,name) => {
   await page.waitForFunction(()=>byId('beaconRoster').textContent.includes('(you)'));
   await page.click('#beaconReturn');
 };
+const hitPlot = async (page,index) => {
+  const point = await page.evaluate(i => {
+    const pt=plots[i].mesh.getWorldPosition(new THREE.Vector3()).project(camera);
+    return [(pt.x+1)*innerWidth/2,(1-pt.y)*innerHeight/2];
+  },index);
+  await page.mouse.click(...point);
+  await page.waitForFunction(i=>plots[i].cropType && !farmerObj.acting && !farmerObj.walking,index);
+};
 const hit = async (page,kind,index,count) => {
   for (let before=count; before; before--) {
     const coords = await page.evaluate(({kind,index})=>{
@@ -66,6 +74,30 @@ const server = app.listen(0,'127.0.0.1',async()=>{
     await join(a,'Aster');
     await join(b,'Briar');
     for(const p of pages) await p.waitForFunction(()=>islandGroup.getObjectByName('beaconFarmer')!==undefined);
+    await panel(b);
+    assert.equal(await b.locator('#peerGardens button').count(),0);
+    await panel(a);
+    await a.check('#shareField');
+    await b.click('#peerGardens button');
+    assert.equal(await b.textContent('#peerTitle'),'Aster · Live garden');
+    assert.equal(await b.locator('#peerPlots span').count(),25);
+    await a.click('#beaconReturn');
+    if(!await a.isVisible('#camBarPanel'))await a.click('#btnToggleCamBar');
+    await a.click('[data-cam=farm]');
+    await a.waitForFunction(()=>!gsap.getTweensOf(camState).length);
+    await a.keyboard.press('5');
+    await hitPlot(a,20);
+    await b.waitForFunction(()=>byId('peerPlots').children[20].title.includes('growing'));
+    assert.equal(await b.evaluate(()=>plots[20].cropType),null);
+    await b.screenshot({path:path.join(report,'garden.png')});
+    await panel(a);
+    await a.uncheck('#shareField');
+    await b.waitForSelector('#peerView',{state:'hidden'});
+    await a.click('#beaconReturn');
+    await b.click('#beaconReturn');
+    if(!await a.isVisible('#camBarPanel'))await a.click('#btnToggleCamBar');
+    await a.click('[data-cam=iso]');
+    await a.waitForFunction(()=>!gsap.getTweensOf(camState).length);
     await a.keyboard.press('u');
     await b.waitForFunction(()=>byId('toastContainer').textContent.includes('Aster says hello!'));
     await a.keyboard.press('x');

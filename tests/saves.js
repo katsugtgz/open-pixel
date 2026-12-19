@@ -9,6 +9,7 @@ session(async ({ page, act }) => {
     data.orderDone = true;
     data.gold = 177;
     delete data.village;
+    delete data.trackedQuest;
     for (const p of data.field) delete p.growAt;
     validateExport(data);
     return data;
@@ -18,6 +19,7 @@ session(async ({ page, act }) => {
     return act(['reload']);
   };
   let s = await load(legacy);
+  assert.equal(s.trackedQuest, null);
   assert(s.orderDone && s.gold === 177 && s.village.delivered.includes(0));
   await act(['key', 'v']);
   await act(['click', '[data-page=orders]']);
@@ -25,11 +27,13 @@ session(async ({ page, act }) => {
   await act(['key', 'Escape']);
   const data = await page.evaluate(() => getSerializableWorldPayload());
   data.village.story.mira = 1;
+  data.trackedQuest = 'story:mira:0';
   data.village.rep = 1;
   data.village.bag.carrot = 2;
   delete data.village.chest;
   data.field[2].growAt = Date.now() - 180000;
   s = await load(data);
+  assert.equal(s.trackedQuest, null);
   assert.equal(s.village.rep, 1);
   assert.equal(s.village.bag.carrot, 2);
   assert.deepEqual(s.village.chest, {});
@@ -56,6 +60,16 @@ session(async ({ page, act }) => {
   const dawn = await act(['click', '#btnNextDay']);
   assert.equal(dawn.gold, after.gold);
   assert.deepEqual(dawn.fedToday, []);
+  const guild = await page.evaluate(() => getSerializableWorldPayload());
+  guild.oresMined = 2;
+  guild.trackedQuest = 'q_crystal';
+  await load(guild);
+  assert.match(await page.innerText('#trackedStep'), /Claim/);
+  await act(['click', '#openTracked']);
+  const claimed = await act(['click', '.questActions:has([data-track=q_crystal]) button:not([data-track])']);
+  assert(claimed.quests.q_crystal);
+  assert.equal(claimed.trackedQuest, null);
+  assert.equal((await act(['reload'])).trackedQuest, null);
   console.log(
     'Legacy farm, chest migration, fulfilled daily order, passive crop growth and invalid export OK',
   );

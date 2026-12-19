@@ -36,6 +36,13 @@ const beacon = (() => {
             </form>
             <div id="beaconLive" hidden>
               <p id="beaconRoster"></p>
+              <label><input type="checkbox" id="shareField"> Let room members see my 25 plots while online</label>
+              <div id="peerGardens"></div>
+              <section id="peerView" hidden>
+                <strong id="peerTitle"></strong>
+                <div id="peerPlots"></div>
+                <small>Live view · Only the owner can farm here</small>
+              </section>
               <div><button id="beaconLeave">Leave</button><button id="beaconWave" title="Send a heart (U)">♥ Hi (U)</button><button id="beaconReturn">Back to farm</button></div>
             </div>
             <div id="beaconStatus" role="status"></div>
@@ -111,6 +118,8 @@ const beacon = (() => {
     const {x,z,facing,acting} = farmerObj;
     return JSON.stringify({
       room:s.room, name:s.name, farmer:s.farmer, x:+x.toFixed(2), z:+z.toFixed(2), facing, acting,
+      field:!leave && byId('shareField').checked ? plots.map(p => p.hasSprinkler ? 'sprinkler' :
+        p.cropType ? (p.status === 'ripe' ? '+' : '-') + p.cropType : p.status) : null,
       tree:state.treesChopped > s.trees, crystal:state.oresMined > s.rocks, leave, wave:!!s.wave
     });
   }
@@ -123,6 +132,7 @@ const beacon = (() => {
     s.controller?.abort();
     if (s.linked) navigator.sendBeacon(api, new Blob([packet(s,true)],{type:'application/json'}));
     clearWorld();
+    byId('shareField').checked = false;
     byId('beaconJoin').hidden = false;
     byId('beaconLive').hidden = true;
     byId('beaconStatus').textContent = '';
@@ -165,6 +175,44 @@ const beacon = (() => {
     s.timer = setTimeout(() => poll(s),delay);
   }
 
+  // Only crop names and growth states cross the wire. A visitor never mounts
+  // someone else's save or sends gameplay commands to their island.
+  let guestId, lastList, lastField;
+  function gardens(players) {
+    const shared = players.filter(p => p.field);
+    const list = JSON.stringify(shared.map(p => [p.id,p.name]));
+    if(list !== lastList) {
+      lastList = list;
+      byId('peerGardens').replaceChildren(...shared.map(p => {
+        const b = document.createElement('button');
+        b.textContent = 'Visit ' + p.name;
+        b.onclick = () => { guestId = guestId === p.id ? null : p.id; gardens([...peers.values()].map(e => e.target)); };
+        return b;
+      }));
+    }
+    const owner = shared.find(p => p.id === guestId);
+    byId('peerView').hidden = !owner;
+    if(!owner){guestId = lastField = null;return;}
+    const signature = owner.id + ':' + owner.field.join(',');
+    if(lastField === signature)return;
+    lastField = signature;
+    byId('peerTitle').textContent = owner.name + ' · Live garden';
+    byId('peerPlots').replaceChildren(...owner.field.map(code => {
+      const tile = document.createElement('span');
+      const crop = code.slice(1);
+      const occupied = Object.hasOwn(CROPS,crop);
+      tile.className = code === 'untilled' ? 'grass' : '';
+      tile.title = occupied ? CROPS[crop].name + (code[0] === '+' ? ' · ripe' : ' · growing') : code;
+      const asset = occupied ? (code[0] === '+' ? crop : 'sprout') : code === 'sprinkler' ? code : null;
+      if(asset){
+        const img = new Image();
+        img.src = ASSETS[asset]; img.alt = tile.title;
+        tile.append(img);
+      }
+      return tile;
+    }));
+  }
+
   function display(s, data) {
     const {tree, crystal, contributed} = data;
     const ready = !!(tree && crystal);
@@ -202,6 +250,7 @@ const beacon = (() => {
       }
       peer.target = p;
     }
+    gardens(data.peers);
     if (ready && !lights) lightSky();
   }
 
@@ -266,6 +315,7 @@ const beacon = (() => {
   }
 
   function clearWorld() {
+    gardens([]);
     peers.forEach((peer,id)=>removePeer(id,peer));
     if (!lights) return;
     islandGroup.remove(lights);

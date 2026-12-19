@@ -7,6 +7,7 @@ const villageTabs = {
   make: 'Make',
   orders: 'Orders',
   farm: 'Farm',
+  travel: 'Travel',
 };
 let marketTab = 'stories',
   marketPerson = 'mira',
@@ -113,6 +114,7 @@ function restByFire() {
 function marketHeading(title, detail) {
   return '<div class="bookHeading"><h3>' + title + '</h3><p>' + detail + '</p></div>';
 }
+const featLabel = { mine: 'Mine a vein', harvest: 'Harvest a crop', chop: 'Fell a tree' };
 function storyPage(v) {
   const id = marketPerson,
     person = economy.people[id],
@@ -194,7 +196,7 @@ function storyPage(v) {
       (v.feats[feat] ? 'enough' : '') +
       '">' +
       (v.feats[feat] ? '✓ ' : '') +
-      { mine: 'Mine a vein', harvest: 'Harvest a crop', chop: 'Fell a tree' }[feat] +
+      featLabel[feat] +
       '</span>'
     : '';
   const hint =
@@ -224,6 +226,7 @@ function storyPage(v) {
     line +
     '</small></div>' +
     hint +
+    trackButton('story:' + id + ':' + stage) +
     actionButton('story', id, 'Deliver', readyStory(id), stage) +
     '</div></div>' +
     location
@@ -251,7 +254,7 @@ function inventoryPage(v) {
             ? actionButton(
                 'eat',
                 k,
-                'Eat +' + (item.food + (v.story.pip >= 2 ? 5 : 0)),
+                (['wine', 'reserve', 'juice', 'nectar'].includes(k) ? 'Drink +' : 'Eat +') + (item.food + (v.story.pip >= 2 ? 5 : 0)),
                 v.energy < economy.maxEnergy(v),
               )
             : '') + actionButton('store', k, 'Store', true, 0, 'subtle');
@@ -376,6 +379,8 @@ function makePage(v) {
             ' energy · ' +
             r.seconds * (v.upgrades.hearth ? 0.5 : 1) +
             's'
+          : r.vintage
+            ? 'Deliver wine in Copperwick'
           : r.friend
             ? 'Help ' + economy.people[r.friend].name + ' once'
             : economy.professions[r.skill] + ' level ' + r.level;
@@ -388,12 +393,13 @@ function makePage(v) {
           detail +
           '</small><div class="needs">' +
           ingredients(r.cost) +
+          (k === 'wine' ? actionButton('tab', 'travel', 'Find ingredients', true, 0, 'subtle') : '') +
           '</div></div>' +
           actionButton('pin', k, pinnedRecipe === k ? 'Unpin' : 'Pin', true, 0, 'subtle') +
           actionButton(
             'start',
             k,
-            can ? 'Make' : 'Locked',
+            can ? (['wine', 'reserve'].includes(k) ? 'Ferment' : 'Make') : 'Locked',
             can &&
               v.energy >= economy.productionCost(v, r) &&
               v.jobs.length < slots &&
@@ -431,6 +437,7 @@ function ordersPage(v) {
           ' XP</small>' +
           (done ? '' : '<div class="needs">' + ingredients(cost) + '</div>') +
           '</div>' +
+          (done ? '' : trackButton('order:' + state.day + ':' + i)) +
           actionButton(
             'order',
             i,
@@ -513,6 +520,7 @@ function renderMarket(note = '', keepScroll = false) {
     make: makePage,
     orders: ordersPage,
     farm: farmPage,
+    travel: journey.page,
   }[marketTab](state.village);
   if (marketTab === 'stories') drawMailRoute();
   if (marketTab === 'bag') {
@@ -533,6 +541,7 @@ function renderMarket(note = '', keepScroll = false) {
       trade: 'Buy ingredients here. To plant, choose seeds on the farm.',
       make: 'Timers keep running while you explore.',
       orders: 'Items leave your bag only when you choose Deliver.',
+      travel: 'Pick a stop. Your bag travels with you. New harvests at dawn.',
       farm: 'Use J for the building catalog and guild quests.',
     }[marketTab];
 }
@@ -611,6 +620,10 @@ function initMarket() {
       return;
     }
     if (!action) return;
+    if (action === 'travel') {
+      journey.start(key);
+      return;
+    }
     if (action === 'fly') {
       startMailFlight(key);
       return;

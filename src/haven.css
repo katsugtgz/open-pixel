@@ -39,6 +39,20 @@ button:focus-visible { outline:3px solid #fff; outline-offset:3px; box-shadow:0 
 #questProgressBar { background:#57985b;height:100% }
 #questCardWrap #dailyOrder { margin:8px 0; height:auto; color:#844c21 }
 #btnQuestBoardInline { color:#24705b }
+#trackedQuest:not([hidden]) { display:flex; align-items:center; width:202px; border-top:1px solid #75462335; gap:4px }
+#questCardWrap #openTracked { flex:1; min-width:0; height:auto; padding:5px 0 7px; display:block; text-align:left; line-height:1.4 }
+#trackedName,#trackedStep { display:block; overflow-wrap:anywhere }
+#trackedStep { color:#805020; font-size:11px; font-variant-numeric:tabular-nums }
+#trackedQuest.ready #trackedStep { color:#1b7151 }
+#questCardWrap #clearTracked { width:30px; height:30px; justify-content:center; font-size:17px; color:#805020; border-radius:8px }
+#clearTracked:hover { background:#eed9ab }
+.questActions { display:flex; gap:6px }
+.questActions [data-track] { flex:1 0 auto }
+.questRewards { flex-wrap:wrap; column-gap:6px }
+#btnCloseQuestCraft { white-space:nowrap }
+[data-track] { font-size:12px; min-height:34px; border-radius:9px; padding:4px 10px; background:#e3ecd8; color:#214942; font-weight:800; border:1px solid #9eaf91 }
+[data-track]:hover { border-color:#245653 }
+[data-track][aria-pressed=true] { color:#fff6d7; background:#235653; border-color:#16403d }
 #camBarPanel { position:absolute;right:18px;top:80px;max-width:min(370px,92vw);max-height:50vh;overflow:auto;z-index:2;gap:7px;padding:12px }
 #camBarPanel > span { display:none }
 #camBarPanel button { flex:auto;min-height:32px;font-size:12px }
@@ -108,7 +122,8 @@ body:has(#cancelPlacement:not(.hidden)) #farmingHotbar,body.zen-hud :is(#hudTopC
   #foldBelt {width:23px}
   #questCardWrap {padding:0 6px}
   #questCardWrap button {height:30px}
-  #questBodyContent {width:160px}
+  #questBodyContent,#trackedQuest:not([hidden]) {width:160px}
+  [data-track] {font-size:11px;padding:4px 6px}
   #toastContainer {position:fixed;right:8px;top:68px}
   #toastContainer .pixel-card {font-size:10px;line-height:1.25;padding:5px}
   #questCardWrap img {width:19px;height:19px}
@@ -126,3 +141,14 @@ body:has(#cancelPlacement:not(.hidden)) #farmingHotbar,body.zen-hud :is(#hudTopC
 #helpModal>.pixel-card { max-height:92dvh;overflow-y:auto }
 #engineDock,#remotionDock { max-height:72dvh; overflow-y:auto }
 #touchControls {touch-action:none}
+#reelIn {
+  width:min(290px,90vw); min-height:48px; padding:8px 12px; margin:0 auto 10px;
+  color:var(--ink); font-size:14px; font-weight:800; pointer-events:auto;
+}
+#reelIn:not([hidden]) {display:block}
+#reelIn:enabled { background:var(--gold); transform:translateY(-4px) }
+#reelIn:enabled::after {
+  content:''; display:block; height:4px; border-radius:2px; background:var(--pine);
+  transform-origin:left; transform:scaleX(var(--time-left));
+}
+#reelIn:not([hidden]) ~ #activeToolHint {display:none}

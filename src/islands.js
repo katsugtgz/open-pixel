@@ -324,7 +324,7 @@ function buildOuterIsles({addWorldProp, addOreBoulder, addVoxelTree}) {
     box(x,2.01,z+.17,.35,.33,.36,timber);
     box(x+.25,2.11,z+.18,.35,.39,.34,0xaa532f);
   }
-  addWorldProp('fishing',20.5,18.5,1.05,1.05,{type:'fishing',label:'Lagoon trout',reward:38});
+  addWorldProp('fishing',20.5,18.5,1.05,1.05,{type:'fishing',label:'Lagoon trout · Cast a line',lagoon:true});
   addWorldProp('chest',25.7,20.45,1.22,1.22,{type:'chest',label:'Driftwood chest',reward:45,badgeTex:'coin'});
 
   for (const [x,z,label,icon] of [

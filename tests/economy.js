@@ -141,3 +141,29 @@ console.log(
     passed +
     ' accepted. No duplicate claims, failed debits or invalid inventory.',
 );
+
+// Old v7 saves have no visits or vintages yet.
+const legacy = {village:e.fresh(), gold:0, day:1, itemsCrafted:0};
+delete legacy.village.visits;
+delete legacy.village.vintages;
+assert(e.valid(legacy.village));
+const visit = (action,key,ref=1,t=1)=>e.command(legacy,action,key,ref,t);
+assert(!visit('visitFarm','bramble',2));
+assert(visit('visitFarm','bramble'));
+assert(!visit('visitFarm','bramble'));
+assert(visit('visitFarm','copper'));
+assert.equal(legacy.village.energy,96);
+assert(visit('start','wine'));
+assert(!visit('take','wine',1,8000));
+assert(visit('take','wine',1,8001));
+e.change(legacy,'starberry',1);
+assert(!visit('start','reserve'));
+assert(visit('vintage','wine'));
+e.change(legacy,'wine',1);
+assert(!visit('vintage','wine'));
+assert.equal(legacy.gold,165);
+assert(visit('start','reserve'));
+assert(visit('take','reserve',2,14001));
+assert(e.valid(legacy.village));
+assert(!e.valid({...legacy.village,visits:{unknown:true}}));
+assert(!e.valid({...legacy.village,vintages:-1}));

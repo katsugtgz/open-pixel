@@ -33,7 +33,8 @@ function observe() {
       entry.click=[x,y];
   }
   return {
-    ...farmSnapshot(), villageValid:economy.valid(state.village),
+    ...farmSnapshot(), visiting:journey.active || null, visitMessage:journey.active ? byId('visitLine').textContent : '',
+    villageValid:economy.valid(state.village),
     market:!byId('villageModal').classList.contains('hidden')?{
       page:marketTab,text:byId('marketContent').innerText,note:byId('marketNote').innerText,
       choices:[...byId('marketBook').querySelectorAll('button:enabled')].filter(b=>b.offsetWidth)
@@ -64,7 +65,7 @@ async function session(run, options={}) {
   page.on('requestfailed',r=>errors.push('Failed request '+r.url().slice(0,140)));
   const ready=async()=>page.waitForFunction(()=>document.body.dataset.ready && renderer.info.render.calls>0);
   const snapshot=()=>page.evaluate(observe);
-  const idle=()=>page.waitForFunction(()=>!farmerObj.walking && !farmerObj.acting && !queuedWalk && !gsap.getTweensOf(camState).length,null,{timeout:30000});
+  const idle=()=>page.waitForFunction(()=>!farmerObj.walking && !farmerObj.acting && !queuedWalk && !journey.walking && !gsap.getTweensOf(camState).length,null,{timeout:30000});
   const shot=name=>page.screenshot({path:path.join(dir,path.basename(name)+'.png')});
   async function target(name){
     const t=(await snapshot()).targets[name];
@@ -84,6 +85,20 @@ async function session(run, options={}) {
         await page.click('[data-hotbar-cat="'+(arg.startsWith('seed_')?'seeds':'tools')+'"]');
         await page.click('[data-tool="'+arg+'"]');
         break;
+      case 'fish': {
+        assert(/^fishing:[01]$/.test(arg),'Select fishing:0 or fishing:1');
+        const before = await snapshot();
+        const count = v => (v.bag.trout || 0) + (v.chest.trout || 0);
+        await page.mouse.click(...await target(arg));
+        await page.waitForFunction(()=>activeCast?.phase==='bite',null,{timeout:30000});
+        await shot('bite');
+        await page.keyboard.press('Space');
+        await idle();
+        const after = await snapshot();
+        assert.equal(count(after.village),count(before.village)+1);
+        assert.equal(100*(after.level-before.level)+after.xp-before.xp,24,'Missed timed reel');
+        break;
+      }
       case 'hit': await page.mouse.click(...await target(arg)); break;
       case 'drag': {
         const a=await target(arg), b=await target(extra);

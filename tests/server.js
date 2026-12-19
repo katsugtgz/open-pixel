@@ -8,8 +8,13 @@ const server=app.listen(0,'127.0.0.1',async()=>{
     const base='http://127.0.0.1:'+server.address().port;
     const health=await (await fetch(base+'/api/v1/health')).json();
     assert(health.ok);
+    assert.equal((await fetch(base+'/api/v1/world/unused')).status,404);
+    assert.equal((await fetch(base+'/api/v1/beacon',{method:'POST',headers:{Origin:'https://example.com'}})).status,403);
+    assert.equal((await fetch(base+'/api/v1/beacon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({field:['bad']})})).status,400);
     const manifest=await (await fetch(base+'/api/v1/assets')).json();
-    assert.equal(manifest.sprites.length,64);
+    assert(manifest.sprites.length >= 68);
+    assert.equal(new Set(manifest.sprites.map(s => s.file)).size, manifest.sprites.length);
+    for (const sprite of manifest.sprites) assert(require('node:fs').existsSync(sprite.file), sprite.file);
     browser=await launch();
     const page=await browser.newPage();
     const errors=[];

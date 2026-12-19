@@ -34,7 +34,7 @@ Open **Camera → Map** to visit the islands. Click a tree three times or a crys
 | Q / E | Lower or raise camera in free mode |
 | Space | Interact with nearest eligible object |
 | 1–4, X, Z, 0 | Auto, hoe, water, harvest, axe, pickaxe, sprinkler |
-| 5–9 | Original seeds. The Seeds tab includes all eight crops |
+| 5–9 | Original seeds. The Seeds tab includes all nine crops |
 | B / H | Fold tools / hide HUD |
 | J / M | Guild quests and crafting / menu |
 | U | Wave to connected farmers |
@@ -45,3 +45,22 @@ Open **Camera → Map** to visit the islands. Click a tree three times or a crys
 ## Moving a save
 
 Progress autosaves to browser local storage with a delayed IndexedDB backup. **Menu → Studios → Island builder** can export a JSON world. Export before moving the file, changing browser origins or clearing storage. Import replaces the active farm and reloads the page. Skyhaven 6 saves retain their field, currency, guild progress and completed daily delivery. New village systems start fresh. Farm reset keeps interface preferences and crest slots.
+
+## The first vintage
+
+1. Open **Village → Travel** and track **The first vintage**. Visit Bramblebank and tap **Pick berries**. In Copperwick, gather honey. Each visit harvest costs two energy and resets at dawn.
+2. Choose **Workshop → Pop Berry Wine → Ferment**. Two berries and one honey go into the batch. Collect the bottle after eight seconds, or four with a copper stove. You can leave the game while it matures.
+3. Decide what to do with it. Drink for energy, sell to Mira, or take a bottle back to Copperwick. Choose **Give wine** to earn 165G and unlock **Starlight Reserve**. Claim the separate Guild reward once. A second visit that day cannot repeat the delivery.
+4. Plant more Pop Berries in your own field under **Seeds**. A harvest leaves a plant behind. Water again to grow the next crop. Buy or gather more honey and ferment a second bottle with a starberry for Reserve.
+
+Walk by tapping the path or using arrows during a visit. Tap a host or an action above them. **Home** or **Esc** returns to the 3D farm. The neighbour scenes are brief visits. Your home field keeps growing.
+
+## Fishing and goals
+
+Choose **Camera → Falls & Pier** or **Tidewatch Bay**. Tap the rod by the water. Watch the float and listen for the bite. Tap the float or the gold button, or press **Space**, to earn 8 extra XP. Waiting still reels in one Sky trout for 16 XP. A full bag sends it to the chest.
+
+Choose **Track** beside a Guild quest, story letter, daily order or the vintage route. Select the objective on the HUD to return to it. Use **Untrack** or the small × to clear it. Your choice survives a reload. A finished letter or expired order clears automatically. A recipe pin can stay visible alongside the quest.
+
+## Visiting a friend
+
+On the private LAN host, join the same Co-op room. A host can enable **Let room members see my 25 plots while online**. Other members can then select **Visit** beside that name to view live crops and growth states in the Co-op panel. Only the owner can edit their farm. Uncheck sharing to end the view. This is separate from the two playable NPC farms in Travel.

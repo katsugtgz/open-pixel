@@ -9,3 +9,8 @@ Screenshots — captured from the playable Skyhaven campaign.
 The standalone HTML includes Three.js and Tailwind CSS notices and the GSAP distribution header.
 Third-party components retain their own terms. See https://gsap.com/standard-license for GSAP.
 The previous RPG-JS edition and the credits for its retired assets remain together in Git history.
+
+New sprites — Pop Berry, two vintage bottles and Sky trout are original pixel drawings in scripts/sprites.js.
+Neighbour scenes — procedural canvas artwork in src/travel.js.
+Website illustration — OpenAI image generation. Prompt and details in docs/ART.md.
+Website type — Pixelify Sans and Nunito via Fontsource. Their font license files are included in the static distribution.

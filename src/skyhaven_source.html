@@ -235,6 +235,13 @@
               <span id="cozyLevelBadge"></span> <span id="questChevron">▾</span>
             </button>
           </div>
+          <div id="trackedQuest" hidden>
+            <button id="openTracked" title="View tracked quest">
+              <strong id="trackedName"></strong>
+              <span id="trackedStep" aria-live="polite"></span>
+            </button>
+            <button id="clearTracked" title="Untrack quest" aria-label="Untrack quest">×</button>
+          </div>
           <div id="questBodyContent" class="hidden">
             <div class="h-1.5 bg-black/15 rounded-full overflow-hidden"><div id="questProgressBar"></div></div>
             <button id="dailyOrder" class="flex items-center gap-2 text-left">
@@ -297,6 +304,7 @@
 
   <button id="cancelPlacement" class="hidden">Cancel placement</button>
   <nav id="farmingHotbar" class="fixed z-20" aria-label="Farm tools">
+    <button id="reelIn" type="button" class="pixel-card" aria-live="polite" hidden></button>
     <div id="activeToolHint" role="status">Click or drag over the field to farm</div>
     <div id="belt" class="panel">
       <div id="categories">
@@ -664,8 +672,8 @@
         <div class="flex items-center gap-2.5">
           <img src="../assets/sprites/spr_npc_owl.png" alt="Professor Hoot" class="w-9 h-9 pixel-img" />
           <div>
-            <h2 class="font-black text-sm sm:text-base text-amber-950">Skyhaven Guild Quests &amp; Carpenter Workshop</h2>
-            <p class="text-[11px] text-amber-800">Complete Professor Hoot's quests for rewards &amp; craft placeable 3D structures from Wood &amp; Crystal Ore</p>
+            <h2 class="font-black text-sm sm:text-base text-amber-950">Quest journal &amp; workshop</h2>
+            <p class="text-[11px] text-amber-800">Track one guild quest, village story or daily order on your HUD.</p>
           </div>
         </div>
         <button id="btnCloseQuestCraft" type="button" class="pixel-btn px-2.5 py-1 text-xs font-extrabold">✕ Close</button>
@@ -896,8 +904,9 @@
         <p class="leading-relaxed">
           Use <strong>Auto</strong> to till, plant, water and harvest. Drag across a row to work several plots. Crops go into the <strong>Bag (I)</strong>. Open <strong>Village (V)</strong> to trade, cook, deliver orders, and earn letters from the three villagers. Restore energy with food, the campfire or a new day.
         </p>
+        <p>Tap the rod at <strong>Falls &amp; Pier</strong> or <strong>Tidewatch Bay</strong>. When the float dips, tap it or press <strong>Space</strong> for +8 XP. The farmer still reels in your trout if you wait.</p>
         <p>Each morning, sprinklers water nearby soil and island treasures return. Open the camera menu and choose <strong>Map</strong>. Find a relic in the quarry, orchard and bay in one day for a bonus.</p>
-        <p>Click a tree three times or a crystal twice. Let the farmer reach it first. Use <strong>J</strong> for crafting and quests. Place new items on open ground or cancel for free.</p>
+        <p>Click a tree three times or a crystal twice. Let the farmer reach it first. Press <strong>J</strong> for quests and crafting. Track a quest to see your next step. Tap its name to return or × to untrack.</p>
         <p class="text-xs">Drag to orbit · Scroll to zoom · <strong>F</strong> focus farmer · <strong>C</strong> switch WASD between camera and farmer · <strong>Space</strong> interact · <strong>B</strong> fold tools · <strong>H</strong> hide HUD · <strong>Esc</strong> menu. Touch controls are in Settings.</p>
         <div class="pt-1 flex justify-end">
           <button id="btnStartGame" type="button" class="pixel-btn !bg-emerald-400 hover:!bg-emerald-300 px-5 py-2 text-xs sm:text-sm font-black text-emerald-950">
@@ -1084,6 +1093,9 @@
     // 1.  PIXEL ART SPRITES REGISTRY
     // =========================================================================
     const ASSETS = {
+      popberry: "../assets/sprites/popberry.png",
+      wine: "../assets/sprites/wine.png",
+      reserve: "../assets/sprites/reserve.png",
       juice: "../assets/sprites/juice.png",
       bread: "../assets/sprites/bread.png",
       lens: "../assets/sprites/lens.png",
@@ -1125,6 +1137,7 @@
       mushroom: "../assets/sprites/ico_mushroom.png",
       honey: "../assets/sprites/ico_honey.png",
       fishing: "../assets/sprites/ico_fishing.png",
+      trout: "../assets/sprites/trout.png",
       crestEmblem: "../assets/sprites/ico_crest_emblem.png",
       watercan: "../assets/sprites/ico_watercan.png",
       hoe: "../assets/sprites/ico_hoe.png",
@@ -1167,7 +1180,8 @@
       sunflower: { id: "sunflower", name: "Sky Sunflower", cost: 15, reward: 42, stages: 2, regrows: false, icon: ASSETS.sunflower },
       pumpkin: { id: "pumpkin", name: "Sweet Pumpkin", cost: 20, reward: 56, stages: 3, regrows: false, icon: ASSETS.pumpkin },
       strawberry: { id: "strawberry", name: "Ruby Strawberry", cost: 25, reward: 72, stages: 3, regrows: true, icon: ASSETS.strawberry },
-      starberry: { id: "starberry", name: "Astral Starberry", cost: 35, reward: 105, stages: 3, regrows: false, icon: ASSETS.starberry }
+      starberry: { id: "starberry", name: "Astral Starberry", cost: 35, reward: 105, stages: 3, regrows: false, icon: ASSETS.starberry },
+      popberry: { id: "popberry", name: "Pop Berry", cost: 12, reward: 24, stages: 2, regrows: true, icon: ASSETS.popberry }
     };
 
     // =========================================================================
@@ -1185,6 +1199,7 @@
       animalsPetted: 0,
       crestCustomized: 0,
       claimedQuests: {},
+      trackedQuest: null,
       customEntities: [],
       pendingPlacement: null, // { prefabId, fromCraft }
       engineOpen: false,
@@ -1606,13 +1621,23 @@
           lfo.start(t); osc.start(t);
           lfo.stop(t + 0.44); osc.stop(t + 0.44);
         }
-      } else if (type === "fishing") {
-        // Whip rod cast whoosh -> water plunge splash -> reel clicks!
-        playNoiseGrain(ctx, t, 0.11, "bandpass", 1600, 480, 2.2, 0.18);
-        playNoiseGrain(ctx, t + 0.15, 0.28, "bandpass", 950, 380, 1.3, 0.28);
-        playToneTransient(ctx, t + 0.15, 0.14, "sine", 220, 540, 0.18);
-        for (let r = 0; r < 4; r++) {
-          playNoiseGrain(ctx, t + 0.36 + r * 0.045, 0.015, "highpass", 3200, 2800, 3.0, 0.11);
+      } else if (type === "cast") {
+        grit(1100, .15, .19, 0, 3600, 2.4);
+        grit(3200, .07, .36, .06, 1150, 3);
+      } else if (type === "bobber" || type === "bite") {
+        grit(940, .18, .22, 0, 350);
+        scatter(7, .02, .16, 2300, .07);
+        playToneTransient(ctx, t, .12, "sine", 270, 640, .14);
+        if (type === "bite") {
+          mode(1960, .09, .28);
+          mode(2630, .08, .22, .11);
+        }
+      } else if (type === "reel") {
+        grit(720, .19, .33, 0, 2300);
+        for (let i = 0; i < 10; i++) {
+          const offset = .022 * i + .004 * i * i;
+          grit(3500, .11, .015, offset);
+          mode(760, .045, .02, offset);
         }
       } else if (type === "campfire") {
         // Snapping fire embers + warm hearth whoosh
@@ -3501,7 +3526,7 @@
       nightPointLights.push({ light: campLight, max: 1.5 });
 
       addWorldProp("chest", 9.0, 0.8, 1.15, 1.15, { type: "chest", label: "Sky Treasure Chest", reward: 55, ready: true, badgeTex: "coin" });
-      addWorldProp("fishing", -2.3, 8.2, 1.15, 1.15, { type: "fishing", label: "Sky Trout Pier", reward: 32, ready: true });
+      addWorldProp("fishing", -2.3, 8.2, 1.15, 1.15, { type: "fishing", label: "Sky Trout Pier · Cast a line", ready: true });
 
       // Wise Owl Quest Guild NPC ("Professor Hoot") + Carpenter Crafting Workbench + Flower Trellis!
       addWorldProp("npcOwl", 2.0, -0.55, 1.32, 1.32, { type: "questNpc", label: "Professor Hoot (Quest Guild)", ready: true, badgeTex: "questScroll" });
@@ -3861,6 +3886,7 @@
     const QUEST_DEFINITIONS = [
       {
         id: "q_timber",
+        step: () => "Fell trees",
         title: "Lumberjack's First Timber",
         desc: "Chop down 2 trees using the Steel Axe (or Auto Brush) for Oak Wood Logs.",
         icon: "axe",
@@ -3872,6 +3898,7 @@
       },
       {
         id: "q_crystal",
+        step: () => "Mine crystals",
         title: "Mountain Crystal Prospector",
         desc: "Mine 2 Sky Crystal Ore boulders with the Iron Pickaxe.",
         icon: "pickaxe",
@@ -3883,6 +3910,7 @@
       },
       {
         id: "q_harvest",
+        step: () => "Gather goods",
         title: "Bountiful Sky Harvest",
         desc: "Harvest 8 ripe crops, honey jars, fish, or mushrooms across the archipelago.",
         icon: "basket",
@@ -3894,8 +3922,9 @@
       },
       {
         id: "q_builder",
+        step: () => "Craft or build",
         title: "Artisan Carpenter & Architect",
-        desc: "Craft or place 2 3D structures on your island via Workbench or 3D Engine.",
+        desc: "Collect 2 workshop goods or place structures on your island.",
         icon: "workbench",
         target: 2,
         progressFn: () => state.itemsCrafted,
@@ -3905,6 +3934,7 @@
       },
       {
         id: "q_herald",
+        step: () => state.animalsPetted < 2 ? "Pet farm animals" : "Apply your crest",
         title: "Herald & Animal Friend",
         desc: "Pet farm animals twice and apply your own crest.",
         icon: "crestEmblem",
@@ -3916,6 +3946,7 @@
       },
       {
         id: "q_estate",
+        step: () => "Cozy level",
         title: "Grand Skyhaven Estate",
         desc: "Reach Cozy Level 3 by farming, foraging, crafting & completing quests.",
         icon: "questScroll",
@@ -3924,6 +3955,18 @@
         rewardGold: 300,
         rewardWood: 5,
         rewardXp: 80
+      },
+      {
+        id: "q_cellar",
+        title: "The first vintage",
+        desc: "Pick two Pop Berries in Bramblebank and gather honey at Copperwick. Make Pop Berry Wine, then deliver it to the cellar in Copperwick.",
+        icon: "wine",
+        step: () => state.village.vintages ? "Claim at the Guild" : owned("wine") ? "Copperwick · Deliver wine" : state.village.jobs.some(j => j.key === "wine") ? "Make · Collect wine" : owned("popberry") < 2 ? "Travel · Bramblebank" : !owned("honey") ? "Travel · Copperwick" : "Make · Pop Berry Wine",
+        target: 1,
+        progressFn: () => state.village.vintages || 0,
+        rewardGold: 50,
+        rewardWood: 0,
+        rewardXp: 35
       }
     ];
 
@@ -4033,6 +4076,7 @@
       }
 
       renderOrder();
+      renderTrackedQuest();
       marketHud();
       updateEngineStatsHud();
       const payload = getSerializableWorldPayload();
@@ -4189,18 +4233,21 @@
       pose();
       gsap.to(clock, {
         time: duration, duration, ease: "none", onUpdate: pose,
-        onComplete: () => {
-          tool.visible = false;
-          if (arm) arm.visible = false;
-          f.acting = false;
-          f.spriteMat.rotation = 0;
-          f.spriteMat.map = SPRITE_TEX.farmerIdle;
-          f.sprite.scale.set(1.36, 1.36, 1);
-          const next = queuedWalk;
-          queuedWalk = null;
-          if (next) walkFarmerSmart(...next);
-        }
+        onComplete: finishFarmerAction
       });
+    }
+
+    function finishFarmerAction() {
+      const f = farmerObj;
+      f.toolSprite.visible = false;
+      if (f.arm) f.arm.visible = false;
+      f.acting = false;
+      f.spriteMat.rotation = 0;
+      f.spriteMat.map = SPRITE_TEX.farmerIdle;
+      f.sprite.scale.set(1.36, 1.36, 1);
+      const next = queuedWalk;
+      queuedWalk = null;
+      if (next) walkFarmerSmart(...next);
     }
 
     // Physical 3D Item Drop that pops up in a parabolic arc, bounces on the grass, then flies to HUD!
@@ -4763,6 +4810,10 @@
     function interactWithNode(node, screenX, screenY) {
       ensureAudio();
       if (node.type === "relic" && !node.ready) return;
+      if (node.type === "fishing") {
+        approachPier(node);
+        return;
+      }
       walkFarmerSmart(node.x - 0.5, node.z + 0.5, "farmerHappy", () => {
         if (node.type === "relic") {
           if (node.ready) collectOuterRelic(node);
@@ -4806,19 +4857,6 @@
           spawnFloatingWorldText("+1 Moon cap", node.x, 1.5, node.z, "#7dd3fc");
           showToast("Moon cap added to your "+destination, "mushroom");
           addCozyXp(20);
-        } else if (node.type === "fishing") {
-          if(!work(4,"farm",3)) return;
-          playSfx("fishing");
-          swingFarmerTool("fishing", node.x, node.z + 1.4, 0x7dd3fc, "cleave", () => {
-            // Animated 3D Bobber splash + leaping Sky Trout!
-            spawnPooledBurst(node.x + 0.6, 0.38, node.z + 0.9, 0xe0f2fe, 12);
-            spawnPhysicalWorldDrop("fishing", node.x + 0.6, 0.45, node.z + 0.9, "harvestHudBox", 80);
-            const destination=economy.change(state,"trout",1);
-            state.harvested += 1;
-            spawnFloatingWorldText("+1 Sky trout", node.x, 1.4, node.z, "#7dd3fc");
-            showToast("Sky trout added to your "+destination, "fishing");
-            addCozyXp(16);
-          });
         } else if (node.type === "chest") {
           if (!node.ready) {
             showToast("Daily Sky Chest refills tomorrow morning! ☀️", "chest");
@@ -5738,6 +5776,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
 
     function interactNearestEntity() {
       if (state.remotionOpen || state.pendingPlacement || hasDialog()) return;
+      if (activeCast) { reelIn(); return; }
       let best = null, bestDist = 2.1;
       function consider(items, act, eligible) {
         for (const item of items) {
@@ -5773,6 +5812,12 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       lastTime = now;
       const tSec = now * 0.001;
 
+      if (journey.active) {
+        tickMarket(tSec);
+        journey.tick(dt);
+        return;
+      }
+      if (activeCast) tickFishing(dt);
       tickVillagers(tSec,dt);
       tickMailFlight(dt);
       tickCoop(tSec,dt);
@@ -6203,6 +6248,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
 
       canvas.addEventListener("pointerdown", (e) => {
         if (state.remotionOpen || !e.isPrimary) return;
+        if (activeCast && tapFloat(e)) return;
         targetHint(null);
         startX = e.clientX;
         startY = e.clientY;
@@ -6874,9 +6920,9 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
               </div>
             </div>
             <div class="space-y-1.5">
-              <div class="flex items-center justify-between text-[10px] font-extrabold text-amber-900">
-                <span>Progress: ${prog} / ${q.target}</span>
-                <span class="text-amber-800">Reward: +${q.rewardGold}G${q.rewardWood ? " • +" + q.rewardWood + " Wood" : ""} • +${q.rewardXp} XP</span>
+              <div class="questRewards flex items-center justify-between text-[10px] font-extrabold text-amber-900">
+                <span>${prog} / ${q.target}</span>
+                <span class="text-amber-800">+${q.rewardGold}G${q.rewardWood ? " • +" + q.rewardWood + " Wood" : ""} • +${q.rewardXp} XP</span>
               </div>
               <div class="w-full h-2 bg-amber-950/15 rounded-full overflow-hidden">
                 <div class="h-full bg-gradient-to-r from-amber-400 to-emerald-500" style="width:${pct}%"></div>
@@ -6886,6 +6932,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
           const btn = document.createElement("button");
           btn.type = "button";
           if (claimed) {
+            btn.disabled = true;
             btn.className = "w-full py-1 rounded bg-amber-200/70 text-[11px] font-extrabold text-amber-800 cursor-default";
             btn.textContent = "✓ Completed & Claimed";
           } else if (ready) {
@@ -6902,11 +6949,12 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
               showToast(`Quest Claimed: +${q.rewardGold}G!`, "questScroll");
               renderQuestAndCraftModal();
             });
-          } else {
-            btn.className = "w-full py-1 rounded bg-amber-200/50 text-[11px] font-bold text-amber-900 cursor-default";
-            btn.textContent = `In Progress (${prog}/${q.target})`;
           }
-          card.appendChild(btn);
+          const actions = document.createElement("div");
+          actions.className = "questActions";
+          if (!claimed) actions.innerHTML = trackButton(q.id);
+          if (ready || claimed) actions.appendChild(btn);
+          card.appendChild(actions);
           qPane.appendChild(card);
         });
 
@@ -7199,9 +7247,11 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
   <script src="scenery.js"></script>
   <script src="haven.js"></script>
   <script src="islands.js"></script>
+  <script src="fishing.js"></script>
   <script src="economy.js"></script>
   <script src="market.js"></script>
   <script src="villagers.js"></script>
   <script src="cooperative.js"></script>
+  <script src="travel.js"></script>
 </body>
 </html>

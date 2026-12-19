@@ -2,7 +2,7 @@
 
 **The Lost Airship** is a farming RPG set on floating islands. Grow carrots on your first patch of soil, trade with Mira at the Lantern Market, and help three villagers bring the Skywhale mail service back to life.
 
-**[Play in your browser](https://open-pixel-beta.vercel.app/)** · [Offline game](public/index.html) · [Field guide](docs/PLAYING.md) · [Test harness](TESTING.md)
+**[Play in your browser](https://katsugtgz.github.io/open-pixel/)** · [Offline game](public/index.html) · [Field guide](docs/PLAYING.md) · [Test harness](TESTING.md)
 
 ![A farm above the clouds, with a waterfall, a crystal quarry and bridges between islands](docs/images/homestead.png)
 
@@ -17,7 +17,17 @@ What happens to the next two carrots is up to you. Mira pays a premium for a dif
 | [Lantern Market](docs/images/market.png) | [Skywhale mail route](docs/images/skywhale.png) |
 | --- | --- |
 | ![Trading harvested carrots with Mira](docs/images/market.png) | ![Riding the Skywhale to Tidewatch Bay](docs/images/skywhale.png) |
-| Craft eight recipes, fill orders and upgrade the farm. | Deliver six letters to unlock flights. Finish nine to complete the story. |
+| Craft ten recipes, fill orders and upgrade the farm. | Deliver six letters to unlock flights. Finish nine to complete the story. |
+
+## Take the ferry
+
+Open **Village → Travel → The first vintage** and choose **Track**. Pick two Pop Berries in Bramblebank and gather honey in Copperwick. In **Workshop**, ferment a bottle of Pop Berry Wine. Sell it, drink it for energy, or take it to Pip in Copperwick for 165G and the Starlight Reserve recipe. Your choice uses the same bottle.
+
+![A farmer visiting Pip at the Copperwick honey farm](public/site/neighbour.webp)
+
+At **Falls & Pier** or **Tidewatch Bay**, tap the fishing rod. Watch the float dip and tap it or press **Space** for a timing bonus. The farmer reels in a Sky trout even if you miss the cue.
+
+Read the [design comparison](docs/DESIGN.md) and [playtest roadmap](docs/ROADMAP.md) for the remaining gaps, including public worlds, player trade and walkable interiors.
 
 ## Play offline
 
@@ -38,7 +48,7 @@ npm start
 
 Open [localhost:3000](http://localhost:3000/) on the host. Friends on the same trusted network can use the host’s LAN address on port 3000. Choose **Village → Co-op** and enter the same four to eight character room code on separate devices or browser profiles.
 
-Up to six farmers can meet, wave with **U**, and light the Twinflame beacon. One player fells a tree and another mines a crystal. The two helpers each earn 60G for their first beacon. Everyone keeps their own farm, story and inventory. The host saves beacon progress in `data/beacons/`.
+Up to six farmers can meet, wave with **U**, and light the Twinflame beacon. One player fells a tree and another mines a crystal. The two helpers each earn 60G for their first beacon. Enable field sharing to let others view your 25 plots live. Visitors cannot change them. Everyone keeps their own farm, story and inventory. The host saves beacon progress in `data/beacons/`.
 
 The public website and downloaded file are solo editions. Keep the [local server](SECURITY.md) on a trusted network.
 
@@ -51,6 +61,7 @@ npm run bundle
 npx playwright install chromium
 npm run play -- tests/example.json
 npm run test:all
+npm run test:site
 ```
 
 The example plants a carrot, waters it, harvests it and fills an order through browser inputs. The [agent harness](TESTING.md) also accepts live commands and records actions for replay. The full suite plays all nine letters, exercises co-op with two browser profiles and runs 300 plot visits.

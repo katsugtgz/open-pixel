@@ -9,7 +9,12 @@ module.exports = function registerCoop(app) {
   let nextId = 0;
   app.post('/api/v1/beacon', (req, res) => {
     const {room, farmer, name, x, z, facing, acting, tree, crystal, leave, wave = false} = req.body || {};
+    const {field = null} = req.body || {};
     const valid = (v, pattern) => typeof v === 'string' && pattern.test(v);
+    if (field !== null && (!Array.isArray(field) || field.length !== 25 ||
+        !field.every(s => valid(s, /^(?:untilled|tilled|sprinkler|[+-][a-z]{1,16})$/)))) {
+      return res.status(400).json({error:'Invalid garden.'});
+    }
     if (!valid(room, /^[A-Z0-9]{4,8}$/) || !valid(farmer, /^[a-f0-9]{32}$/) ||
         !valid(name, /^[a-zA-Z0-9 _-]{1,14}$/) || !name.trim() ||
         ![x,z].every(v => Number.isFinite(v) && Math.abs(v) <= 40) ||
@@ -43,7 +48,7 @@ module.exports = function registerCoop(app) {
       const id = previous?.id || ++nextId;
       let heart = previous?.heart || 0;
       if (wave && now - heart > 2600) heart = now;
-      players.set(farmer, {id, name:name.trim(), x, z, facing, acting, heart, seen:now});
+      players.set(farmer, {id, name:name.trim(), x, z, facing, acting, heart, field, seen:now});
 
       // Lock each role to one farmer. Repeated packets and reconnects never
       // advance a second role for the same person or overwrite a teammate.

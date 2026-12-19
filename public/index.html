@@ -1619,6 +1619,20 @@ button:focus-visible { outline:3px solid #fff; outline-offset:3px; box-shadow:0 
 #questProgressBar { background:#57985b;height:100% }
 #questCardWrap #dailyOrder { margin:8px 0; height:auto; color:#844c21 }
 #btnQuestBoardInline { color:#24705b }
+#trackedQuest:not([hidden]) { display:flex; align-items:center; width:202px; border-top:1px solid #75462335; gap:4px }
+#questCardWrap #openTracked { flex:1; min-width:0; height:auto; padding:5px 0 7px; display:block; text-align:left; line-height:1.4 }
+#trackedName,#trackedStep { display:block; overflow-wrap:anywhere }
+#trackedStep { color:#805020; font-size:11px; font-variant-numeric:tabular-nums }
+#trackedQuest.ready #trackedStep { color:#1b7151 }
+#questCardWrap #clearTracked { width:30px; height:30px; justify-content:center; font-size:17px; color:#805020; border-radius:8px }
+#clearTracked:hover { background:#eed9ab }
+.questActions { display:flex; gap:6px }
+.questActions [data-track] { flex:1 0 auto }
+.questRewards { flex-wrap:wrap; column-gap:6px }
+#btnCloseQuestCraft { white-space:nowrap }
+[data-track] { font-size:12px; min-height:34px; border-radius:9px; padding:4px 10px; background:#e3ecd8; color:#214942; font-weight:800; border:1px solid #9eaf91 }
+[data-track]:hover { border-color:#245653 }
+[data-track][aria-pressed=true] { color:#fff6d7; background:#235653; border-color:#16403d }
 #camBarPanel { position:absolute;right:18px;top:80px;max-width:min(370px,92vw);max-height:50vh;overflow:auto;z-index:2;gap:7px;padding:12px }
 #camBarPanel > span { display:none }
 #camBarPanel button { flex:auto;min-height:32px;font-size:12px }
@@ -1688,7 +1702,8 @@ body:has(#cancelPlacement:not(.hidden)) #farmingHotbar,body.zen-hud :is(#hudTopC
   #foldBelt {width:23px}
   #questCardWrap {padding:0 6px}
   #questCardWrap button {height:30px}
-  #questBodyContent {width:160px}
+  #questBodyContent,#trackedQuest:not([hidden]) {width:160px}
+  [data-track] {font-size:11px;padding:4px 6px}
   #toastContainer {position:fixed;right:8px;top:68px}
   #toastContainer .pixel-card {font-size:10px;line-height:1.25;padding:5px}
   #questCardWrap img {width:19px;height:19px}
@@ -1706,6 +1721,17 @@ body:has(#cancelPlacement:not(.hidden)) #farmingHotbar,body.zen-hud :is(#hudTopC
 #helpModal>.pixel-card { max-height:92dvh;overflow-y:auto }
 #engineDock,#remotionDock { max-height:72dvh; overflow-y:auto }
 #touchControls {touch-action:none}
+#reelIn {
+  width:min(290px,90vw); min-height:48px; padding:8px 12px; margin:0 auto 10px;
+  color:var(--ink); font-size:14px; font-weight:800; pointer-events:auto;
+}
+#reelIn:not([hidden]) {display:block}
+#reelIn:enabled { background:var(--gold); transform:translateY(-4px) }
+#reelIn:enabled::after {
+  content:''; display:block; height:4px; border-radius:2px; background:var(--pine);
+  transform-origin:left; transform:scaleX(var(--time-left));
+}
+#reelIn:not([hidden]) ~ #activeToolHint {display:none}
 </style>
   <style>#villageButton {
   position: relative;
@@ -1834,7 +1860,7 @@ body:has(#cancelPlacement:not(.hidden)) #farmingHotbar,body.zen-hud :is(#hudTopC
 }
 #marketTabs {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(7, 1fr);
   padding: 4px 9px;
   gap: 2px;
   background: #f5e5bd;
@@ -2260,6 +2286,35 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
 #flightModal .marketAction {
   text-shadow: none;
 }
+
+#visitModal {
+  position:fixed;inset:0;z-index:80;align-items:center;justify-content:center;
+  background:linear-gradient(#163247ef,#285252f5);overflow:auto;padding:10px;
+  color:#ffeac0;font:700 14px/1.4 system-ui,sans-serif;
+}
+#visitModal section {width:min(96vw, 960px, calc((100dvh - 160px)*1.6667));min-width:min(94vw,360px);margin:auto}
+#visitModal header,#visitModal footer,#visitBag,#visitBag span {display:flex;align-items:center;gap:10px}
+#visitModal h2 {font:bold clamp(18px,3vw,29px) Georgia,serif}
+#visitStats,#visitBag {margin-right:auto}
+#visitBag span {gap:3px}
+#visitBag img {width:26px;height:26px;image-rendering:pixelated}
+#visitModal button {border-radius:9px;padding:8px 12px;background:#ffdf8e;color:#263b37;border:2px solid #193638;box-shadow:0 3px #152b32}
+#visitModal button:enabled:hover {background:#fff2c9}
+#visitModal button:disabled {background:#dbebcc}
+#visitScene {position:relative;margin:10px 0 0}
+#visitScene button {position:absolute;top:24%;transform:translate(-50%,-50%);white-space:nowrap}
+#visitGather {left:21%}
+#visitTalk {left:78%}
+#visitScene canvas {image-rendering:pixelated;display:block;width:100%;border-radius:12px 12px 0 0;cursor:crosshair}
+#visitLine {padding:12px 14px;background:#ffefd0;color:#3e352c;border-radius:0 0 12px 12px;margin-bottom:10px}
+@media(max-width:550px),(max-height:500px){
+  #visitModal {font-size:11px}
+  #visitModal button {padding:6px}
+  #visitModal header,#visitModal footer,#visitBag {gap:4px}
+  #visitBag img {width:18px;height:18px}
+  #visitScene button {top:17%}
+  #visitLine {padding:7px}
+}
 </style>
   <style>#coopModal { position:fixed; inset:0; z-index:65; align-items:center; justify-content:center; padding:12px; color:var(--ink); font-size:14px }
 #coopModal section { width:min(410px,100%); max-height:calc(100dvh - 24px); overflow:auto }
@@ -2297,6 +2352,13 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
 @media(max-width:390px) {
   #beaconLive button {padding:6px 8px;font-size:13px}
 }
+#beaconLive #peerGardens {flex-wrap:wrap;margin:10px 0}
+#peerGardens button {background:#c3e4b8}
+#peerView {text-align:center;margin:12px 0}
+#peerView #peerPlots {display:grid;grid-template-columns:repeat(5,1fr);width:min(100%,215px);background:#795235;gap:2px;padding:4px;margin:4px auto}
+#peerPlots span {display:grid;place-items:center;aspect-ratio:1;background:#ae7745;box-shadow:inset 0 3px #0002}
+#peerPlots .grass {background:#94ba56}
+#peerPlots span img {width:90%}
 </style>
 </head>
 <body class="relative w-full h-full select-none">
@@ -2397,6 +2459,13 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
               <span id="cozyLevelBadge"></span> <span id="questChevron">▾</span>
             </button>
           </div>
+          <div id="trackedQuest" hidden>
+            <button id="openTracked" title="View tracked quest">
+              <strong id="trackedName"></strong>
+              <span id="trackedStep" aria-live="polite"></span>
+            </button>
+            <button id="clearTracked" title="Untrack quest" aria-label="Untrack quest">×</button>
+          </div>
           <div id="questBodyContent" class="hidden">
             <div class="h-1.5 bg-black/15 rounded-full overflow-hidden"><div id="questProgressBar"></div></div>
             <button id="dailyOrder" class="flex items-center gap-2 text-left">
@@ -2459,6 +2528,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
 
   <button id="cancelPlacement" class="hidden">Cancel placement</button>
   <nav id="farmingHotbar" class="fixed z-20" aria-label="Farm tools">
+    <button id="reelIn" type="button" class="pixel-card" aria-live="polite" hidden></button>
     <div id="activeToolHint" role="status">Click or drag over the field to farm</div>
     <div id="belt" class="panel">
       <div id="categories">
@@ -2826,8 +2896,8 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
         <div class="flex items-center gap-2.5">
           <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFQAAABUCAMAAAArteDzAAAA/1BMVEXYnVKonY9kXVeXdl/n5NehaTBUVjNsiV4eIhY6T0Grm2/41G7Su6Pq1ZtnOh3MjDqsgTkAAABuRzLr2baTaEhTNiqmd07w5ckvGQ41IxcrNyuriGi2l3JohlZGJxaFVzjPtpAyRzZ5UzmzhlbHq4Zadk5HWUVOZ0l0VkWZdVQuKiSFXEPayKZhelVRRTZiPSxKLSOUZDnFmGnIpXnYxJs8VDoVGREZJBp1ZFLp3cRyklvw4buUhHNVMxjizKh5mGQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/kfNaAAAAQHRSTlP//////////////////////wD/////////////////////////////////////////////////////////////4ukumwAACaxJREFUeNq9mWl34joShjF7QtJ9I0u2JMvyCt7A7EsSIP//X80rc29Pz5eA+8xMnRAShzyuTVUlufP2P5DO/xlqne7/e0+0hHLavQu9BKwldF2IN/Etk6vW0MAp2C/7rFKWzIgo+T+fEHrTGnpRjhOo3Px8Pp+WZMnYkkCWp1Pj7q72NlVLqNUlmwQi2EpXVbVeO0FA146zplVQ8NObJTabTZB3W0GZIIGzcbZbhfdGtoo626RHKcCE1XQbOkuSt4MSvQyokySbbQDOZkNpkQLsbOgLXffiar1xKCGzdj6FA3UeJImCmQ51/paNkzi02DrrNXxByKpst6K6TVhI7Kntq+dA2cTxXh0n2RZO6uB36lHGeMtl2hdCG2oQFDbEpUWjagGtX8As7Dkjq/Zrnwut9UoHFfFCUF0bTJU4W7xR991mhOetoWwJBwSkyXndC11Qw0ZRpwemyzkXravUCwcySZwfqzDdpKog9Oy+31xAU9juKcV5W2gXQXJM1sB0e7dNn5UXv7+n1MTInl/UNgyD1lBGKEWqW3PbfrevSj1bSp3dfkFpcL1SL01DN2wPDQpkUWyQ9g6erev0eTt3XUqVvVNIjTS0iWgHNasUee6ZqKdErAeJ5mEa9vsv1HZTcekEebgrWubpqjIR0XMbTMY7w5rrtVApcuBku5yM+eBC58/toPNlRXsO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" alt="Professor Hoot" class="w-9 h-9 pixel-img" />
           <div>
-            <h2 class="font-black text-sm sm:text-base text-amber-950">Skyhaven Guild Quests &amp; Carpenter Workshop</h2>
-            <p class="text-[11px] text-amber-800">Complete Professor Hoot's quests for rewards &amp; craft placeable 3D structures from Wood &amp; Crystal Ore</p>
+            <h2 class="font-black text-sm sm:text-base text-amber-950">Quest journal &amp; workshop</h2>
+            <p class="text-[11px] text-amber-800">Track one guild quest, village story or daily order on your HUD.</p>
           </div>
         </div>
         <button id="btnCloseQuestCraft" type="button" class="pixel-btn px-2.5 py-1 text-xs font-extrabold">✕ Close</button>
@@ -3058,8 +3128,9 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
         <p class="leading-relaxed">
           Use <strong>Auto</strong> to till, plant, water and harvest. Drag across a row to work several plots. Crops go into the <strong>Bag (I)</strong>. Open <strong>Village (V)</strong> to trade, cook, deliver orders, and earn letters from the three villagers. Restore energy with food, the campfire or a new day.
         </p>
+        <p>Tap the rod at <strong>Falls &amp; Pier</strong> or <strong>Tidewatch Bay</strong>. When the float dips, tap it or press <strong>Space</strong> for +8 XP. The farmer still reels in your trout if you wait.</p>
         <p>Each morning, sprinklers water nearby soil and island treasures return. Open the camera menu and choose <strong>Map</strong>. Find a relic in the quarry, orchard and bay in one day for a bonus.</p>
-        <p>Click a tree three times or a crystal twice. Let the farmer reach it first. Use <strong>J</strong> for crafting and quests. Place new items on open ground or cancel for free.</p>
+        <p>Click a tree three times or a crystal twice. Let the farmer reach it first. Press <strong>J</strong> for quests and crafting. Track a quest to see your next step. Tap its name to return or × to untrack.</p>
         <p class="text-xs">Drag to orbit · Scroll to zoom · <strong>F</strong> focus farmer · <strong>C</strong> switch WASD between camera and farmer · <strong>Space</strong> interact · <strong>B</strong> fold tools · <strong>H</strong> hide HUD · <strong>Esc</strong> menu. Touch controls are in Settings.</p>
         <div class="pt-1 flex justify-end">
           <button id="btnStartGame" type="button" class="pixel-btn !bg-emerald-400 hover:!bg-emerald-300 px-5 py-2 text-xs sm:text-sm font-black text-emerald-950">
@@ -3246,6 +3317,9 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
     // 1.  PIXEL ART SPRITES REGISTRY
     // =========================================================================
     const ASSETS = {
+      popberry: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACZElEQVR4Ae3BsUsbYRjA4d/3mizawbWhQ4QOBxkcCuci0l4XIdCs/QscpLMIGcQhIm6F4tC5Q1fBQKYjtXboQQYH6Q2BpFAMHSwREpcM1/VNh5OPRCi8eR7Hfy4KwgwPcZo4PAjGCcYJxjlmFAVhRo44TRweoiDMULZOl9F21jfQoqM+WqnZQ4vTxJFDME4wTjDO4SkKwgzl07dXaB+vvqNd7N7jY+t0GW1nfQMtOuqjlZo9tDhNHB4E4wTjBOMcM4qCMEO5qa6hva3+RrvYvUe7qa7ho9TsocVp4piBYJxgnGCcw1MUhBlzdFNdQys1e8wiThOHB8E4wTjBOMcDoiDMUFq1Ctpk84Q8P9+fkufdryZaq1bBx9cvfbTGcIwWp4kjh2CcYJxgXIF/REGYobRqFbTJ5gna8us/aJPDY6aVmUXxYB9tcniM9vTJS7Q6baYEYYYSp4lDEYwTjBOMK+CpeLmHNrlkSrdTJs9g1MbH5PAYrdspM0+CcYJxgnEFPHU7ZfIMRm3yNIZj8myfXaN9eFYlz2DURjtfumNagTyCcYJxgnGOB0RBmKHUV1fw0RiO0Vq1Ctpk8wSteLmHtn12jVZfXUE7X7pDu7otoMVp4sghGCcYJxjn8BQFYYaHVq2CVjzYJ8+PN5/Rnr/oo22fXZMnThOHB8E4wTjBOMeMoiDMUFq1Cj66nTI+BqM2WmM4RovTxOFBME4wTjCuwCPrdsrMYjBq85gE4wTjBOMccxYFYYZSX13Bx/nSHXmubgtocZo4ZiAYJxgnGOd4ZFEQZsxRnCaOORKME4wTFhYWFgz7C3uGpjZ73enMAAAAAElFTkSuQmCC",
+      wine: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAB/klEQVR4AeXBL2gWcRzH8ffvszPoQMS2sWi4xypcEQTPODAIgslgEhcMCgqCYw7/wNJgihgMalD0GcMHMcguDEV2QXiKuyL4gPCEoQiihqln/T7lQPa7Gb6vV6BleZrVbENRlYEWCeeEc8K5QGR5mtUYj94cxZr40KfJ2soW1tzyN6yiKgMRCeeEc8K5QMvyNKsxruwbp8n1r9+xiqoMtEg4J5wTzgUiy9OsxliamsY6cOgjTS697mP1PydYRVUGIhLOCeeEc4GW5WlWYyxNTWOd2PsHa/L9S6yiKgMtEs4J54RzCTvs2b0LjLi4wP8knBPOCecCkeVpVmOsvnuItXH8MU1mxoQVBj2soioDEQnnhHPCucA25WlWY/QWXmANFu9gPZg6yb9YH3axwqCHVVRlYBuEc8I54VxCZHuOfWHEIo1Of3qKNTMmdpJwTjgnnEuIbPjzPlbnRh/rJm9pUjBqbWULa25AVMI54ZxwLiGyid1nsDpPrtJkY/4aTY5wnhHLRCWcE84J5xJattw/SJOtuVtYu2Yvs5OEc8I54VxCyzrPT2EV+Vmszuxd/ifhnHBOOJcQ2Y/V/Vjz3U1GpLexXp37jbU+7DLqMFagR0zCOeGccC4hsvnuJtb6sMt2DMd/YU0Sl3BOOCecC0SWp1lNi4qqDEQknBPOCef+AoG4c1uYIWSVAAAAAElFTkSuQmCC",
+      reserve: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACTUlEQVR4AeXBP0iUcRjA8e/v4ZZDamjyvYYGlxcXt9fBBnubHILIoS3hCIIbLlCXG46QBgc5IQeX4KA/uBmG4E2+kNBw7xAIcbyLg4O+TS0RBSpv6+Pyxsu9bw3P5+MoWegHGRWKkthRIsE4wTjBuBoVO3x7Cy2dmkHz6k2u+foc7f6T71RJME4wTjDOUbHQDzKUF49uoD1L7qI1RgO0KIkdFRKME4wTjKvxj316+pFrVjf4nwTjBOME4xwlC/0gQ3n/+R6ad3JMnqO9C7S1Dz/QoiR2lEgwTjBOMM5RsdAPMpT5gwhtZ3UDrTEaoEVJ7KiQYJxgnGBcjTGFfpCRY/4goojz6QW0EDJyREnsGINgnGCcYJyjoNAPMpTDL+/I8/LbbbSd1Q3yPLz5mDzDdBfNne6jRUnsKEAwTjBOMM7xF6EfZCjzBxFad/IMrdO6ooj11jJaZ3uTIobpLpo73UeLktiRQzBOME4wrkZB3ckztE7riiLavTdcU3+F1u710bZWlqiSYJxgnGBcjYI6rSvyrLeW0dKpGTSv3iSPV2+itXt9NO/kGC3szjEOwTjBOMG4GgUN0120WW8RrbO9SZ52r4/m1Zto6a8+2tbKEtow3aVMgnGCcYJxjoJCP8hQsjsP0Ga9RYpYby2jhd058qQTl2iN0QAtSmJHAYJxgnGCcY4xhX6QoZxPL6B5P2uMI524RGuMBmhREjvGIBgnGCcYV6Nk0evfaN7JMeM42rtAWxtRKsE4wTjBOEfJQj/IqFCUxI4SCcYJxgnG/QGbiJHnVtlKdwAAAABJRU5ErkJggg==",
       juice: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAB8UlEQVR4Ae3BMYvTYBjA8f/7EKjoIBwOxTroIEQoKCJxk/LeFjcXF11FXPoJOnVz6+IHOEF0u6XZ+rbeGEQ8EAx0uClyg+IcHOL6dAmUpEV4+vs5dszHSU0LocgdOyQYJxgnGOfomI+TGmVxcoR2dvqXJqef/6Cd/47QQpE7OiQYJxgnGOfYMR8nNcri63uaHD98iRaK3NHAx0mN8vPpHbSb8wu0UOQORTBOME4wLqJjPk5qlFEW2FSyDR8nNQ2evLuK9ur+bbQX8wuaCMYJxgnGRezZ9HKANumXNFmcHKHd+3Qd7eOcDWdvlmihyB0NBOME4wTjHC35OKlRRllAm/RLtGqWovXGGdr0ckCTVerRQpE7WhCME4wTjHNsycdJjTLKAtqkX6JVs5QuvX1+jrZKPVoocscWBOME4wTjIlqa9Eu0apai9Y7vso1qsWafBOME4wTjIvasWqxp49brx2y6RhuCcYJxgnERHeuNM5r0hrSzfEaXBOME4wTjIrr2fYxWLdZoD349Qvt24wtNeuOMXRKME4wTjIvo2nCG1huy4Qf/F8E4wTjBuIiOVbOUNj4sr7BPgnGCcYJxjpZ8nNQooyzQZNIv0aaXA7axSj1aKHJHC4JxgnGCcY6O+Tip2aFQ5I4OCcYJxgkHBwcHhv0DcMBy9PkhiTUAAAAASUVORK5CYII=",
       bread: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABz0lEQVR4Ae3BsWrbUBSA4f8eFOwli7N46mIKGgRZjDIUDJW3TJlLyAN00UvkBfQKHjx7yiaZeNQW0CDQ0q1TkqlQkYK6XnW4Qtimw7nfh+d5nud5ahnOLAnjjhMq6tJwQoJygnKCcoYjJWHc4ZBvZozxc3GNy/2XPS5FXRpGEJQTlBOUM4yUhHGHJd/McIoyXA6P37Gt7i44xvrhDVtRlwYHQTlBOUE5w4AkjDss+WZGT5ThVKXYDrsPbDeXP7BN0id6qhTbYfeBbXV3gcv64Q1bUZcGi6CcoJygXMA/kjDusOSbGT1RRk+V8j+1eYPbFS6CcoJygnIBQ6KMnirFpc0bbJP0CdsqoqfNbumpUmxt3mC7ucRpu58yhqCcoJygXMCQKsWlzRtGqVJc2rxhjO1+yjEE5QTlBOUCBrR5g8tk/ZmeKKOnSrG1ecMY2/0Ul8Vyjm33/M4YgnKCcoJyAQO2+ym2b19/49Jmt4yx3U9xWSznnJOgnKCcoJxhQBLGHZb7T78YY7Gcc06753dsL68BtqIuDQ6CcoJygnKGkZIw7nC4vvrDOb28BtiKujQcQVBOUE5QznBiSRh3nFFRl4YTEpQTlBM8z/M8z/OU+gs9i24qtYmdVgAAAABJRU5ErkJggg==",
       lens: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACeklEQVR4Ae3BMWgbZxiA4ff/OBCtN3mRfUOHIFBDIFNuj/6phq4dQpGhW6aSsYMy6NZAyBTIJpGxpoWCPN116uDbAiUciAwVqLrF2ioQGK7rdx5+c0TK8vl5HHs2HCQ1B5SXhWOPBOME4wTjHC0NB0lNQDbr0sb6wWO0k69+ouHvn9H8aENIXhaOFgTjBOME4xx3GA6SGiWbdWl49AZt9+aML6nj+2h+tEHLy8IRIBgnGCcY57hlOEhqlPd/PUU7+fQBzY82aPU336M9ffuCkHFvRUhaxWh/Pn+N5v75A21+fo12Nj1Gy8vCoQjGCcYJxkXcofvuVzQ/PUb79+F3aM9evSBk3FsRklYx2ri3Qhv/9gPatz/e0PSeNgTjBOME46LhIKlRslkXbZdd08a4t6KNtIppI61iQjq+j5Z5GvwoqVEE4wTjBOMiblk/eIzWzRbsU1rFhIx7K7S0itG2kyUhu2yB1vF9QgTjBOME4yJuOfn0AW1HO2kVEzLurQhJqxhtO1lySIJxgnGCcREHNu6taGM7WRJytb6g4YjPIhgnGCcYF/GFpVWMtp0sCblaXxBy+vGShie0IhgnGCcYF+Vl4VD8KKlR5ue0sp0s0X6h6euXBF2tLwhZH92gnRLmRxu0vCwcimCcYJxgXMQdOr6PNmeBdja9RPv9IQ0n/0U0PCdofXRDyOnHS7T5+TVax/dpmG4IEYwTjBOMc9xhOEhqlGzWRdtlC7Sz6TGHND+/Ruv4PpofbdDysnAECMYJxgnGOVoaDpKagGzWJWSXLQjp+D4hfrQhJC8LRwuCcYJxgnGOPRsOkpoDysvCsUeCcYJxwr179+4Z9j9GlKZg5kpzKgAAAABJRU5ErkJggg==",
@@ -3287,6 +3361,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
       mushroom: "data:image/png;base64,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",
       honey: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAA/1BMVEXboVudqqSaWSPo0aHdjyOdalasjWRga2pXLBNySybe4NL30WXSeV9lfILUs6CzzMpzkpK4hS/Hah2CPhu1w7Y8UFF9hXAAAAD0uDDvqCvomCdzRin016zNmHDUhirOpHf45LL4wzXSdx2MVi/qt5KpaC/LdVhxOiWyd1HQh2jtxpb5+O7PeCTTqIP26sluhYnYtIqwaEziiySHSSz52G/nlR1tOxSOaFHut0v2x02xiGrLaVHQllDll3e0dDbqqIcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACY3YgPAAAAQHRSTlP//////////////////////////////wD/////////////////////////////////////////////////////0khfawAABo1JREFUeNqllwt/ojgXh0MC4aK10515X+US0Ia7QEErIhf9/t9qT9BpO7Nqp7v/Vn+Wep6cnBsBzf+j0O8X9speuWgPUr4EmIGquGVUkhQlrhTGZq3Stq30pwDbjqJp5zvLomDDNDyljs+22629/xNAlSRg6SP/NJz8me8Tx/GTrpvCxSXpqlj5BKDu0eCffMYcZ8lQNyVOUZAhZKeT77NkSH3FuAvQtMLxh647gX16GiqW+74znMTqQzcVl2+5cAFEReqjU56X/jScpmDnnEJYnjiEDYPvsZN/UtS7AOKHw9JYLoewC4cU9j8wkvrJGEnADdPZCDAM4wYgV6YQeyMH352cAcWHIBT5dCpC66RICbfqnCgY6zcArOo88BSlS1jPC8MUwkkGyMWSdVVLQwVxFYqD5t7+BqA7lZ5XdWVKiD84S8MokmQAmldhjOMQJ1AOVFPW8XXAHHczz/PCLgdNkQMijIm/WKXgto27ra3rdL1e79vrAIXbnpfHXenHrAo9IUWZwqWKVVXLuG3rLFYoS5lyFUCi0rM5Z0lZ5lUV5mdA2HqcsSrmNqe6bXuMebZ9NYg2b7lNGYN1bOpVWwFIoJ9oXHGF85hyGyhC1+sgihllCXSN55UAqcevAqu26xqueBw6StnrmGNqXwNoZVo6YTeNY3trV5AGSF7qEM9LEfV4ZNtxC2XQei2nJblSB5GIeRgmeemUCY5gZdHC9jYCU7v+HsLOvbZCVZzT/d4u/5lGzSFOFZ6KwnHSuBvKMumUE/U8jEMoDVxBYCE30yROvEia21fqIILajaIIAFVCoHb8aZLmy2UYAiw/QU7K0taiaVhBwV8PIjisSNK2dJIkhQ6A0bKEDhJ9WHpOEvol/HevRdEe7290oyo9PsJ3ktBJU4cxH4IQ5QRGkpNCXBK+l4QMwql6HfA/APz4oWkIBlmZ8C3auC6PCEkcmBOJErEzYD6n+dVufJAeDeLKFq6/Y/z9u3VRHcFISqu63mzcbCZJLw9znfrXSlk1HmVrYZpNMxqa8FEIWaKeOFzZ7SxXkr49wOTn5CognjTNBDpw4oL9m6w3ydbEpd/UWyNNNY4YTYr12nEOC/ODdmdrdGgQ/qu9DXgoMpwdHej29WszOazO1mfUoiGkeYahAoCXmx4UWbaxoIQMhF5HTYQasYsM9Bfo+bkVMbgFcN2NCYCl7LrPH5TBa/MsbzbwMbvrgevuTKhicvb7PXimZcqyKQtq1kq3AYbrmgsBWE0WPwXbF2+mvIEfAWDSXQ8WACDkzZz+nzZnjiWbh53YzD3A+uzBO4BKBUWUUvhobWT5Uw9+Al6F8Wq1WNFiSaX1miJwYbfZWM+y/CnAPANWq6e6WdElUddngAXVtHE3dwEva1kAIP9gr70+aQdawPrrQgB2ohyfIY53AA9rBABRQMKDVa1pumqs15IkciKaw3K/AsB4SXAtqbou8rBaXDzI7gJkNAImAqBN9IOu4Ylm182YxxFgPdNPPFi8Hg5nwKFZYA0fgIFFFqAaIQu7ewAVALDWBVA3BxlrRwAc9KfFaiztTN5lvwFg1sx+Bawm5y0csM41/qprT0+29rQaPdgAg0ofuzFCaYrtDwATHDgcxjpaHRZ1jWEXddMsfg4H+ReAETHk9f07oLfMMeLiJd6bRtM0HJybQfiwsCALD+/u0wD1ffwGMIxMBGEy/i4u9XxYnT+MQTDdI7kMFDuqEULBMQiCN4AE/bw7G77ZX3p6nBAA2BwfVRHEVqMI9fTIOcfazyA+vgBg3MTFCPpPhhLeQSsvZDyq//EIh3ZFrZiH4hhOTHAy/3BrMxwoVljMckdLcSfYiTcZ13oM/vYpV3+omuZ5PXhe1/vfbm2S2IMLsw86VwwyyMRinOn4iI56TxBGPtf3sPgx4BE3/nnIgrsrzTL5fRyObmB87EmK6h55W4R0hOLA1rQbx33pkcBEbiaT18OZAPZB32OK0l4PEGJ9EB+3tnTzgePhRSIS7SF6lmheIR3O2SkPekQxhCGjcIq498gjqaq4SYMQAmt3g1EzWZIewvCE+77mx/azZybp4eVBukAIkWxocTSBqCM3OB4BIH0KAL2M+ibeYJ5AQlDAkQx1V/P4U8Bv0g8iKQtYPkP8iG1l/kXADInCMl2oHMQDrM6/Cpgf4cCysQBwDLeBTr8OmPWmmWUBD1z8XfnjZ+ePYm7juQHGQTAz/hVgniNkiice7wtP77+qEAfx4t43/gYsDaOJMXN1TwAAAABJRU5ErkJggg==",
       fishing: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEQAAABECAMAAAAPzWOAAAAA/1BMVEXHl2GpjWvV3NsyJySUbE5zX1LPuKNVQzh2nLajrKqwvMOoy9nZx65OLiIfM0uhbTsAAAD8/Putx9Bzl61TNieSpK7P19UzRlm1hFJQZXaGWTeUaUmHiIptRi1vhJSnd0xHKBZKWmpHSU+Olpqmqq06VGuWZTopOUqTtsjn6ehwdHbJycrV5elXdo6609dpjKRLaIR7UjdqVktnam6TnaWstrpYMxxNU1txe4aLenGqmIvUqG80S2NbgZxmPSSIrMIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADHBfAeAAAAQHRSTlP/////////////////////AP//////////////////////////////////////////////////////////////ahH+YQAAA9dJREFUeNrt2Ft3qjgUAGDwWm07A0kIISTcQcC71mut/v9/NUFPrVqgSufxsHyRuL61906yA0rK/3BJf5G/SNElN/hvkdaGv6DfIS+vUqPh/SqdFiIS7+D5b5A2kac8ScCiOtJwpL2zUVVV0aojEjFNQaj96sjyPXKameErlRH0Ml1uMyOrx1slxJtKFGWEegyiErIM/NnR8Nnxe5V0HGmeescw+kpVxJFt9Kp6mFmfdx5HnHeyrKm6UJSqSFMmJhIrLHGNr5sPFnbTkKIGFuXoXt59LJJ+K7Kd88xWQ5qmbc/+rNLKSPRum0EO8kBNWvxf+7RMuzcj/v2IaZs8OSJYqRhJi0fm5mgk/dtyu+A+pI9kOu0f4whux1h7excya7RSLytIsshZPC/Ne5DtUpLn/SRVVZY3zPA9CHon5oZZ1hvOHTZGdyD83aZNdaC5Qe6w2wt+RvbCEPVI8ok3wwDuj8hetPVjTfMRCxgg1n9AHGKbzuloyLm6Bh4BAEK9FHmVIrpXC5GFgQej0Ih3JQiuS4Q6+WvsNDGD0Qj09PhDL0aQLNkOVr+3kDMCalk62kevEJlJpMHVEkMZajgznkoiEWclNcsQQxCDGl7s4En5jjBPiqL6yfDzAwkBNlxrqD/BYT6y3c5m0WliCqqqDHSc1LoWhINxfiRts7OV0Wlmuvl7RtmtcTJ0RU0ghHqYg5iyTJv1sqIqOjRwMo6HIAZwrEP3G7IlYsdw7/PpIXfjxZZAoECOkUDjFpm1iUnbnpuuU1a0qVw4cfHAig1wyJDxwb1BUpnS6WrtWmzuFSHr+VoXiAWfD89P4x2MwyskncviudDDQAuCAKyKO43eGdSen8ETPIQ7CP0rZJ76q2Z7jZmv+b6PixUAazWxebTxR284uZ6d7WY+T3UvYL6vr3y20ItDcUfZDowFYrlXCKe27a36LEitHvaYv+gVpwM1LBoK1KzwerHVHJuYzRV+C9J1L6gzphUjoSb6CRCRhIfaJYJsQihFTAl8xlbeosfmxemEcdgZAM0ybprSUiIRnWauu2bMW+hpcSAKHroWAAcrHFwhjknsiJ9eYFaiIPWgXn5IvxlAu+n2S5GMyfmfc3Gjezqr41JEM2J4ixBCprx10SD3plOKWG4Mw0sEcyIKskdfP6mblJfm059MjMlk1/9CUERsSp3axakTRai0IuE4Q4bhGcmKSim/Ct9B5cmEEA7FZ/KJIHNKbN5Aj7yyWGAM/xmODx39jNgI8YcMxXq2QsXoPcEvpEERegzRe+nxBcg4nzsOp9P6Y29x6zN2np3ZbPa7/wr+A23JU8qa9gDGAAAAAElFTkSuQmCC",
+      trout: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAB9klEQVR4Ae3Bv0vVURjA4c956Y8QHYpoONgSBme+HofyQkSLgyC0RUNDoODi5BIoRDREs+DQIhFca/B05wNJS3amqEHxX2g6rW8OBy73h8P7fR46nU6n0+mY5bhm0YfKCFLJjgkSjBOME4xzzFj0oaLUm4/Qvtz7hfbg+2009+cTWirZMQbBOME4wTjHlEUfKhOUSnZMkGCcYJxgnIs+VBpSyY6G6EOloTdIjOJwcw9tfX8LbdiPjCKV7GgQjBOME4xz0YeKcrG4ijZ/dkxLb5BoOdzcQ1vf32KWhv2Ilkp2KIJxgnGCcY4rog8VpTdIaF+fv0ZbfvcSbWfunFHsXi7QMuxHtJPTA1p2LxdoGfYjmmCcYJxg3A2uSCU7tH6sKMuDhLb9/gXaz2+30O7c/03LNv979ewtsyQYJxgnGOe4IvpQUXqDhHa4uYe2vr+FtjN3jvb3TR9tdfgULR2tMYrdywVGMexHtFSyQxGME4wTjHPRh4pysbiKNn92TMvJ6QEt8ckHtHS0xiStLG3Qkkp2NAjGCcYJxrnoQ6UhlexoiD5UGk5ODxjHytIGLalkxxgE4wTjBOMcUxZ9qIwhleyYIsE4wTjBOMeMRR8qyufHd9EefvyBlkp2TJFgnGCcYJzjmkUfKkoq2TFDgnGCcUKn0+kY9g/XAYISYDFE/gAAAABJRU5ErkJggg==",
       crestEmblem: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAMAAABiM0N1AAAA/1BMVEWgZSXl0p7Rt565oo23klOPc1zQm1h9UhTnyWPirz767eR5YlC+kTwAAADZpUj31nHpuE/JiDWpaCiQVRn85Y2zdi7vxFXyyWjSmEePWCbTlzn9+vPjqUt4RRWFSxeXZC342onaoj3559P66K25gzbquWbDfDD98q/JjET99c7Op3Ds17KzhkypiW6WclDYtWx1SSPHqYzTt4+MaUtuOwqaYhyDTSGlZx3jyavq2ch7VDKneUq2lW/bslToyI384noAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALAtk/AAAAQHRSTlP/////////////////AP//////////////////////////////////////////////////////////////////1XwHFwAACPhJREFUeNrtmOdy4zgWhSXZ7u6ZXSGDCAKTSCpLVrDlbL//W80BJTlNu2una39tLVxluWTw48W5kez0/0ur83/Q/xTo8mdfbv9zUPfwUc2+wFcftn0JGtbxd+704qs7r6yTLXH6a5Du92fSKPm1GELRbNXvL34J2jj1OL9WioqvQZq8JDfDrnFfguZV/5tWOleU1b/yj3h6odd6bGb9+fynoOdhf1YowQ2Rd7/0tCTMCqUuh/Pqp6CFIEQR56Rb9bu9ryizWT/PpLTmhTRu+3dQNTyzz4VNuCRKFe69knfO7d6TcqOUkTUjekyW8+5n0Hw1KwqtBaU0WX9wpFSNO3//TW6w50ZbpciyeP4Emm4FoYUYBRPsB9/fu7FKmHNn775ztTFsBJlIvp1/As23wjIGfaRzgzdnXOyeq7EyIYT84s2901zERakVs9tPoMVMTzzPxTmx5PF0xXI1e66qcWWYtfZhuTyJNt+6ha07uEAT9x4EwR5mBvcoFDUyP/5rfV9Mp9Px+Fxrn1hvg3Un8XJBFH2SQjSz/JjenUOiDx+IyTWhlOn2vruL+3w+rwAqSG0tSMx7O5ntdqv2iGcLk1DihIkWvYFuu4+A5BNmmHaPm03v8WG73cKY8biwmgdihagjyU+sXSyWWG4SDJtoWtpdf/4K2lRNXpc3UUBZYQGAM02nP+p8ZAM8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",
       watercan: "data:image/png;base64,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",
       hoe: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAA/1BMVEVZLh9bWlxXMzNXLyMlIimIY1ZfNC1dYGUsJzIaHSfLhj02HyFuRz2VZELimkc8OkJiQjBgRC+ssbfBezvAfkcAAABFR01QUleqaDMoKC2ISCe3dThQJxk6PEOSlpoyNDlwOBqWVy1yOyPOikQwGBWHiY54QyjZkkRyc3mXm6F6e4E+QEZWWFovGhhaW2JwSkZ9gYWbZDedoaWhXC9lZ2weIysoKC97QR16VlMaGyVNOS2GVE23d0GjpqwxGho2IxgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADHgZ5fAAAAQHRSTlPuEBeupAVT/yfm/3Eg//8uu83///8A/v7/+////v//+//+/f/z/////v///wzN/wn//v////jR/wb5/Qj9/7P3wHGXIAAAAuhJREFUeNrFltdy2zAQRUEVyzXd6AQIiqRIFVq9l///qywhZcZxMjG1fggepOHDHuxiF/eCPH9wkf8F0EQ3PwBoa654fIMGQHyXS6fXSICP5yupX5AAMus5F0k0QPMen0Qy8vEIQBXPIX7UwHUhUVB/LPUIOQeJu+cqklmCHCTiYP/IRQluEl805D+LnD7iRrnd9PtLnTRQgHZz0v2upIxfx18BWEO8UhLqf0Hdxh3Z95Ry8k18bcBj84dSUH88aqD0YNfcQzzUrxs4QYEGQv4ZJIBSpDaBAVCTzJERTtKI2nf5RDpyxGnil0nXD1DcwImq7/8eDvAGpco7MulV8Y7coGR9R0A/YH5n+gbnC9r1nFqB/j3gjEXPoP6VjOMjzpn0DPJ3WZQ84KwN9NMpnsWjNc4bSRXvouiINNct/zS7jzJJkO6s+aeqf7KJtHfvH+B/pzUOoJX3H9JCPjA09/4RJ8gXivdv8L/kGQcgqjsD//6LfNQCPH7llf/EcbJGARpbkE8uI5m0a7/SrA0un5+XSxFz5+D+JLvazzyR5ox6xq3ND8VWO/nv+f8DQJkxqV227myZjsdFeMrIG/95B8AorCIVlM4LkzImfvPfOhnACi0s+Onk5UCI6566ixAAAyusECfB5qUQ2+A5uAZgqxSoFU+cu23IIJVgeA2gZQe+CJFFK/4kBnkOX0EwrP9aF9QXIbIsk06ENi+MCcPw9rY2wPo+UHHK4kyE1epPTbrY1AW0zo2szsH6eMYoo+Zg6wICW9Izwu8O9bBqHaioCRgucnYBDAY+AVZ950VdAJxiv9/3BAAwdgFQI94fh8t1Xs7TMTCq/p3DO/QMqK0HrU0/74/H4zT1u5e0A39pDcIvQDBcik1/bOBaekbZgUbUOYRXijQctpZikZrDtJiOy3IOmKm9WtICIagpppDJfD5nxmJ8Ibi72wBgWmEKEeCMRQhhpuabMWKIAwSeAeeBBVzy2Cw+BqizfgLxdmy5AyVoVgAAAABJRU5ErkJggg==",
@@ -3329,7 +3404,8 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
       sunflower: { id: "sunflower", name: "Sky Sunflower", cost: 15, reward: 42, stages: 2, regrows: false, icon: ASSETS.sunflower },
       pumpkin: { id: "pumpkin", name: "Sweet Pumpkin", cost: 20, reward: 56, stages: 3, regrows: false, icon: ASSETS.pumpkin },
       strawberry: { id: "strawberry", name: "Ruby Strawberry", cost: 25, reward: 72, stages: 3, regrows: true, icon: ASSETS.strawberry },
-      starberry: { id: "starberry", name: "Astral Starberry", cost: 35, reward: 105, stages: 3, regrows: false, icon: ASSETS.starberry }
+      starberry: { id: "starberry", name: "Astral Starberry", cost: 35, reward: 105, stages: 3, regrows: false, icon: ASSETS.starberry },
+      popberry: { id: "popberry", name: "Pop Berry", cost: 12, reward: 24, stages: 2, regrows: true, icon: ASSETS.popberry }
     };
 
     // =========================================================================
@@ -3347,6 +3423,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
       animalsPetted: 0,
       crestCustomized: 0,
       claimedQuests: {},
+      trackedQuest: null,
       customEntities: [],
       pendingPlacement: null, // { prefabId, fromCraft }
       engineOpen: false,
@@ -3768,13 +3845,23 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
           lfo.start(t); osc.start(t);
           lfo.stop(t + 0.44); osc.stop(t + 0.44);
         }
-      } else if (type === "fishing") {
-        // Whip rod cast whoosh -> water plunge splash -> reel clicks!
-        playNoiseGrain(ctx, t, 0.11, "bandpass", 1600, 480, 2.2, 0.18);
-        playNoiseGrain(ctx, t + 0.15, 0.28, "bandpass", 950, 380, 1.3, 0.28);
-        playToneTransient(ctx, t + 0.15, 0.14, "sine", 220, 540, 0.18);
-        for (let r = 0; r < 4; r++) {
-          playNoiseGrain(ctx, t + 0.36 + r * 0.045, 0.015, "highpass", 3200, 2800, 3.0, 0.11);
+      } else if (type === "cast") {
+        grit(1100, .15, .19, 0, 3600, 2.4);
+        grit(3200, .07, .36, .06, 1150, 3);
+      } else if (type === "bobber" || type === "bite") {
+        grit(940, .18, .22, 0, 350);
+        scatter(7, .02, .16, 2300, .07);
+        playToneTransient(ctx, t, .12, "sine", 270, 640, .14);
+        if (type === "bite") {
+          mode(1960, .09, .28);
+          mode(2630, .08, .22, .11);
+        }
+      } else if (type === "reel") {
+        grit(720, .19, .33, 0, 2300);
+        for (let i = 0; i < 10; i++) {
+          const offset = .022 * i + .004 * i * i;
+          grit(3500, .11, .015, offset);
+          mode(760, .045, .02, offset);
         }
       } else if (type === "campfire") {
         // Snapping fire embers + warm hearth whoosh
@@ -5663,7 +5750,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
       nightPointLights.push({ light: campLight, max: 1.5 });
 
       addWorldProp("chest", 9.0, 0.8, 1.15, 1.15, { type: "chest", label: "Sky Treasure Chest", reward: 55, ready: true, badgeTex: "coin" });
-      addWorldProp("fishing", -2.3, 8.2, 1.15, 1.15, { type: "fishing", label: "Sky Trout Pier", reward: 32, ready: true });
+      addWorldProp("fishing", -2.3, 8.2, 1.15, 1.15, { type: "fishing", label: "Sky Trout Pier · Cast a line", ready: true });
 
       // Wise Owl Quest Guild NPC ("Professor Hoot") + Carpenter Crafting Workbench + Flower Trellis!
       addWorldProp("npcOwl", 2.0, -0.55, 1.32, 1.32, { type: "questNpc", label: "Professor Hoot (Quest Guild)", ready: true, badgeTex: "questScroll" });
@@ -6023,6 +6110,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
     const QUEST_DEFINITIONS = [
       {
         id: "q_timber",
+        step: () => "Fell trees",
         title: "Lumberjack's First Timber",
         desc: "Chop down 2 trees using the Steel Axe (or Auto Brush) for Oak Wood Logs.",
         icon: "axe",
@@ -6034,6 +6122,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
       },
       {
         id: "q_crystal",
+        step: () => "Mine crystals",
         title: "Mountain Crystal Prospector",
         desc: "Mine 2 Sky Crystal Ore boulders with the Iron Pickaxe.",
         icon: "pickaxe",
@@ -6045,6 +6134,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
       },
       {
         id: "q_harvest",
+        step: () => "Gather goods",
         title: "Bountiful Sky Harvest",
         desc: "Harvest 8 ripe crops, honey jars, fish, or mushrooms across the archipelago.",
         icon: "basket",
@@ -6056,8 +6146,9 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
       },
       {
         id: "q_builder",
+        step: () => "Craft or build",
         title: "Artisan Carpenter & Architect",
-        desc: "Craft or place 2 3D structures on your island via Workbench or 3D Engine.",
+        desc: "Collect 2 workshop goods or place structures on your island.",
         icon: "workbench",
         target: 2,
         progressFn: () => state.itemsCrafted,
@@ -6067,6 +6158,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
       },
       {
         id: "q_herald",
+        step: () => state.animalsPetted < 2 ? "Pet farm animals" : "Apply your crest",
         title: "Herald & Animal Friend",
         desc: "Pet farm animals twice and apply your own crest.",
         icon: "crestEmblem",
@@ -6078,6 +6170,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
       },
       {
         id: "q_estate",
+        step: () => "Cozy level",
         title: "Grand Skyhaven Estate",
         desc: "Reach Cozy Level 3 by farming, foraging, crafting & completing quests.",
         icon: "questScroll",
@@ -6086,6 +6179,18 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
         rewardGold: 300,
         rewardWood: 5,
         rewardXp: 80
+      },
+      {
+        id: "q_cellar",
+        title: "The first vintage",
+        desc: "Pick two Pop Berries in Bramblebank and gather honey at Copperwick. Make Pop Berry Wine, then deliver it to the cellar in Copperwick.",
+        icon: "wine",
+        step: () => state.village.vintages ? "Claim at the Guild" : owned("wine") ? "Copperwick · Deliver wine" : state.village.jobs.some(j => j.key === "wine") ? "Make · Collect wine" : owned("popberry") < 2 ? "Travel · Bramblebank" : !owned("honey") ? "Travel · Copperwick" : "Make · Pop Berry Wine",
+        target: 1,
+        progressFn: () => state.village.vintages || 0,
+        rewardGold: 50,
+        rewardWood: 0,
+        rewardXp: 35
       }
     ];
 
@@ -6195,6 +6300,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
       }
 
       renderOrder();
+      renderTrackedQuest();
       marketHud();
       updateEngineStatsHud();
       const payload = getSerializableWorldPayload();
@@ -6351,18 +6457,21 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
       pose();
       gsap.to(clock, {
         time: duration, duration, ease: "none", onUpdate: pose,
-        onComplete: () => {
-          tool.visible = false;
-          if (arm) arm.visible = false;
-          f.acting = false;
-          f.spriteMat.rotation = 0;
-          f.spriteMat.map = SPRITE_TEX.farmerIdle;
-          f.sprite.scale.set(1.36, 1.36, 1);
-          const next = queuedWalk;
-          queuedWalk = null;
-          if (next) walkFarmerSmart(...next);
-        }
+        onComplete: finishFarmerAction
       });
+    }
+
+    function finishFarmerAction() {
+      const f = farmerObj;
+      f.toolSprite.visible = false;
+      if (f.arm) f.arm.visible = false;
+      f.acting = false;
+      f.spriteMat.rotation = 0;
+      f.spriteMat.map = SPRITE_TEX.farmerIdle;
+      f.sprite.scale.set(1.36, 1.36, 1);
+      const next = queuedWalk;
+      queuedWalk = null;
+      if (next) walkFarmerSmart(...next);
     }
 
     // Physical 3D Item Drop that pops up in a parabolic arc, bounces on the grass, then flies to HUD!
@@ -6925,6 +7034,10 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
     function interactWithNode(node, screenX, screenY) {
       ensureAudio();
       if (node.type === "relic" && !node.ready) return;
+      if (node.type === "fishing") {
+        approachPier(node);
+        return;
+      }
       walkFarmerSmart(node.x - 0.5, node.z + 0.5, "farmerHappy", () => {
         if (node.type === "relic") {
           if (node.ready) collectOuterRelic(node);
@@ -6968,19 +7081,6 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
           spawnFloatingWorldText("+1 Moon cap", node.x, 1.5, node.z, "#7dd3fc");
           showToast("Moon cap added to your "+destination, "mushroom");
           addCozyXp(20);
-        } else if (node.type === "fishing") {
-          if(!work(4,"farm",3)) return;
-          playSfx("fishing");
-          swingFarmerTool("fishing", node.x, node.z + 1.4, 0x7dd3fc, "cleave", () => {
-            // Animated 3D Bobber splash + leaping Sky Trout!
-            spawnPooledBurst(node.x + 0.6, 0.38, node.z + 0.9, 0xe0f2fe, 12);
-            spawnPhysicalWorldDrop("fishing", node.x + 0.6, 0.45, node.z + 0.9, "harvestHudBox", 80);
-            const destination=economy.change(state,"trout",1);
-            state.harvested += 1;
-            spawnFloatingWorldText("+1 Sky trout", node.x, 1.4, node.z, "#7dd3fc");
-            showToast("Sky trout added to your "+destination, "fishing");
-            addCozyXp(16);
-          });
         } else if (node.type === "chest") {
           if (!node.ready) {
             showToast("Daily Sky Chest refills tomorrow morning! ☀️", "chest");
@@ -7900,6 +8000,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
 
     function interactNearestEntity() {
       if (state.remotionOpen || state.pendingPlacement || hasDialog()) return;
+      if (activeCast) { reelIn(); return; }
       let best = null, bestDist = 2.1;
       function consider(items, act, eligible) {
         for (const item of items) {
@@ -7935,6 +8036,12 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       lastTime = now;
       const tSec = now * 0.001;
 
+      if (journey.active) {
+        tickMarket(tSec);
+        journey.tick(dt);
+        return;
+      }
+      if (activeCast) tickFishing(dt);
       tickVillagers(tSec,dt);
       tickMailFlight(dt);
       tickCoop(tSec,dt);
@@ -8365,6 +8472,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
 
       canvas.addEventListener("pointerdown", (e) => {
         if (state.remotionOpen || !e.isPrimary) return;
+        if (activeCast && tapFloat(e)) return;
         targetHint(null);
         startX = e.clientX;
         startY = e.clientY;
@@ -9036,9 +9144,9 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
               </div>
             </div>
             <div class="space-y-1.5">
-              <div class="flex items-center justify-between text-[10px] font-extrabold text-amber-900">
-                <span>Progress: ${prog} / ${q.target}</span>
-                <span class="text-amber-800">Reward: +${q.rewardGold}G${q.rewardWood ? " • +" + q.rewardWood + " Wood" : ""} • +${q.rewardXp} XP</span>
+              <div class="questRewards flex items-center justify-between text-[10px] font-extrabold text-amber-900">
+                <span>${prog} / ${q.target}</span>
+                <span class="text-amber-800">+${q.rewardGold}G${q.rewardWood ? " • +" + q.rewardWood + " Wood" : ""} • +${q.rewardXp} XP</span>
               </div>
               <div class="w-full h-2 bg-amber-950/15 rounded-full overflow-hidden">
                 <div class="h-full bg-gradient-to-r from-amber-400 to-emerald-500" style="width:${pct}%"></div>
@@ -9048,6 +9156,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
           const btn = document.createElement("button");
           btn.type = "button";
           if (claimed) {
+            btn.disabled = true;
             btn.className = "w-full py-1 rounded bg-amber-200/70 text-[11px] font-extrabold text-amber-800 cursor-default";
             btn.textContent = "✓ Completed & Claimed";
           } else if (ready) {
@@ -9064,11 +9173,12 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
               showToast(`Quest Claimed: +${q.rewardGold}G!`, "questScroll");
               renderQuestAndCraftModal();
             });
-          } else {
-            btn.className = "w-full py-1 rounded bg-amber-200/50 text-[11px] font-bold text-amber-900 cursor-default";
-            btn.textContent = `In Progress (${prog}/${q.target})`;
           }
-          card.appendChild(btn);
+          const actions = document.createElement("div");
+          actions.className = "questActions";
+          if (!claimed) actions.innerHTML = trackButton(q.id);
+          if (ready || claimed) actions.appendChild(btn);
+          card.appendChild(actions);
           qPane.appendChild(card);
         });
 
@@ -9498,7 +9608,7 @@ function preference(key,fallback) {
   catch { return fallback; }
 }
 function addSeedSlots(descriptions) {
-  for (const key of ['carrot','blueberry','eggplant']) {
+  for (const key of ['carrot','popberry','blueberry','eggplant']) {
     const crop=CROPS[key];
     const button=document.querySelector('[data-tool="seed_wheat"]').cloneNode(true);
     button.dataset.tool='seed_'+key;
@@ -9506,13 +9616,14 @@ function addSeedSlots(descriptions) {
     button.querySelector('img').alt='';
     button.firstElementChild.remove();
     button.firstElementChild.textContent=crop.cost+'G';
-    button.lastElementChild.textContent=key[0].toUpperCase()+key.slice(1);
+    button.lastElementChild.textContent=key==='popberry'?'Pop Berry':key[0].toUpperCase()+key.slice(1);
     descriptions[button.dataset.tool]=button.title=crop.name+' · '+crop.cost+'G seed · '+crop.reward+'G base price'+(crop.regrows?' · Regrows':'');
     byId('slots').appendChild(button);
   }
 }
 
 function initHaven() {
+  initQuestTracking();
   window.addEventListener('blur',clearMovement);
   document.addEventListener('visibilitychange',clearMovement);
   byId('hideHud').onclick=()=>byId('btnEnterZen').click();
@@ -9562,6 +9673,80 @@ function renderOrder(){
   byId('questText').textContent=done?'New order tomorrow.':ready?'Tap to deliver at the board.':'Tap to select seeds. Deliver in Village → Orders.';
   byId('questProgressBar').title=state.cozyXp+' / 100 XP';
 }
+// Track a specific letter or day's order, never its successor. Missing or
+// completed quests disappear before the next autosave, including on reload.
+function trackedObjective(key) {
+  if (!key) return;
+  const guild = QUEST_DEFINITIONS.find(q => q.id === key);
+  if (guild && !state.claimedQuests[guild.id]) {
+    const progress = guild.progressFn();
+    const ready = progress >= guild.target;
+    return {
+      title: guild.title, ready,
+      step: ready ? 'Claim +' + guild.rewardGold + 'G ›' : guild.step() + ' · ' + progress + '/' + guild.target,
+      open: () => window.openQuestCraftModal('quests')
+    };
+  }
+  const v = state.village;
+  function delivery(title, cost, open, feat) {
+    const missing = Object.entries(cost).find(([item, count]) => owned(item) < count);
+    let step;
+    if (feat && !v.feats[feat]) step = featLabel[feat];
+    else if (missing) {
+      const [item, count] = missing;
+      step = economy.items[item].name + ' · ' + owned(item) + '/' + count;
+    }
+    return { title, step: step || 'Ready to deliver ›', ready: !step, open };
+  }
+  for (const [id, person] of Object.entries(economy.people)) {
+    const stage = v.story[id], story = economy.stories[id][stage];
+    if (story && key === 'story:' + id + ':' + stage)
+      return delivery(person.name + ' · ' + story[0], story[2], () => openVillage('stories', id), story[5]);
+  }
+  const order = economy.orders(state).find((row, i) => key === 'order:' + state.day + ':' + i && !v.delivered.includes(i));
+  if (order) return delivery(order[0], order[1], () => openVillage('orders'));
+}
+function trackButton(key) {
+  const active = state.trackedQuest === key;
+  return '<button type="button" data-track="' + key + '" aria-pressed="' + active + '">' +
+    (active ? 'Untrack' : 'Track') + '</button>';
+}
+function renderTrackedQuest() {
+  const goal = trackedObjective(state.trackedQuest);
+  const tracker = byId('trackedQuest');
+  tracker.hidden = !goal;
+  if (!goal) {
+    state.trackedQuest = null;
+    byId('openTracked').onclick = null;
+    return;
+  }
+  tracker.classList.toggle('ready', goal.ready);
+  byId('trackedName').textContent = goal.title;
+  if (byId('trackedStep').textContent !== goal.step) byId('trackedStep').textContent = goal.step;
+  byId('openTracked').onclick = () => {
+    goal.open();
+    // A quest may also appear on a different, hidden page (e.g. Travel).
+    document.querySelector('[id$="Modal"]:not(.hidden) [data-track][aria-pressed=true]')?.scrollIntoView({ block: 'center' });
+  };
+}
+function initQuestTracking() {
+  function choose(key) {
+    state.trackedQuest = key === state.trackedQuest ? null : key;
+    updateHud();
+    for (const button of document.querySelectorAll('[data-track]')) {
+      const active = button.dataset.track === state.trackedQuest;
+      button.setAttribute('aria-pressed', active);
+      button.textContent = active ? 'Untrack' : 'Track';
+    }
+  }
+  for (const id of ['qcPane_quests', 'marketContent']) {
+    byId(id).addEventListener('click', e => {
+      const button = e.target.closest('[data-track]');
+      if (button) choose(button.dataset.track);
+    });
+  }
+  byId('clearTracked').onclick = () => choose(null);
+}
 function cancelCraft(){
   if(!state.pendingPlacement?.fromCraft) return;
   state.pendingPlacement=null;
@@ -9571,6 +9756,7 @@ function cancelCraft(){
 function farmSnapshot() {
   return {
     village:state.village,
+    trackedQuest:state.trackedQuest,
     fedToday:animals.filter(a=>a.lastGift===state.day).map(a=>a.id),
     orderDone: !!state.orderDone,
     field:plots.map(({status,cropType,stage,watered,hasSprinkler,growAt})=>({status,cropType,stage,watered,hasSprinkler,growAt})),
@@ -9581,6 +9767,7 @@ function farmSnapshot() {
 }
 function nodeKey(n){return [n.type,n.x,n.z].join('/');}
 function restoreFarm(saved) {
+  state.trackedQuest = saved.trackedQuest ?? null;
   if(saved.village && saved.village.chest===undefined)saved.village.chest={};
   if(economy.valid(saved.village))state.village=saved.village;
   else if(saved.orderDone)state.village.delivered.push(0);
@@ -9663,6 +9850,7 @@ function validateExport(data) {
     ENGINE_PREFABS.some(p=>p.id===e.prefabId && p.id!=='bulldoze'))) invalid();
   if(data.crest && Object.keys(crestConfig).some(k=>typeof data.crest[k]!==typeof crestConfig[k])) invalid();
   if(data.claimedQuests && (Array.isArray(data.claimedQuests) || typeof data.claimedQuests!=='object')) invalid();
+  if(data.trackedQuest != null && typeof data.trackedQuest !== 'string') invalid();
   if((data.village!==undefined || data.version==='7.0.0') && !economy.valid(data.village)) invalid();
   if(!data.field && !['6.0.0','7.0.0'].includes(data.version)) return;
   if(!Array.isArray(data.field) || data.field.length!==25) invalid();
@@ -10006,7 +10194,7 @@ function buildOuterIsles({addWorldProp, addOreBoulder, addVoxelTree}) {
     box(x,2.01,z+.17,.35,.33,.36,timber);
     box(x+.25,2.11,z+.18,.35,.39,.34,0xaa532f);
   }
-  addWorldProp('fishing',20.5,18.5,1.05,1.05,{type:'fishing',label:'Lagoon trout',reward:38});
+  addWorldProp('fishing',20.5,18.5,1.05,1.05,{type:'fishing',label:'Lagoon trout · Cast a line',lagoon:true});
   addWorldProp('chest',25.7,20.45,1.22,1.22,{type:'chest',label:'Driftwood chest',reward:45,badgeTex:'coin'});
 
   for (const [x,z,label,icon] of [
@@ -10089,6 +10277,196 @@ function updateMapPins() {
 }
 
 </script>
+  <script>// The rod, line and float share island coordinates so the line stays attached
+// even when the player orbits the camera during a cast. Reuse one rig per game.
+let fishingRig, activeCast;
+const reelButton = document.getElementById('reelIn');
+reelButton.addEventListener('click', () => reelIn());
+const biteWindow = 1.45;
+
+function buildFishingRig() {
+  const group = new THREE.Group();
+  islandGroup.add(group);
+  function mesh(shape, color) {
+    const m = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({color}));
+    group.add(m);
+    return m;
+  }
+  const handle = mesh(new THREE.CylinderGeometry(.034, .056, 1, 6), 0x65352a);
+  const tip = mesh(new THREE.CylinderGeometry(.019, .036, 1, 6), 0xf6b548);
+  const reel = mesh(new THREE.OctahedronGeometry(.13), 0x334354);
+  const float = mesh(new THREE.SphereGeometry(.14, 8, 6), 0xff4130);
+  const band = mesh(new THREE.CylinderGeometry(.135,.135,.08,8), 0xfffbe4);
+  float.add(band);
+  band.position.y = -.045;
+  const ring = mesh(new THREE.RingGeometry(.88, 1, 20), 0xdaffff);
+  ring.rotation.x = -Math.PI/2;
+  ring.material.transparent = true;
+  ring.material.depthWrite = false;
+  const points = new THREE.BufferAttribute(new Float32Array(13 * 3), 3);
+  const line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', points),
+    new THREE.LineBasicMaterial({color:0xfff8d5}));
+  line.frustumCulled = false;
+  const fish = new THREE.Sprite(new THREE.SpriteMaterial({map: SPRITE_TEX.trout, depthWrite:false}));
+  fish.scale.setScalar(.86);
+  group.add(line, fish);
+  const up = new THREE.Vector3(0,1,0), axis = new THREE.Vector3();
+  function segment(part, start, end) {
+    axis.subVectors(end, start);
+    part.position.lerpVectors(start, end, .5);
+    part.scale.y = axis.length();
+    part.quaternion.setFromUnitVectors(up, axis.normalize());
+  }
+  return {group, handle, tip, reel, float, ring, fish, points, segment,
+    hand:new THREE.Vector3(), joint:new THREE.Vector3(), end:new THREE.Vector3()};
+}
+
+function approachPier(node) {
+  if (activeCast) { reelIn(); return; }
+  // Stand on the planks and cast into the river above the falls or the lagoon.
+  const water = node.lagoon ? new THREE.Vector3(22.95,.68,20.16) : new THREE.Vector3(.33,.4,4.94);
+  walkFarmerSmart(node.x, node.z + (node.lagoon ? .85 : -.55), 'farmerIdle', () => {
+    if (!work(4, 'farm', 3)) return;
+    if (!fishingRig) fishingRig = buildFishingRig();
+    const f = farmerObj;
+    const forward = new THREE.Vector3(water.x-f.x, 0, water.z-f.z).normalize();
+    f.facing = forward.x * Math.cos(camState.azimuth) - forward.z * Math.sin(camState.azimuth) >= 0 ? 1 : -1;
+    f.acting = true;
+    const arm = toolArm(f);
+    if (arm) {
+      arm.visible = true;
+      arm.scale.set(.14,.42,1);
+      f.spriteMat.map = orientedArt('farmerTorso', f.facing < 0);
+    }
+    node.sprite.visible = false;
+    activeCast = {node, water, forward, time:0, bite:1.55+Math.random()*.7, phase:'cast'};
+    fishingRig.group.visible = true;
+    reelButton.hidden = false;
+    reelButton.disabled = true;
+    reelButton.textContent = 'Casting…';
+    tickFishing(0);
+    marketHud();
+  });
+}
+
+function tapFloat(event) {
+  if (event.button !== 0 || !fishingRig.float.visible) return false;
+  const point = fishingRig.float.getWorldPosition(new THREE.Vector3()).project(camera);
+  if (point.z > 1) return false;
+  const dx = event.clientX - (1+point.x)*innerWidth/2;
+  const dy = event.clientY - (1-point.y)*innerHeight/2;
+  if (Math.hypot(dx,dy) > 32) return false;
+  reelIn();
+  return true;
+}
+
+function reelIn(manual = true) {
+  if (activeCast?.phase !== 'bite') return;
+  const c = activeCast;
+  c.phase = 'reel';
+  c.bonus = manual;
+  c.reelTime = c.time;
+  reelButton.disabled = true;
+  reelButton.textContent = c.bonus ? 'Perfect hook! +8 XP' : 'Reeling in…';
+  playSfx('reel');
+  spawnPooledBurst(c.water.x, c.water.y, c.water.z, 0xb6f5ff, 12);
+}
+
+function tickFishing(dt) {
+  const c = activeCast, r = fishingRig, f = farmerObj;
+  c.time += dt;
+  const t = c.time;
+  const {water, forward} = c;
+  if (c.phase === 'cast' && t >= .2) {
+    c.phase = 'flight';
+    playSfx('cast');
+  } else if (c.phase === 'flight' && t >= .8) {
+    c.phase = 'wait';
+    playSfx('bobber');
+    spawnPooledBurst(water.x, water.y, water.z, 0xb6f5ff, 6);
+    reelButton.textContent = 'Watch the float for a bite…';
+  } else if (c.phase === 'wait' && t >= c.bite) {
+    c.phase = 'bite';
+    playSfx('bite');
+    spawnFloatingWorldText('!', water.x, water.y+.55, water.z, '#ffdc6a');
+    reelButton.disabled = false;
+    reelButton.textContent = 'Bite! Tap or Space for +8 XP';
+  }
+  if (c.phase === 'bite') {
+    const left = 1 - (t-c.bite)/biteWindow;
+    reelButton.style.setProperty('--time-left', Math.max(0,left));
+    if (left <= 0) reelIn(false);
+  }
+
+  const clamp = n => Math.min(1, Math.max(0, n));
+  const wind = Math.sin(Math.PI * clamp(t/.44));
+  const flight = clamp((t-.28)/.52);
+  const reeling = c.phase === 'reel';
+  const pull = reeling ? clamp((t-c.reelTime)/.78) : 0;
+  const lift = Math.sin(Math.PI*pull);
+  const tug = c.phase === 'bite' ? Math.sin(20*(t-c.bite)) : 0;
+  const dir = f.facing;
+  const turn = dir * (1.52 + 1.27*wind + .62*lift - .14*tug + .045*Math.sin(t*5));
+  f.spriteMat.rotation = dir*(.16*wind + .18*lift - .05*tug);
+  const {hand,joint,end} = r;
+  hand.set(.19*dir-.58*f.spriteMat.rotation,.6,.055).applyQuaternion(camera.quaternion);
+  if (f.arm) {
+    f.arm.position.copy(hand);
+    f.arm.material.rotation = turn;
+  }
+  hand.add(joint.set(.36*Math.sin(turn),-.36*Math.cos(turn),0).applyQuaternion(camera.quaternion));
+  hand.add(f.group.position);
+  const angle = .44 + 1.63*wind + lift - .1*tug;
+  joint.copy(hand).addScaledVector(forward,.74*Math.cos(angle));
+  joint.y += .74*Math.sin(angle);
+  const bend = angle - .15 - .48*lift - .09*tug;
+  end.copy(joint).addScaledVector(forward,.88*Math.cos(bend));
+  end.y += .88*Math.sin(bend);
+  r.segment(r.handle,hand,joint);
+  r.segment(r.tip,joint,end);
+  r.reel.position.lerpVectors(hand,joint,.24);
+  r.reel.position.y -= .08;
+
+  const bob = r.float.position;
+  bob.lerpVectors(end,water,flight);
+  bob.y += 4*flight*(1-flight) - .44*(1-flight);
+  bob.y += .066+.032*Math.sin(t*8) - .12*Math.abs(tug);
+  r.float.visible = !reeling;
+  r.ring.visible = flight === 1 && !reeling;
+  r.ring.position.copy(water);
+  const wave = ((t-.8)*(c.phase === 'bite' ? 2.8 : 1.35)) % 1;
+  r.ring.scale.setScalar(.17+.42*wave);
+  r.ring.material.opacity = 1-wave;
+  r.fish.visible = reeling;
+  if (reeling) {
+    bob.lerp(hand,pull);
+    bob.y += 1.35*lift + .72*pull;
+    r.fish.position.copy(bob);
+    r.fish.material.rotation = .41*Math.sin(pull*16);
+  }
+  const sag = reeling ? .025 : .32;
+  for (let i=0;i<r.points.count;i++) {
+    const a = i/(r.points.count-1);
+    r.points.setXYZ(i,end.x+(bob.x-end.x)*a,end.y+(bob.y-end.y)*a-sag*4*a*(1-a),end.z+(bob.z-end.z)*a);
+  }
+  r.points.needsUpdate = true;
+
+  if (pull < 1) return;
+  activeCast = null;
+  r.group.visible = false;
+  reelButton.hidden = true;
+  c.node.sprite.visible = true;
+  const destination = economy.change(state,'trout',1);
+  state.harvested++;
+  spawnFloatingWorldText('+1 Sky trout', bob.x,bob.y,bob.z,'#7dd3fc');
+  bob.add(islandGroup.position).project(camera);
+  spawnFlyingHudIcon(ASSETS.trout, (1+bob.x)*innerWidth/2, (1-bob.y)*innerHeight/2, 'harvestHudBox');
+  showToast('Sky trout added to your '+destination,'trout');
+  addCozyXp(c.bonus ? 24 : 16);
+  finishFarmerAction();
+}
+
+</script>
   <script>// The trading post has one ledger. Craft, sale, food and delivery all draw
 // from the same stacks. Game time is injected so timers work across reloads.
 function createEconomy(crops) {
@@ -10100,9 +10478,11 @@ function createEconomy(crops) {
     ore: ['Crystal', 19, 0, 'oreRock'],
     honey: ['Wild honey', 28, 14],
     mushroom: ['Moon cap', 20, 7],
-    trout: ['Sky trout', 32, 0, 'fishing'],
+    trout: ['Sky trout', 32],
     plank: ['Oak plank', 32],
     lens: ['Prism lens', 58],
+    wine: ['Pop Berry Wine', 115, 48],
+    reserve: ['Starlight Reserve', 295, 92],
     juice: ['Sunrise juice', 42, 32],
     bread: ['Cloud loaf', 72, 42],
     chowder: ['Fisher’s stew', 96, 60],
@@ -10120,6 +10500,8 @@ function createEconomy(crops) {
   };
   const recipes = {
     juice: { cost: { carrot: 2 }, skill: 'cook', seconds: 4 },
+    wine: { cost: { popberry: 2, honey: 1 }, skill: 'cook', seconds: 8 },
+    reserve: { cost: { wine: 1, starberry: 1 }, skill: 'cook', seconds: 14, vintage: true },
     plank: { cost: { wood: 2 }, skill: 'smith', seconds: 4 },
     lens: { cost: { ore: 2 }, skill: 'smith', seconds: 5 },
     bread: { cost: { wheat: 2 }, skill: 'cook', seconds: 6 },
@@ -10230,6 +10612,8 @@ function createEconomy(crops) {
     medals: 0,
     orders: 0,
     festival: 0,
+    vintages: 0,
+    visits: {},
   });
   const maxEnergy = (v) => 100 + (v.story.pip === 3 ? 20 : 0);
   const capacity = (v) => (v.story.flint === 3 ? 3 : 2);
@@ -10261,7 +10645,7 @@ function createEconomy(crops) {
   const stockLeft = (s, k) => (recipes[k] ? 0 : Math.max(0, 3 - (s.village.bought[k] || 0)));
   const storyReady = (s, row) => !!row && has(s, row[2]) && (!row[5] || s.village.feats[row[5]] > 0);
   const productionCost = (v, r) => (level(v, r.skill) >= 3 ? 1 : 2);
-  const unlocked = (v, r) => (!r.friend || v.story[r.friend] > 0) && level(v, r.skill) >= (r.level || 1);
+  const unlocked = (v, r) => (!r.vintage || v.vintages > 0) && (!r.friend || v.story[r.friend] > 0) && level(v, r.skill) >= (r.level || 1);
   function orders(s) {
     const k = focus(s),
       d = s.day;
@@ -10324,11 +10708,28 @@ function createEconomy(crops) {
     v.bought = {};
     v.delivered = [];
     v.camped = false;
+    v.visits = {};
     if (v.upgrades.windmill) change(s, 'bread', 1);
   }
   function command(s, action, key, ref, now = Date.now()) {
     const v = s.village;
     const item = Object.hasOwn(items, key) ? items[key] : null;
+    // Visits are part of the same ledger as production. Day guards reject stale clicks.
+    if (action === 'visitFarm' && ref === s.day && !v.visits?.[key]) {
+      const gift = { bramble: 'popberry', copper: 'honey' }[key];
+      if (typeof gift !== 'string' || !spend(v, 2, now)) return;
+      const qty = key === 'bramble' ? 2 : 1;
+      const dest = change(s, gift, qty);
+      (v.visits ??= {})[key] = true;
+      v.skills.farm += 5;
+      return '+' + qty + ' ' + items[gift].name + ' → ' + dest + ' · +5 Farming XP';
+    }
+    if (action === 'vintage' && ref === s.day && key === 'wine' && !v.visits?.cellar && trade(s, { wine: 1 }, 165)) {
+      (v.visits ??= {}).cellar = true;
+      v.vintages = (v.vintages || 0) + 1;
+      v.skills.cook += 10;
+      return '+165G · +10 Cooking XP' + (v.vintages === 1 ? ' · Starlight Reserve unlocked!' : '');
+    }
     if (action === 'store' && item && stock(s, key)) {
       const amount = stock(s, key);
       change(s, key, -amount);
@@ -10412,6 +10813,8 @@ function createEconomy(crops) {
     const stats = (o, keys) => subset(o, keys, n) && keys.every((k) => Object.hasOwn(o, k));
     return (
       obj(v) &&
+      (v.vintages === undefined || n(v.vintages)) &&
+      (v.visits === undefined || subset(v.visits, ['bramble','copper','cellar'], x => x === true)) &&
       stats(v.skills, skills) &&
       stats(v.story, Object.keys(stories)) &&
       stats(v.feats, ['mine', 'chop', 'harvest']) &&
@@ -10498,6 +10901,7 @@ const villageTabs = {
   make: 'Make',
   orders: 'Orders',
   farm: 'Farm',
+  travel: 'Travel',
 };
 let marketTab = 'stories',
   marketPerson = 'mira',
@@ -10604,6 +11008,7 @@ function restByFire() {
 function marketHeading(title, detail) {
   return '<div class="bookHeading"><h3>' + title + '</h3><p>' + detail + '</p></div>';
 }
+const featLabel = { mine: 'Mine a vein', harvest: 'Harvest a crop', chop: 'Fell a tree' };
 function storyPage(v) {
   const id = marketPerson,
     person = economy.people[id],
@@ -10685,7 +11090,7 @@ function storyPage(v) {
       (v.feats[feat] ? 'enough' : '') +
       '">' +
       (v.feats[feat] ? '✓ ' : '') +
-      { mine: 'Mine a vein', harvest: 'Harvest a crop', chop: 'Fell a tree' }[feat] +
+      featLabel[feat] +
       '</span>'
     : '';
   const hint =
@@ -10715,6 +11120,7 @@ function storyPage(v) {
     line +
     '</small></div>' +
     hint +
+    trackButton('story:' + id + ':' + stage) +
     actionButton('story', id, 'Deliver', readyStory(id), stage) +
     '</div></div>' +
     location
@@ -10742,7 +11148,7 @@ function inventoryPage(v) {
             ? actionButton(
                 'eat',
                 k,
-                'Eat +' + (item.food + (v.story.pip >= 2 ? 5 : 0)),
+                (['wine', 'reserve', 'juice', 'nectar'].includes(k) ? 'Drink +' : 'Eat +') + (item.food + (v.story.pip >= 2 ? 5 : 0)),
                 v.energy < economy.maxEnergy(v),
               )
             : '') + actionButton('store', k, 'Store', true, 0, 'subtle');
@@ -10867,6 +11273,8 @@ function makePage(v) {
             ' energy · ' +
             r.seconds * (v.upgrades.hearth ? 0.5 : 1) +
             's'
+          : r.vintage
+            ? 'Deliver wine in Copperwick'
           : r.friend
             ? 'Help ' + economy.people[r.friend].name + ' once'
             : economy.professions[r.skill] + ' level ' + r.level;
@@ -10879,12 +11287,13 @@ function makePage(v) {
           detail +
           '</small><div class="needs">' +
           ingredients(r.cost) +
+          (k === 'wine' ? actionButton('tab', 'travel', 'Find ingredients', true, 0, 'subtle') : '') +
           '</div></div>' +
           actionButton('pin', k, pinnedRecipe === k ? 'Unpin' : 'Pin', true, 0, 'subtle') +
           actionButton(
             'start',
             k,
-            can ? 'Make' : 'Locked',
+            can ? (['wine', 'reserve'].includes(k) ? 'Ferment' : 'Make') : 'Locked',
             can &&
               v.energy >= economy.productionCost(v, r) &&
               v.jobs.length < slots &&
@@ -10922,6 +11331,7 @@ function ordersPage(v) {
           ' XP</small>' +
           (done ? '' : '<div class="needs">' + ingredients(cost) + '</div>') +
           '</div>' +
+          (done ? '' : trackButton('order:' + state.day + ':' + i)) +
           actionButton(
             'order',
             i,
@@ -11004,6 +11414,7 @@ function renderMarket(note = '', keepScroll = false) {
     make: makePage,
     orders: ordersPage,
     farm: farmPage,
+    travel: journey.page,
   }[marketTab](state.village);
   if (marketTab === 'stories') drawMailRoute();
   if (marketTab === 'bag') {
@@ -11024,6 +11435,7 @@ function renderMarket(note = '', keepScroll = false) {
       trade: 'Buy ingredients here. To plant, choose seeds on the farm.',
       make: 'Timers keep running while you explore.',
       orders: 'Items leave your bag only when you choose Deliver.',
+      travel: 'Pick a stop. Your bag travels with you. New harvests at dawn.',
       farm: 'Use J for the building catalog and guild quests.',
     }[marketTab];
 }
@@ -11102,6 +11514,10 @@ function initMarket() {
       return;
     }
     if (!action) return;
+    if (action === 'travel') {
+      journey.start(key);
+      return;
+    }
     if (action === 'fly') {
       startMailFlight(key);
       return;
@@ -11749,6 +12165,13 @@ const beacon = (() => {
             </form>
             <div id="beaconLive" hidden>
               <p id="beaconRoster"></p>
+              <label><input type="checkbox" id="shareField"> Let room members see my 25 plots while online</label>
+              <div id="peerGardens"></div>
+              <section id="peerView" hidden>
+                <strong id="peerTitle"></strong>
+                <div id="peerPlots"></div>
+                <small>Live view · Only the owner can farm here</small>
+              </section>
               <div><button id="beaconLeave">Leave</button><button id="beaconWave" title="Send a heart (U)">♥ Hi (U)</button><button id="beaconReturn">Back to farm</button></div>
             </div>
             <div id="beaconStatus" role="status"></div>
@@ -11824,6 +12247,8 @@ const beacon = (() => {
     const {x,z,facing,acting} = farmerObj;
     return JSON.stringify({
       room:s.room, name:s.name, farmer:s.farmer, x:+x.toFixed(2), z:+z.toFixed(2), facing, acting,
+      field:!leave && byId('shareField').checked ? plots.map(p => p.hasSprinkler ? 'sprinkler' :
+        p.cropType ? (p.status === 'ripe' ? '+' : '-') + p.cropType : p.status) : null,
       tree:state.treesChopped > s.trees, crystal:state.oresMined > s.rocks, leave, wave:!!s.wave
     });
   }
@@ -11836,6 +12261,7 @@ const beacon = (() => {
     s.controller?.abort();
     if (s.linked) navigator.sendBeacon(api, new Blob([packet(s,true)],{type:'application/json'}));
     clearWorld();
+    byId('shareField').checked = false;
     byId('beaconJoin').hidden = false;
     byId('beaconLive').hidden = true;
     byId('beaconStatus').textContent = '';
@@ -11878,6 +12304,44 @@ const beacon = (() => {
     s.timer = setTimeout(() => poll(s),delay);
   }
 
+  // Only crop names and growth states cross the wire. A visitor never mounts
+  // someone else's save or sends gameplay commands to their island.
+  let guestId, lastList, lastField;
+  function gardens(players) {
+    const shared = players.filter(p => p.field);
+    const list = JSON.stringify(shared.map(p => [p.id,p.name]));
+    if(list !== lastList) {
+      lastList = list;
+      byId('peerGardens').replaceChildren(...shared.map(p => {
+        const b = document.createElement('button');
+        b.textContent = 'Visit ' + p.name;
+        b.onclick = () => { guestId = guestId === p.id ? null : p.id; gardens([...peers.values()].map(e => e.target)); };
+        return b;
+      }));
+    }
+    const owner = shared.find(p => p.id === guestId);
+    byId('peerView').hidden = !owner;
+    if(!owner){guestId = lastField = null;return;}
+    const signature = owner.id + ':' + owner.field.join(',');
+    if(lastField === signature)return;
+    lastField = signature;
+    byId('peerTitle').textContent = owner.name + ' · Live garden';
+    byId('peerPlots').replaceChildren(...owner.field.map(code => {
+      const tile = document.createElement('span');
+      const crop = code.slice(1);
+      const occupied = Object.hasOwn(CROPS,crop);
+      tile.className = code === 'untilled' ? 'grass' : '';
+      tile.title = occupied ? CROPS[crop].name + (code[0] === '+' ? ' · ripe' : ' · growing') : code;
+      const asset = occupied ? (code[0] === '+' ? crop : 'sprout') : code === 'sprinkler' ? code : null;
+      if(asset){
+        const img = new Image();
+        img.src = ASSETS[asset]; img.alt = tile.title;
+        tile.append(img);
+      }
+      return tile;
+    }));
+  }
+
   function display(s, data) {
     const {tree, crystal, contributed} = data;
     const ready = !!(tree && crystal);
@@ -11915,6 +12379,7 @@ const beacon = (() => {
       }
       peer.target = p;
     }
+    gardens(data.peers);
     if (ready && !lights) lightSky();
   }
 
@@ -11979,6 +12444,7 @@ const beacon = (() => {
   }
 
   function clearWorld() {
+    gardens([]);
     peers.forEach((peer,id)=>removePeer(id,peer));
     if (!lights) return;
     islandGroup.remove(lights);
@@ -12016,6 +12482,241 @@ const beacon = (() => {
 function initCoop() { beacon.init(); }
 function openCoop() { beacon.open(); }
 function tickCoop(t,dt) { beacon.tick(t,dt); }
+
+</script>
+  <script>// A neighbour visit is a small, separate 2D scene. The homestead and its WebGL
+// buffers stay resident, but rendering pauses until the farmer returns.
+const journey = (() => {
+  const stops = {
+    bramble: { name: 'Bramblebank', host: 'Mira', crop: 'popberry', qty: 2, verb: 'Pick berries', other: 'copper' },
+    copper: { name: 'Copperwick', host: 'Pip', crop: 'honey', qty: 1, verb: 'Gather honey', other: 'bramble' }
+  };
+  let key, g, ground, time, x, y, goal, lastStep, note;
+  const images = {};
+  const modal = document.createElement('div');
+  modal.id = 'visitModal';
+  modal.className = 'hidden';
+  modal.setAttribute('role','dialog');
+  modal.setAttribute('aria-modal','true');
+  modal.setAttribute('aria-labelledby','visitName');
+  modal.innerHTML = `
+    <section>
+      <header><h2 id="visitName"></h2><span id="visitStats"></span><button id="visitHome">Home</button></header>
+      <div id="visitScene"><canvas width="320" height="192" aria-label="Walk by clicking the meadow"></canvas>
+        <button id="visitGather"></button><button id="visitTalk"></button>
+      </div>
+      <div id="visitLine" role="status"></div>
+      <footer><div id="visitBag"></div><button id="visitOther"></button><button id="visitMake">Workshop</button></footer>
+    </section>`;
+  document.body.append(modal);
+  const canvas = modal.querySelector('canvas');
+  const done = id => !!state.village.visits?.[id];
+
+  function page(v) {
+    return marketHeading('Neighbour farms', 'Visit by mail ferry. Each host shares one harvest per day.') +
+      Object.entries(stops).map(([id,s]) =>
+        '<div class="marketRow">' + itemIcon(s.crop) + '<div class="rowCopy"><b>' + s.name +
+        '</b><small>' + s.host + ' · ' + (done(id) ? 'Picked today' : s.verb + ' · 2 energy') +
+        '</small></div>' + actionButton('travel',id,'Visit') + '</div>').join('') +
+      '<div class="marketRow">' + itemIcon('wine') + '<div class="rowCopy"><b>The first vintage</b>' +
+      '<small>Ferment two Pop Berries and honey in Make. Take one bottle to Pip in Copperwick for 165G and a new recipe.</small>' +
+      '<div class="needs">' + ingredients({wine:1}) + '</div></div>' +
+      (state.claimedQuests.q_cellar ? '' : trackButton('q_cellar')) +
+      actionButton('tab','make','Make') + '</div>' +
+      '<p>' + (done('cellar') ? 'Cellar closed until dawn.' : 'One delivery per day.') +
+      ' · ' + (v.vintages || 0) + ' bottles delivered</p>';
+  }
+  function rect(x,y,w,h,c) {
+    g.fillStyle = '#' + c;
+    g.fillRect(x,y,w,h);
+  }
+  function sprite(id,x,y,w) {
+    const img = images[id];
+    if (img?.naturalWidth) g.drawImage(img,Math.round(x-w/2),Math.round(y-w),w,w);
+  }
+  // Pre-render terrain once per crossing. All positions are logical pixels.
+  function paint() {
+    const autumn = key === 'copper';
+    ground = document.createElement('canvas');
+    ground.width = 320; ground.height = 192;
+    g = ground.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    let seed = autumn ? 46 : 15;
+    const rand = n => (seed = (seed * 16807) % 2147483647) % n;
+    rect(0,0,320,192,autumn?'efad66':'95ca65');
+    for(let i=0;i<1300;i++){
+      const x=rand(320),y=rand(192);
+      rect(x,y,2+rand(4),1+rand(2),autumn?['ffce71','dd9059'][i%2]:['acda72','78b956'][i%2]);
+      if(i%28===0) {
+        rect(x,y,1,4,'427843'); rect(x-1,y,3,2,i%3?'fff5bd':'f45678');
+      }
+    }
+    const path = autumn?'d37c53':'efbf77';
+    for(let j=0;j<192;j+=3){
+      rect(145-rand(5),j,31+rand(8),3,path);
+      if(j>105 && j<141) rect(45-rand(6),j,230+rand(7),3,path);
+    }
+    for(let i=0;i<300;i++){
+      const x=rand(320),y=rand(192);
+      if(Math.abs(x-160)<14 || (x>46 && x<274 && Math.abs(y-124)<14))rect(x,y,3,2,'fddb91');
+    }
+    // Layered foliage, tree trunks and split-rail fencing.
+    const tree=(tx,ty)=>{
+      rect(tx-12,ty,26,3,'648543'); rect(tx-3,ty-12,7,14,'6f4036'); rect(tx-2,ty-11,2,10,'a75b3c');
+      for(const [dx,dy,r] of [[0,-20,19],[-9,-18,12],[9,-20,11],[0,-30,13]]){
+        const colors=autumn?['934145','ce5341','f6873b','ffd258']:['24574b','277a54','54a449','94ce52'];
+        for(let j=0;j<4;j++){
+          const a=r-j*2;
+          rect(tx+dx-a,ty+dy-a-j*3+5,a*2,a*2-10,colors[j]);
+          rect(tx+dx-a+5,ty+dy-a-j*3,a*2-10,a*2,colors[j]);
+        }
+      }
+    };
+    for(let i=0;i<13;i++)tree(i*27,32+rand(10));
+    for(const x of [6,314]) for(const y of [70,96,172,196])tree(x,y);
+    for(const x of [17,197]){
+      rect(x,159,108,4,'844536');rect(x,158,108,2,'ffe395');
+      for(let i=x;i<=x+108;i+=18){rect(i,153,5,15,'754333');rect(i+1,154,3,10,'db8743');rect(i,153,5,3,'ffdc81');}
+    }
+    // Cottage with lit windows, chimney and alternating shingle rows.
+    rect(118,37,84,46,'683541');rect(122,40,76,39,'ffe29c');
+    rect(176,10,10,24,'934846');rect(174,9,14,4,'653346');
+    for(let j=0;j<9;j++){
+      const x=126-j*2,y=16+j*4,w=320-2*x;
+      rect(x-2,y,w+4,7,'522e42');rect(x,y,w,5,autumn?'375169':'a63c51');
+      for(let i=x+j%2*4;i<x+w-5;i+=8)rect(i,y,6,3,autumn?'528697':'ed624a');
+    }
+    rect(151,56,18,27,'673342');rect(154,59,12,24,'a76343');rect(163,69,2,2,'ffd064');
+    for(const x of [128,175]){
+      rect(x,57,17,16,'6d3844');
+      for(const dx of [2,9])for(const dy of [2,8])rect(x+dx,57+dy,5,5,'ffb93d');
+      sprite('flowerbox',x+8,86,23);
+    }
+    g=canvas.getContext('2d');g.imageSmoothingEnabled=false;
+  }
+  function refresh(){
+    const stop=stops[key];
+    byId('visitStats').textContent=state.gold+'G · '+state.village.energy+' energy';
+    byId('visitBag').innerHTML=['popberry','honey','wine'].map(k =>
+      '<span title="'+economy.items[k].name+'">'+itemIcon(k)+owned(k)+'</span>').join('');
+    byId('visitLine').textContent=note;
+    byId('visitGather').disabled=done(key);
+    byId('visitGather').textContent=done(key)?'Picked today':stop.verb+' · 2⚡';
+    byId('visitTalk').textContent=key==='copper' && owned('wine') && !done('cellar')?'Give wine · 165G':'Talk to '+stop.host;
+  }
+  function start(id){
+    if(!Object.hasOwn(stops,id))return;
+    if(farmerObj.walking || farmerObj.acting || queuedWalk || activeCast || mailFlight){
+      byId('marketNote').textContent='Finish your current action before boarding.';
+      return;
+    }
+    closeModal('villageModal');
+    openModal('visitModal');
+    key=id;
+    x=160; y=172; time=lastStep=0; goal=null;
+    const s=stops[key];
+    note=id==='bramble'?'Mira · “Help yourself to a basket. Pip keeps bees across the water.”':
+      'Pip · “I’ll pay 165G for one bottle of Pop Berry Wine each day.”';
+    byId('visitName').textContent=s.name;
+    byId('visitOther').textContent='To '+stops[s.other].name;
+    if (!images.farmerIdle) {
+      for(const k of ['farmerIdle','farmerWalk','popberry','honey','beehive','barrel','flowerbox','monarch','catSit','chicken','sprout','lantern']){
+        images[k]=new Image();
+        images[k].src=ASSETS[k];
+      }
+      for(const k of ['mira','pip']){
+        images[k]=new Image();images[k].src=drawNeighbour(k,0).toDataURL();
+      }
+    }
+    paint();refresh();
+    byId('visitHome').focus({preventScroll:true});
+    playSfx('chest');
+  }
+  function home(tab){
+    key=null;goal=null;
+    closeModal('visitModal');
+    if(tab)openVillage(tab);
+    else byId('villageButton').focus({preventScroll:true});
+  }
+  function walk(tx,ty,action) {
+    // Both action buttons and mouse walks finish on the open part of the path.
+    goal={tx,ty,action};
+  }
+  function arrive(action){
+    if(!action)return;
+    let result;
+    if(action==='gather'){
+      result=economy.command(state,'visitFarm',key,state.day);
+      note=result || 'Eat from your bag or rest at home to recover energy.';
+    }else if(action==='deliver'){
+      result=economy.command(state,'vintage','wine',state.day);
+      note=result || 'Pip · “I can only take one bottle per day.”';
+    }else note=key==='bramble'?'Mira · “Plant Pop Berry seeds at home. Water twice, harvest, then water again.”':
+      done('cellar')?'Pip · “The cellar is full. See you tomorrow!”':
+      'Pip · “Open Workshop and ferment two Pop Berries with one honey. Bring me the bottle.”';
+    if(result)updateHud();
+    playSfx(result?(action==='gather'?'harvest':'trade'):'ui');
+    refresh();
+  }
+  function tick(dt){
+    const prev=time;
+    time+=dt;
+    if(goal){
+      const dx=goal.tx-x,dy=goal.ty-y,d=Math.hypot(dx,dy),step=dt*115;
+      if(d<=step){
+        x=goal.tx;y=goal.ty;
+        const action=goal.action;goal=null;arrive(action);
+      }else {
+        x+=dx*step/d;y+=dy*step/d;
+        if(time-lastStep>.27){lastStep=time;playSfx('footstep');}
+      }
+    }
+    if(Math.floor(time)!==Math.floor(prev))byId('visitStats').textContent=state.gold+'G · '+state.village.energy+' energy';
+    g.drawImage(ground,0,0);
+    const copper=key==='copper';
+    for(const dx of [44,66,88]){
+      if(copper)sprite('beehive',dx,96,28);
+      else for(const dy of [82,100]){
+        rect(dx-10,dy-7,21,9,'834437');
+        sprite(done(key)?'sprout':'popberry',dx,dy,19);
+      }
+    }
+    sprite(copper?'barrel':'chicken',219,101,25);
+    sprite(copper?'barrel':'catSit',278,98,26);
+    sprite(copper?'pip':'mira',248,105+Math.sin(time*3),37);
+    for(const dx of [128,192])sprite('lantern',dx,105,21);
+    for(let i=0;i<4;i++)sprite('monarch',66+Math.cos(time+i*2)*30,72+Math.sin(time*2+i)*10,9);
+    rect(Math.round(x)-8,Math.round(y)-1,16,3,'935836');
+    sprite(goal?'farmerWalk':'farmerIdle',x,y-(goal?Math.abs(Math.sin(time*12))*3:Math.sin(time*3)),37);
+  }
+  byId('visitHome').onclick=()=>home();
+  byId('visitMake').onclick=()=>home('make');
+  byId('visitOther').onclick=()=>start(stops[key].other);
+  byId('visitGather').onclick=()=>walk(70,128,'gather');
+  byId('visitTalk').onclick=()=>walk(247,128,key==='copper' && owned('wine') && !done('cellar')?'deliver':'talk');
+  canvas.onclick=e=>{
+    const r=canvas.getBoundingClientRect();
+    const tx=(e.clientX-r.left)*320/r.width,ty=(e.clientY-r.top)*192/r.height;
+    if(ty<108 && tx<108)byId('visitGather').click();
+    else if(ty<108 && tx>200)byId('visitTalk').click();
+    else walk(Math.max(32,Math.min(288,tx)),Math.max(114,Math.min(151,ty)));
+  };
+  window.addEventListener('keydown',e=>{
+    if(!key)return;
+    e.stopImmediatePropagation();
+    if(e.key==='Escape')home();
+    else if(e.key==='Tab'){
+      const all=[...modal.querySelectorAll('button:enabled')];
+      all[(all.indexOf(document.activeElement)+(e.shiftKey?-1:1)+all.length)%all.length].focus();
+      e.preventDefault();
+    }else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){
+      e.preventDefault();
+      walk(Math.min(288,Math.max(32,x+({ArrowLeft:-18,ArrowRight:18}[e.key]||0))),
+        Math.min(151,Math.max(114,y+({ArrowUp:-14,ArrowDown:14}[e.key]||0))));
+    }
+  },true);
+  return {page,start,tick,get active(){return key;},get walking(){return !!goal;}};
+})();
 
 </script>
 </body>
