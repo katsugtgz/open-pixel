@@ -233,8 +233,7 @@ const beacon = (() => {
       return;
     }
     grant.ack = 'done';
-    p.watered = true;
-    if (++p.stage >= CROPS[p.cropType].stages) p.status = 'ripe';
+    economy.water(p,Date.now());
     refreshPlotVisual(p,true);
     updateHud();
     spawnPooledBurst(p.x,.82,p.z,0x38bdf8,7);

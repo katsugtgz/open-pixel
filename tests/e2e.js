@@ -22,9 +22,15 @@ session(async({act,shot,page})=>{
   assert.equal(s.field[20].cropType,'carrot');
   assert.equal(s.gold,154);
   await key('3');
-  await hit('plot:20');
+  const first=await hit('plot:20');
   s=await hit('plot:20');
-  assert.equal(s.field[20].status,'ripe');
+  assert.equal(s.field[20].status,'planted','second pour must leave an exploration window');
+  assert.deepEqual(s.field[20],first.field[20],'second pour must not change the deadline or stage');
+  assert.equal(s.village.skills.farm,first.village.skills.farm,'no XP for a wet bed');
+  assert.equal(s.xp,first.xp);
+  await act(['burst',['plot:20','plot:20','plot:20','plot:20']]);
+  assert.equal(await page.locator('#toastContainer span').filter({hasText:'Already watered.'}).count(),1);
+  await act(['wait-ripe',20]);
   await key('4');
   s=await hit('plot:20');
   assert.equal(s.gold,154);
@@ -51,6 +57,8 @@ session(async({act,shot,page})=>{
   await key('1');
   await hit('plot:21');
   s=await hit('plot:22');
+  assert.equal(s.field[22].status,'planted');
+  s=await act(['wait-ripe',22]);
   assert.equal(s.village.bag.blueberry,1);
   await key('v');
   await click('[data-page=orders]');

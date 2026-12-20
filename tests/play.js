@@ -142,6 +142,11 @@ async function session(run, options={}) {
       case 'mouse': await page.mouse.click(arg,extra); break;
       case 'key': await page.keyboard.press(arg,{delay:extra||0}); break;
       case 'wait': await page.waitForTimeout(arg); break;
+      case 'wait-ripe': {
+        assert(Number.isInteger(arg) && arg>=0 && arg<25,'Choose an existing plot');
+        await page.waitForFunction(i=>plots[i].status==='ripe',arg,{timeout:190000});
+        break;
+      }
       case 'reload': await page.reload(); await ready(); break;
       case 'screen': await shot(arg||'current'); break;
       case 'resize': await page.setViewportSize({width:arg,height:extra}); break;

@@ -326,7 +326,7 @@
             <span class="text-[10px] font-extrabold text-amber-950 mt-0.5">Hoe</span>
           </button>
 
-          <button type="button" data-tool="water" data-cat="tools" class="tool-btn pixel-btn px-2 py-1 flex flex-col items-center min-w-[54px] relative" title="Water soil &amp; advance crop growth stage">
+          <button type="button" data-tool="water" data-cat="tools" class="tool-btn pixel-btn px-2 py-1 flex flex-col items-center min-w-[54px] relative" title="Water dry soil once; pin the harvest clock while you explore">
             <span class="absolute top-0.5 left-1 text-[9px] font-bold text-amber-800">3</span>
             <img src="../assets/sprites/ico_watercan.png" alt="Water" class="w-6 h-6 pixel-img" />
             <span class="text-[10px] font-extrabold text-amber-950 mt-0.5">Water</span>
@@ -3866,9 +3866,9 @@
       });
     }
 
-    function showToast(msg, iconKey = "sprout") {
+    function showToast(msg, iconKey = "sprout", uniqueWhileVisible = false) {
       const container = document.getElementById("toastContainer");
-      if (!container) return;
+      if (!container || (uniqueWhileVisible && Array.from(container.children).some(el => el.textContent === msg))) return;
       // Cap stacked toasts at 3 so rapid stress actions never flood screen
       while (container.children.length >= 3) {
         container.firstChild.remove();
@@ -4618,19 +4618,16 @@
       runNextLeg(0);
     }
 
-    function triggerSprinklerPulse(centerPlot) {
-      plots.forEach((p) => {
-        if (Math.abs(p.row - centerPlot.row) <= 1 && Math.abs(p.col - centerPlot.col) <= 1 && !p.hasSprinkler) {
-          if (p.status === "untilled") p.status = "tilled";
-          p.watered = true;
-          if (p.status === "planted") {
-            p.stage += 1;
-            const maxSt = CROPS[p.cropType]?.stages || 2;
-            if (p.stage >= maxSt) p.status = "ripe";
-          }
-          refreshPlotVisual(p, true);
-        }
-      });
+    function sprinklerTargets(center) {
+      return plots.filter(p => !p.hasSprinkler && Math.abs(p.row-center.row)<=1 && Math.abs(p.col-center.col)<=1 &&
+        (p.status === "untilled" || economy.canWater(p)));
+    }
+    function triggerSprinklerPulse(centerPlot, targets = sprinklerTargets(centerPlot)) {
+      for (const p of targets) {
+        if (p.status === "untilled") p.status = "tilled";
+        economy.water(p, Date.now());
+        refreshPlotVisual(p, true);
+      }
       spawnPooledBurst(centerPlot.x, 0.9, centerPlot.z, 0x38bdf8, 10);
     }
 
@@ -4654,8 +4651,13 @@
       ensureAudio();
 
       if (plot.hasSprinkler && tool !== "hoe") {
+        const dry = sprinklerTargets(plot);
+        if (!dry.length) {
+          if (!isBrushDrag) showToast("No dry beds in range.", "watercan", true);
+          return;
+        }
         if(!work(2,"farm")) return;
-        triggerSprinklerPulse(plot);
+        triggerSprinklerPulse(plot, dry);
         updateHud();
         playSfx("water");
         if (!isBrushDrag) showToast("Sprinkler pulsed 3×3 plots with fresh sky water! 💦", "sprinkler");
@@ -4669,6 +4671,11 @@
         else if (plot.status === "ripe") tool = "harvest";
       }
 
+      if (tool === "water" && !economy.canWater(plot)) {
+        if (!isBrushDrag && plot.status === "planted" && plot.watered)
+          showToast("Already watered. Explore while it grows.", "watercan", true);
+        return;
+      }
       const executeMutation = () => {
         if (plot.hasSprinkler && tool !== "hoe") return;
         if (tool === "sprinkler") {
@@ -4732,16 +4739,9 @@
           spawnFloatingWorldText(packed ? "−1 seed" : `-${info.cost}G`, plot.x, 1.2, plot.z, "#fcd34d");
           addCozyXp(10, "Water your sprouts or click ☀️ Next Day!");
         } else if (tool === "water") {
-          if (plot.status === "untilled" || plot.status === "ripe" || (plot.status==="tilled" && plot.watered)) return;
-          if(!work(1,"farm",1)) return;
-          plot.watered = true;
-          if (plot.status === "planted") {
-            plot.stage += 1;
-            const needed = CROPS[plot.cropType]?.stages || 2;
-            if (plot.stage >= needed) {
-              plot.status = "ripe";
-            }
-          }
+          // Recheck at impact: rain or an invited helper can water during the approach.
+          if (!economy.canWater(plot) || !work(1,"farm",1)) return;
+          economy.water(plot, Date.now());
           refreshPlotVisual(plot, true);
           spawnPooledBurst(plot.x, 0.82, plot.z, 0x38bdf8, 7);
           playSfx("water");
@@ -6534,7 +6534,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       const TOOL_DESCRIPTIONS = {
         auto: "1 • Auto Brush ✨ — Smart farm plots, chop 3D trees for Wood & mine Crystal Ore!",
         hoe: "2 • Wooden Hoe — Till grassy plots or refund an installed Sprinkler (+30G)",
-        water: "3 • Watering Can — Water soil & immediately boost sprout growth stage",
+        water: "3 • Watering Can — Water dry soil once; crops finish growing while you explore",
         harvest: "4 • Harvest Basket — Gather ripe crops for your bag (I)",
         axe: "X • Steel Woodcutter Axe — Click any 3D tree (3 chops) to fell timber for +3 Oak Wood Logs!",
         pickaxe: "Z • Iron Mining Pickaxe — Strike glowing Sky Crystal boulders (2 hits) for +2 Crystal Ore!",

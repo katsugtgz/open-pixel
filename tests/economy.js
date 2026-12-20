@@ -61,6 +61,38 @@ e.schedule(field, 90101);
 assert(e.grow(field, 180101));
 assert.equal(field.status, 'ripe');
 assert(!e.grow(field, 270101));
+// Nine crop varieties, wet legacy saves, resting bushes and repeated helpers share
+// one clock. No clicks grant the last stage. Earlier deadlines are never postponed.
+for (const [cropType,crop] of Object.entries(crops)) {
+  const bed={status:'planted',cropType,stage:0,watered:false};
+  e.schedule(bed,1000);
+  assert(e.water(bed,2000));
+  assert.equal(bed.stage,1);
+  assert.equal(bed.growAt,47000);
+  const due=e.ripensAt(bed), saved=structuredClone(bed);
+  for(let n=0;n<100;n++) assert.equal(e.water(bed,2000+n),false);
+  assert.deepEqual(bed,saved);
+  assert.equal(e.ripensAt(bed),due);
+  assert(e.grow(bed,due));
+  assert.equal(bed.status,'ripe');
+  assert.equal(e.water(bed,due),false);
+  assert(!e.grow(bed,due+1));
+  const late={status:'planted',cropType,stage:crop.stages-1,watered:false,growAt:8000};
+  assert(e.water(late,7000));
+  assert.equal(late.stage,crop.stages-1);
+  assert.equal(late.growAt,8000);
+  assert(!e.grow(late,7999));
+  assert(e.grow(late,8000));
+  const reloaded=structuredClone(saved);
+  assert.equal(e.water(reloaded,10000),false);
+  assert(e.grow(reloaded,due));
+  assert.equal(reloaded.status,'ripe');
+}
+const prewet={status:'tilled',watered:false};
+assert(e.water(prewet,1)); assert(!e.water(prewet,2));
+assert(!e.water({status:'untilled',watered:false},1));
+assert(!e.water({status:'tilled',watered:false,hasSprinkler:true},1));
+console.log('9 varieties: one effective pour, 100 repeat attempts each, pinned clock, legacy wet saves and final-stage timer OK');
 assert(e.valid(v));
 for (const bad of [
   { bag: { wood: 1 } },

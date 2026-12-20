@@ -70,7 +70,7 @@ session(async ({page, act, shot})=>{
   await act(['hit','plot:20']);
   await key('3');
   await act(['hit','plot:20']);
-  await act(['hit','plot:20']);
+  await act(['wait-ripe',20]);
   await key('4');
   await act(['hit','plot:20']);
   await key('v');

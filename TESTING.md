@@ -37,6 +37,7 @@ The driver reads scene state and uses browser keyboard, pointer and button event
 | Assert snapshot path | `["expect","field.20.status","planted"]` |
 | Screenshot | `["screen","after"]` |
 | Resize | `["resize",390,844]` |
+| Observe natural ripening (real elapsed time, no clock manipulation) | `["wait-ripe",20]` |
 | Wait in ms | `["wait",500]` |
 | Reload with current save | `["reload"]` |
 

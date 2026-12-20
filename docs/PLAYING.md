@@ -5,7 +5,7 @@
 ## First letter
 
 1. Press **V** for Village, choose Mira under Stories and select **Plant carrots**. The camera flies to the farm with seeds equipped.
-2. Click an empty plot. Press **3** and water twice. Press **4** and click the ripe carrot. You can also use **1** for Auto, drag across a row, or let crops grow while you explore.
+2. Click an empty plot. Press **3** and water once, then explore or pin **Village → Farm → Harvest clock** and wait for it to ripen. Press **4** and click the ripe carrot. You can also use **1** for Auto, drag across a row, or let crops grow while you explore.
 3. Press **V**, choose Mira and **Deliver**. The carrot leaves your bag. You earn gold, a letter and flowers at the stalls. Save your next two carrots for Pip’s juice.
 4. Visit Pip in Amber Orchard and Flint in Starfall Quarry. You can also send goods through Stories from anywhere. Six letters reopen the Skywhale mail routes. All nine letters unlock the full set of friendship rewards.
 
@@ -21,7 +21,7 @@
 | Travel | Take the ferry to Bramblebank and Copperwick. The ferry home is free. |
 | Farm | Enter the cottage, pin your harvest clock, track five professions and buy permanent upgrades with gold and materials. Larger bags, double front-row harvests, faster crafting and daily bread reward village progress. |
 
-Energy regenerates by one point every 12 seconds. Rest at the campfire once per day for up to 30, eat, or choose **Next day** for a full refill. A dry crop grows a stage in 90 seconds, a watered one in 45. Watering also advances a stage immediately. Timers continue while the game is closed. Days advance manually. Each morning renews trees, mines, mushrooms, honey, orders and exploration rewards.
+Energy regenerates by one point every 12 seconds. Rest at the campfire once per day for up to 30, eat, or choose **Next day** for a full refill. A dry crop grows a stage in 90 seconds, a watered one in 45. Watering dry soil helps a sprout along, but the last stage needs time. Wet beds do not consume more water actions, energy or XP. A newly watered Pop Berry normally ripens in about 45 seconds. **Next day** still advances the entire farm and replaces the daily orders. Timers continue while the game is closed. Days advance manually. Each morning renews trees, mines, mushrooms, honey, orders and exploration rewards.
 
 Open **Camera → Map** to visit the islands. Click a tree three times or a crystal twice. Let the farmer reach it first. Collect all three treasures on the same day for 135G and two crystals. Open **Quests → Craft** for placeable structures. Materials are charged on placement. Canceling is free.
 
@@ -31,7 +31,7 @@ Each season lasts seven farm days. Blossom favors Pop Berry on row 2, Suncrest f
 
 **Trade** and **Farm** share one free refill each day. **Fill pouch** tops up the featured seed to two. Choose **Plant** to equip it. The belt shows your remaining seeds, then the gold price. The pouch is used before gold. Select a seed and tap up to six empty plots in quick succession, or drag across a row. Opening a dialog or walking away clears waiting taps.
 
-Under **Farm**, pin the harvest clock to see ripe plots and the next harvest. Tap the clock for a breakdown by crop and the next energy gain. On the ferry or inside the cottage the pinned clock names the next crop. When crops ripen during the visit, it turns green and shows the latest one plus a count of the others. Tap **Back to field** to frame the garden. The ferry remembers the room you left. Times assume no further watering. Hovering a plot shows the next growth stage. You can also use the star in **Trade** and **Make** to keep a list of favorites on this device.
+Under **Farm**, pin the harvest clock to see ripe plots and the next harvest. Tap the clock for a breakdown by crop and the next energy gain. On the ferry or inside the cottage the pinned clock names the next crop. When crops ripen during the visit, it turns green and shows the latest one plus a count of the others. Tap **Back to field** to frame the garden. The ferry remembers the room you left. Times assume no further watering. Hovering a planted plot shows wet/dry soil and the expected time to harvest. You can also use the star in **Trade** and **Make** to keep a list of favorites on this device.
 
 ## Controls
 
@@ -97,4 +97,4 @@ Choose **Track** beside a Guild quest, story letter, daily order or the vintage 
 
 ## Visiting a friend
 
-On a private LAN host, join the same Co-op room. The owner turns on **Allow garden invitations** and chooses **Invite** beside a connected farmer. The guest selects **Visit** and taps a blue bed to water one dry growing crop. This advances one stage for free, with no XP. Harvest and inventory stay with the owner. Each invitation allows one watering. Choose **Revoke** to close the view. After a connection loss, invite again. Public and offline solo games do not offer LAN visits.
+On a private LAN host, join the same Co-op room. The owner turns on **Allow garden invitations** and chooses **Invite** beside a connected farmer. The guest selects **Visit** and taps a blue bed to water one dry growing crop. This gives the same one-time dry-bed boost for free, with no XP. The last stage still takes time. Harvest and inventory stay with the owner. Each invitation allows one watering. Choose **Revoke** to close the view. After a connection loss, invite again. Public and offline solo games do not offer LAN visits.

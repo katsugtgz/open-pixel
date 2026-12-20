@@ -268,19 +268,32 @@ function createEconomy(crops) {
     if (d % 3 === 0) list.push(['Lantern festival', { light: 1, bread: 1 }, 365, 'smith']);
     return list;
   }
-  // Watering gives an immediate boost as well as faster passive growth.
+  // Watering a dry bed can start a sprout, but cannot finish the last stage.
+  // Moisture is already persisted: reload, tools and guests share one allowance.
+  const canWater = p => !p.hasSprinkler && !p.watered && (p.status === 'planted' || p.status === 'tilled');
+  const stageMs = p => p.watered ? 45000 : 90000;
+  function water(p, now) {
+    if (!canWater(p)) return false;
+    p.watered = true;
+    if (p.status === 'planted') {
+      p.stage = Math.min(p.stage + 1, crops[p.cropType].stages - 1);
+      schedule(p, now);
+    }
+    return true;
+  }
+  const ripensAt = p => p.growAt + Math.max(0,crops[p.cropType].stages - p.stage - 1) * stageMs(p);
   // Persist the next deadline, so restoring a save cannot restart a timer.
   function schedule(p, now) {
     if (p.status !== 'planted') {
       p.growAt = 0;
       return;
     }
-    const deadline = now + (p.watered ? 45000 : 90000);
+    const deadline = now + stageMs(p);
     p.growAt = Math.min(p.growAt || deadline, deadline);
   }
   function grow(p, now) {
     if (p.status !== 'planted' || !p.growAt || p.growAt > now) return false;
-    const ms = p.watered ? 45000 : 90000;
+    const ms = stageMs(p);
     const count = 1 + Math.floor((now - p.growAt) / ms);
     p.stage = Math.min(crops[p.cropType].stages, p.stage + count);
     if (p.stage >= crops[p.cropType].stages) {
@@ -508,6 +521,7 @@ function createEconomy(crops) {
   return {
     grow,
     schedule,
+    canWater, water, ripensAt,
     productionCost,
     size,
     slots,

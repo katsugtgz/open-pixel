@@ -557,8 +557,7 @@ function fieldClock(now) {
     crop.count++;
     if (p.status === 'ripe') { ready++; crop.ripe++; }
     else {
-      const left = CROPS[p.cropType].stages - p.stage - 1;
-      const due = p.growAt + left * (p.watered ? 45000 : 90000);
+      const due = economy.ripensAt(p);
       crop.next = Math.min(crop.next, due);
       earliest = Math.min(earliest, due);
     }
@@ -818,7 +817,7 @@ function initMarket() {
         .click();
       if (action === 'plant') {
         document.querySelector('[data-tool="seed_' + key + '"]').click();
-        showToast('Click an empty plot, then water twice and harvest.', key);
+        showToast('Plant in an empty plot, water once and explore. Pin the harvest clock under Farm.', key);
       }
       return;
     }

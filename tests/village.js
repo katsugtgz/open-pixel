@@ -56,7 +56,7 @@ session(async ({ page, act, snapshot, shot }) => {
   await hit('plot:20');
   await key('3');
   await hit('plot:20');
-  await hit('plot:20');
+  await act(['wait-ripe',20]);
   await key('4');
   await hit('plot:20');
   await key('v');
@@ -165,7 +165,7 @@ session(async ({ page, act, snapshot, shot }) => {
   await hit('plot:20');
   await key('3');
   await hit('plot:20');
-  await hit('plot:20');
+  await act(['wait-ripe',20]);
   await key('4');
   s = await hit('plot:20');
   assert.equal(s.village.bag.carrot, 2);

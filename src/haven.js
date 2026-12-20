@@ -221,7 +221,7 @@ function targetHint(hit) {
   if(hit?.plot){
     const p=hit.plot, c=CROPS[p.cropType];
     if(p.hasSprinkler) label=state.selectedTool==='hoe'?'Remove sprinkler · +30G':'Water nearby plots';
-    else if(c) label=c.name+' · '+(p.status==='ripe'?'Harvest to bag · '+economy.price(state,p.cropType)+'G at market':p.stage+' / '+c.stages+' · '+Math.max(1,Math.ceil((p.growAt-Date.now())/1000))+'s · Water to speed up');
+    else if(c) label=c.name+' · '+(p.status==='ripe'?'Harvest to bag · '+economy.price(state,p.cropType)+'G at market':(p.watered?'Watered':'Dry')+' · Harvest in '+Math.max(0,Math.ceil((economy.ripensAt(p)-Date.now())/1000))+'s'+(p.watered?' · Explore or pin the clock':' · Water once to help it grow'));
     else {
       const seed=state.selectedTool==='auto' ? autoSeed() : state.selectedTool.slice(5);
       if(state.selectedTool==='auto' && p.status==='untilled') label='Till soil';

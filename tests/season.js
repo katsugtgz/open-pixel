@@ -39,7 +39,11 @@ session(async ({page, act, shot}) => {
   await shot('harvest-clock');
   await key('Escape');
   await key('3');
-  for(let i=0;i<2;i++) await act(['hit','plot:9']);
+  const damp = await act(['hit','plot:9']);
+  const repeat = await act(['hit','plot:9']);
+  assert.deepEqual(repeat.field[9],damp.field[9]);
+  assert.equal(repeat.field[9].status,'planted');
+  await act(['wait-ripe',9]);
   assert(await page.evaluate(()=>plots[9].cropSpriteMat.map===SPRITE_TEX.berryBush));
   await key('4');
   assert.equal((await act(['hit','plot:9'])).village.bag.popberry,2);

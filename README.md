@@ -9,7 +9,7 @@
 ## Your first delivery
 
 1. Press **V** and choose **Stories → Mira → Plant carrots**. The camera moves to the farm and equips your seeds.
-2. Click an empty plot. Press **3** and water the same plot twice. Press **4** and click the ripe carrot.
+2. Click an empty plot. Press **3** and water it once. Pin the harvest clock under **Village → Farm**, or take a short walk while the carrot grows. Press **4** and click the ripe carrot.
 3. Return to **V → Stories → Mira → Deliver**. Flowers appear at the stalls as your first letter arrives.
 
 What happens to the next two carrots is up to you. Mira pays a premium for a different crop each morning. Pip needs ingredients for juice. You can also eat your harvest for energy or store it for a festival order.

@@ -211,7 +211,7 @@ const journey = (() => {
       result=economy.command(state,'keepsake',key,item);
       note=result?result+' · '+stops[key].resident+' made '+designs[item][0].toLowerCase()+'!':welcome();
     }else if(scene==='house')note=welcome();
-    else note=key==='bramble'?'Mira · “Plant Pop Berry seeds at home. Water twice, harvest, then water again.”':
+    else note=key==='bramble'?'Mira · “Plant Pop Berry seeds at home and water once. Come visit while they grow; your bush regrows after harvest.”':
       done('cellar')?'Pip · “The cellar is full. See you tomorrow!”':
       'Pip · “Open Workshop and ferment two Pop Berries with one honey. Bring me the bottle.”';
     if(result){

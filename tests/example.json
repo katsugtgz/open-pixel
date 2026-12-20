@@ -6,7 +6,7 @@
   ["expect","field.20.status","planted"],
   ["key","3"],
   ["hit","plot:20"],
-  ["hit","plot:20"],
+  ["wait-ripe",20],
   ["expect","field.20.status","ripe"],
   ["key","4"],
   ["hit","plot:20"],
