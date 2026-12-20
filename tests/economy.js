@@ -167,3 +167,53 @@ assert(visit('take','reserve',2,14001));
 assert(e.valid(legacy.village));
 assert(!e.valid({...legacy.village,visits:{unknown:true}}));
 assert(!e.valid({...legacy.village,vintages:-1}));
+
+// A new farmer can bootstrap a season without buying produce. Claims and
+// deliveries carry a day or batch reference to reject stale UI events.
+const farm={village:e.fresh(),gold:0,day:1,itemsCrafted:0};
+const act=(a,k,ref=farm.day)=>e.command(farm,a,k,ref);
+farm.village.energy=0;
+assert(!act('sow','carrot'));
+const firstSeason=e.season(1);
+for(let day=1;day<=7;day++){
+  farm.day=day;
+  e.dawn(farm);
+  assert.equal(e.season(day),firstSeason);
+  assert.equal(farm.village.energy,100);
+  const crop=firstSeason.crop;
+  assert(act('pouch',crop));
+  assert(!act('pouch',crop));
+  assert(!act('pouch',crop,day-1));
+  assert(e.spend(farm.village,2,100));
+  assert(act('sow',crop));
+  const bed = { status:'planted', cropType:crop, stage:0, watered:false };
+  e.schedule(bed, 100);
+  assert(e.grow(bed,180100));
+  assert.equal(bed.status,'ripe');
+  assert.equal(farm.village.seeds[crop],1);
+  assert.equal(farm.gold,0);
+  assert(e.valid(farm.village));
+}
+assert.notEqual(e.season(8),firstSeason);
+assert.equal(e.season(29),firstSeason);
+e.change(farm,'wine',2);
+assert(act('age','wine'));
+assert(!act('age','wine'));
+assert(!act('commission','wine',8));
+assert.equal(e.stock(farm,'wine'),1);
+farm.day=8;
+e.dawn(farm);
+assert(!act('commission','wine',9));
+assert(act('commission','wine',8));
+assert(!act('commission','wine',8));
+assert.equal(farm.gold,235);
+assert(act('age','wine'));
+farm.day=9;
+e.dawn(farm);
+assert(act('commission','wine',9));
+assert.equal(farm.gold,535);
+assert.equal(farm.village.medals,1);
+assert(!e.valid({...farm.village,cellarDue:-1}));
+assert(!e.valid({...farm.village,seeds:{wine:1}}));
+assert(e.valid(farm.village));
+console.log('Seven days, season rollover, seed pouch, cook and festival cellar commissions OK');

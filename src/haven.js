@@ -208,25 +208,36 @@ function canTarget({node,ore,tree}) {
 }
 
 // Reuse the tool hint for context so hovering never covers the field.
+let hoveredPlot;
 function targetHint(hit) {
+  hoveredPlot=hit?.plot;
   if (state.pendingPlacement || document.body.classList.contains('no-hints')) return;
   const hint=byId('activeToolHint');
   let label='';
   if(hit?.tree) label=(hit.tree.pink?'Cherry tree':'Oak')+' · '+hit.tree.hp+' chops left';
   if(hit?.ore) label='Crystal · '+hit.ore.hp+' hits left';
-  if(hit?.node) label=hit.node.label+(hit.node.ready?'':' · Back tomorrow');
+  if(hit?.node) label=hit.node.type==='fishing' ? fishingHint(hit.node.lagoon) : hit.node.label+(hit.node.ready?'':' · Back tomorrow');
   if(hit?.animal) label='Pet '+hit.animal.label;
   if(hit?.plot){
     const p=hit.plot, c=CROPS[p.cropType];
     if(p.hasSprinkler) label=state.selectedTool==='hoe'?'Remove sprinkler · +30G':'Water nearby plots';
     else if(c) label=c.name+' · '+(p.status==='ripe'?'Harvest to bag · '+economy.price(state,p.cropType)+'G at market':p.stage+' / '+c.stages+' · '+Math.max(1,Math.ceil((p.growAt-Date.now())/1000))+'s · Water to speed up');
-    else if(state.selectedTool==='auto') label=p.status==='untilled'?'Till soil':'Plant '+CROPS[autoSeed()].name+' · '+CROPS[autoSeed()].cost+'G';
+    else {
+      const seed=state.selectedTool==='auto' ? autoSeed() : state.selectedTool.slice(5);
+      if(state.selectedTool==='auto' && p.status==='untilled') label='Till soil';
+      else if(CROPS[seed]) label='Plant '+CROPS[seed].name+' · '+(state.village.seeds?.[seed]?'1 packed seed':CROPS[seed].cost+'G');
+    }
+    const season=economy.season(state.day);
+    if(!p.hasSprinkler && p.row===season.row && (!c || season.crop===p.cropType))
+      label+=(label?' · ':'')+CROPS[season.crop].name+' ×2';
   }
   const text=label || hint.dataset.base;
   if(text && hint.textContent!==text) hint.textContent=text;
 }
 function autoSeed() {
   if(!state.orderDone && state.gold>=CROPS[orderCrop()].cost) return orderCrop();
+  const packed=Object.keys(state.village.seeds || {}).find(k=>state.village.seeds[k]);
+  if(packed) return packed;
   return state.gold>=25?'strawberry':state.gold>=15?'sunflower':state.gold>=10?'wheat':'carrot';
 }
 

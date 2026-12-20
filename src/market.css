@@ -515,7 +515,7 @@
 #marketContent [hidden] {
   display: none;
 }
-#searchBag {
+#searchBag, #findGoods {
   min-width: 0;
   flex: 1;
   padding: 7px 10px;
@@ -579,4 +579,44 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
   #visitBag img {width:18px;height:18px}
   #visitScene button {top:17%}
   #visitLine {padding:7px}
+}
+
+#fieldHud:not([hidden]), #batchHud:not([hidden]) {
+  pointer-events: auto;
+  background: #fff2cd;
+  color: #69402c;
+  border: 2px solid var(--rim);
+  box-shadow: var(--shade);
+  padding: 6px 10px;
+  border-radius: 10px;
+  font: 800 12px Nunito, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#batchHud.ready, .catalog button[aria-pressed=true], .packedSeed {
+  background: #24594d;
+  color: #ffedab;
+}
+.packedSeed { padding: 1px 3px; border-radius: 4px; }
+.catalog button, .marketRow .star {
+  padding: 5px 8px;
+  min-height: 32px;
+  font-weight: 800;
+  border-radius: 8px;
+  color: #80522d;
+  background: #efd9ac;
+}
+.marketRow .star {
+  background: transparent;
+  padding: 0;
+  font-size: 21px;
+  width: 28px;
+}
+.marketRow .star[aria-pressed=true] { color: #b86409; }
+@media (max-width: 530px) {
+  .catalog { flex-wrap: wrap; }
+  #findGoods { flex-basis: 100%; }
+  .catalog button { flex: 1; }
+  .marketRow[data-item] { flex-wrap: wrap; }
+  .marketRow[data-item] .rowCopy { flex-basis: calc(100% - 72px); }
+  .marketRow[data-item] .rowCopy + button { margin-left: auto; }
 }

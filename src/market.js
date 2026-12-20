@@ -54,9 +54,25 @@ function orderReady() {
 function readyStory(id) {
   return economy.storyReady(state, economy.stories[id][state.village.story[id]]);
 }
+function updateTimers(now = Date.now()) {
+  const { jobs, cellarDue } = state.village;
+  const hud = byId('batchHud');
+  hud.hidden = !jobs.length && !cellarDue;
+  if (watchField || marketTab === 'farm' && !byId('villageModal').classList.contains('hidden')) fieldClock(now);
+  if (hud.hidden) return;
+  const first = jobs.reduce((a,b) => !a || a.end > b.end ? b : a, null);
+  const count = jobs.length + Number(!!cellarDue);
+  const aged = cellarDue && cellarDue <= state.day;
+  const text = first && !aged
+    ? economy.items[first.key].name + ' · ' + (first.end <= now ? 'Ready' : Math.ceil((first.end-now)/1000)+'s')
+    : economy.cellarLabel(state);
+  hud.textContent = text + (count > 1 ? '  +' + (count-1) : '');
+  hud.classList.toggle('ready', !!aged || !!first && first.end <= now);
+}
 function marketHud() {
   const v = state.village;
   displayPin();
+  updateTimers();
   byId('energyValue').textContent = v.energy;
   byId('energyValue').classList.toggle('low', v.energy < 15);
   byId('marketDot').hidden = !(readyJobs || Object.keys(economy.people).some(readyStory) || orderReady());
@@ -70,7 +86,15 @@ function marketHud() {
   const count = Object.values(v.bag).reduce((sum, n) => sum + n, 0);
   byId('harvestValue').textContent = count;
   byId('harvestHudBox').title = 'Backpack (I) · ' + count + ' goods';
-  if (v.upgrades.beds) for (const p of plots) if (p.row === 4) p.mat.color.setHex(0xffd67d);
+  const season = economy.season(state.day);
+  for (const p of plots)
+    p.mat.color.setHex(v.upgrades.beds && p.row === 4 ? 0xffd67d : p.row === season.row ? 0xb2ffbd : 0xffffff);
+  for (const button of document.querySelectorAll('[data-cat="seeds"]')) {
+    const key = button.dataset.tool.slice(5), count = v.seeds?.[key];
+    const badge = button.querySelector('.right-1');
+    badge.textContent = count ? '×' + count : CROPS[key].cost + 'G';
+    badge.classList.toggle('packedSeed', !!count);
+  }
 }
 function work(cost, skill, amount = 0) {
   const v = state.village;
@@ -90,7 +114,9 @@ function work(cost, skill, amount = 0) {
 function storeCrop(plot) {
   const v = state.village,
     key = plot.cropType;
-  const n = v.upgrades.beds && plot.row === 4 ? 2 : 1;
+  const season = economy.season(state.day);
+  const bonus = plot.row === season.row && key === season.crop;
+  const n = bonus || (v.upgrades.beds && plot.row === 4) ? 2 : 1;
   const location = economy.change(state, key, n);
   if (location === 'chest') showToast('Bag full · Crop sent to your home chest.', key);
   v.feats.harvest++;
@@ -300,6 +326,57 @@ function inventoryPage(v) {
     (rows || '<p>Empty for now. New stacks go to the chest when your bag fills up.</p>')
   );
 }
+function seedRow() {
+  const { name, crop, row } = economy.season(state.day);
+  const v = state.village, qty = v.seeds?.[crop] || 0;
+  const available = v.seedDay !== state.day && qty < 2;
+  return '<div class="marketRow">' + itemIcon(crop) +
+    '<div class="rowCopy"><b>' + name + ' · Day ' + ((state.day - 1) % 7 + 1) + '/7</b>' +
+    '<small>Double ' + CROPS[crop].name + ' on green row ' + (row + 1) + ' from the back. ' +
+    'Pouch ' + qty + '/2 · Free refill each dawn.</small></div>' +
+    (available ? actionButton('pouch', crop, 'Fill pouch', true, state.day)
+      : actionButton('plant', crop, qty ? 'Plant' : 'Plant ' + CROPS[crop].cost + 'G')) + '</div>';
+}
+function cellarRow(v) {
+  const due = v.cellarDue, ready = due && due <= state.day;
+  const festivalDay = state.day + (ready ? (3 - state.day % 3) % 3 : 3 - state.day % 3);
+  const choices = ready && state.day % 3 === 0 ? 'Festival today · 300G and a medal.'
+    : 'Visiting cook · 235G ' + (ready ? 'today' : 'from day '+(due || state.day+1)) +
+      '. Festival · 300G + medal on day ' + festivalDay + '.';
+  return '<div class="marketRow">' + itemIcon('wine') + '<div class="rowCopy"><b>' +
+    (economy.cellarLabel(state) || 'Oak cask · Age one bottle') + '</b><small>' +
+    (due ? '' : 'Sell now for ' + economy.price(state,'wine') + 'G or save for Pip (165G). ') +
+    choices + '</small></div>' +
+    (due ? actionButton('commission','wine',ready ? 'Serve '+economy.commission(state.day)+'G' : 'Aging',ready,due)
+      : actionButton('age','wine','Age 1',owned('wine')>0,state.day)) + '</div>';
+}
+
+const savedStars = preference('stars', []);
+const stars = new Set(Array.isArray(savedStars) ? savedStars.filter(k=>Object.hasOwn(economy.items,k)) : []);
+let query = '', catalogGroup = 'All';
+function catalogControls(groups) {
+  return '<div class="marketRow catalog"><input type="search" id="findGoods" aria-label="Search catalog" placeholder="Find ' +
+    (marketTab === 'make' ? 'recipe or ingredient' : 'goods') + '">' +
+    ['All','★',...groups].map(group => '<button data-filter="'+group+'" aria-label="'+(group==='★'?'Favorites':group)+
+      '" aria-pressed="'+(group===catalogGroup)+'">'+group+'</button>').join('') +
+    '</div><p hidden id="emptyCatalog">No matches. Try All or clear your search.</p>';
+}
+function catalogItem(k, group, cost = {}) {
+  const names = [k,...Object.keys(cost)].map(id => economy.items[id].name).join(' ').toLowerCase();
+  return '<div class="marketRow" data-item="'+k+'" data-group="'+group+'" data-names="'+names+'">' +
+    '<button class="star" data-star="'+k+'" aria-label="Favorite '+economy.items[k].name+'" aria-pressed="'+stars.has(k)+'">' +
+    (stars.has(k)?'★':'☆')+'</button>'+itemIcon(k);
+}
+function filterCatalog() {
+  let matches = 0;
+  for (const row of byId('marketContent').querySelectorAll('[data-item]')) {
+    const {item, group, names} = row.dataset;
+    const included = catalogGroup === 'All' || (catalogGroup === '★' ? stars.has(item) : catalogGroup === group);
+    row.hidden = !included || !names.includes(query.trim().toLowerCase());
+    if (!row.hidden) matches++;
+  }
+  byId('emptyCatalog').hidden = !!matches;
+}
 function tradePage() {
   const feature = economy.focus(state);
   const rows = Object.keys(economy.items)
@@ -311,8 +388,7 @@ function tradePage() {
         sell = economy.price(state, k),
         left = economy.stockLeft(state, k);
       return (
-        '<div class="marketRow">' +
-        itemIcon(k) +
+        catalogItem(k, CROPS[k] ? 'Crops' : 'Goods') +
         '<div class="rowCopy"><b>' +
         item.name +
         ' × ' +
@@ -339,7 +415,7 @@ function tradePage() {
     marketHeading(
       'Mira’s stall',
       'Today I pay extra for ' + economy.items[feature].name + '. One item per trade. Stock returns at dawn.',
-    ) + rows.join('')
+    ) + seedRow() + catalogControls(['Crops','Goods']) + rows.join('')
   );
 }
 function makePage(v) {
@@ -368,7 +444,7 @@ function makePage(v) {
       'Village workshop · ' + v.jobs.length + '/' + slots,
       'Collect batches here, even after reloading. Pin a recipe to track supplies.',
     ) +
-    jobs +
+    jobs + cellarRow(v) + catalogControls(['Cook','Craft']) +
     Object.entries(economy.recipes)
       .map(([k, r]) => {
         const can = economy.unlocked(v, r);
@@ -378,15 +454,14 @@ function makePage(v) {
             economy.productionCost(v, r) +
             ' energy · ' +
             r.seconds * (v.upgrades.hearth ? 0.5 : 1) +
-            's'
+            's · +15 XP'
           : r.vintage
             ? 'Deliver wine in Copperwick'
           : r.friend
             ? 'Help ' + economy.people[r.friend].name + ' once'
             : economy.professions[r.skill] + ' level ' + r.level;
         return (
-          '<div class="marketRow">' +
-          itemIcon(k) +
+          catalogItem(k, r.skill === 'cook' ? 'Cook' : 'Craft', r.cost) +
           '<div class="rowCopy"><b>' +
           economy.items[k].name +
           '</b><small>' +
@@ -451,9 +526,46 @@ function ordersPage(v) {
       .join('')
   );
 }
+// Earliest harvest assumes the player leaves the field alone. Watering
+// or sleeping changes the projection, so use the actual next stage deadline.
+function fieldClock(now) {
+  let ready = 0, earliest = Infinity;
+  const crops = new Map();
+  for (const p of plots) {
+    if (!p.cropType) continue;
+    const crop = crops.get(p.cropType) || { count: 0, ripe: 0, next: Infinity };
+    crop.count++;
+    if (p.status === 'ripe') { ready++; crop.ripe++; }
+    else {
+      const left = CROPS[p.cropType].stages - p.stage - 1;
+      const due = p.growAt + left * (p.watered ? 45000 : 90000);
+      crop.next = Math.min(crop.next, due);
+      earliest = Math.min(earliest, due);
+    }
+    crops.set(p.cropType,crop);
+  }
+  const seconds = time => Math.max(0,Math.ceil((time-now)/1000))+'s';
+  const title = ready+' ripe' + (isFinite(earliest) ? ' · Next harvest in '+seconds(earliest) : '');
+  const pin = byId('fieldHud');
+  pin.hidden = !watchField;
+  if (watchField) pin.textContent = title;
+  const list = byId('fieldTimers');
+  if (!list) return;
+  const v = state.village;
+  const energy = v.restAt && v.energy < economy.maxEnergy(v) ? ' · +1 energy in '+seconds(v.restAt+12000) : '';
+  list.innerHTML = '<small>'+title+energy+'</small><div class="needs">' +
+    [...crops].map(([k,c])=>'<span class="ingredient '+(c.ripe?'enough':'')+'">'+itemIcon(k)+
+    CROPS[k].name+' '+c.ripe+'/'+c.count+(isFinite(c.next)?' · '+seconds(c.next):'')+'</span>').join('')+'</div>';
+}
+let watchField = preference('watchField', false) === true;
 function farmPage(v) {
   return (
     marketHeading('Homestead', 'Earn letters through Stories. Your improvements stay with this farm.') +
+    '<div class="marketRow"><div class="rowCopy"><b>Hillside cottage</b><small>Cook in the kitchen or ferment wine in the cellar.</small></div>' +
+    actionButton('cottage', 'home', 'Enter cottage') + '</div>' +
+    '<div class="marketRow"><div class="rowCopy"><b>Harvest clock</b><div id="fieldTimers"></div></div>' +
+    actionButton('clock','field',watchField ? 'Unpin' : 'Pin',true,0,'subtle') + '</div>' +
+    seedRow() +
     Object.entries(economy.upgrades)
       .map(
         ([key, [name, desc, cost, gold, rep]]) =>
@@ -511,6 +623,9 @@ function marketMeta() {
 function renderMarket(note = '', keepScroll = false) {
   const content = byId('marketContent'),
     scroll = content.scrollTop;
+  const searching = byId('findGoods')?.matches(':focus');
+  const cursor = searching ? byId('findGoods').selectionStart : 0;
+  if (!keepScroll) { query = ''; catalogGroup = 'All'; }
   marketMeta();
   for (const b of byId('marketTabs').children) b.setAttribute('aria-selected', b.dataset.page === marketTab);
   content.innerHTML = {
@@ -522,7 +637,15 @@ function renderMarket(note = '', keepScroll = false) {
     farm: farmPage,
     travel: journey.page,
   }[marketTab](state.village);
+  const find = byId('findGoods');
+  if (find) {
+    find.value = query;
+    find.oninput = () => { query = find.value; filterCatalog(); };
+    filterCatalog();
+    if (searching) { find.focus({preventScroll:true}); find.setSelectionRange(cursor,cursor); }
+  }
   if (marketTab === 'stories') drawMailRoute();
+  if (marketTab === 'farm') fieldClock(Date.now());
   if (marketTab === 'bag') {
     const input = byId('searchBag');
     input.value = bagFilter;
@@ -569,6 +692,8 @@ function tickMarket(t) {
     }
   }
   if (grown) updateHud();
+  if (hoveredPlot && !hasDialog()) targetHint({plot:hoveredPlot});
+  updateTimers(now);
   const jobs = v.jobs
     .filter((j) => j.end <= now)
     .map((j) => j.id)
@@ -596,8 +721,9 @@ function displayPin() {
   }
 }
 function initMarket() {
+  byId('fieldHud').onclick = () => openVillage('farm');
   byId('landNow').onclick = landMailFlight;
-  byId('recipePin').onclick = () => openVillage('make');
+  byId('batchHud').onclick = byId('recipePin').onclick = () => openVillage('make');
   byId('marketTabs').innerHTML = Object.entries(villageTabs)
     .map(([id, label]) => '<button data-page="' + id + '">' + label + '</button>')
     .join('');
@@ -619,7 +745,27 @@ function initMarket() {
       renderMarket();
       return;
     }
+    if (b.dataset.filter || b.dataset.star) {
+      const item = b.dataset.star;
+      if (item) {
+        if (stars.has(item)) stars.delete(item);
+        else stars.add(item);
+        savePreference('stars', [...stars]);
+      } else catalogGroup = b.dataset.filter;
+      renderMarket('', true);
+      return;
+    }
     if (!action) return;
+    if (action === 'clock') {
+      watchField = !watchField;
+      savePreference('watchField', watchField);
+      renderMarket(watchField ? 'Harvest clock pinned.' : 'Clock removed.',true);
+      return;
+    }
+    if (action === 'cottage') {
+      cottageRoom.enter();
+      return;
+    }
     if (action === 'travel') {
       journey.start(key);
       return;

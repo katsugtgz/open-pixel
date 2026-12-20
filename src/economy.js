@@ -10,6 +10,9 @@ function createEconomy(crops) {
     honey: ['Wild honey', 28, 14],
     mushroom: ['Moon cap', 20, 7],
     trout: ['Sky trout', 32],
+    koi: ['River koi', 44],
+    squid: ['Lantern squid', 52],
+    platter: ['Pier platter', 135, 70],
     plank: ['Oak plank', 32],
     lens: ['Prism lens', 58],
     wine: ['Pop Berry Wine', 115, 48],
@@ -36,6 +39,7 @@ function createEconomy(crops) {
     plank: { cost: { wood: 2 }, skill: 'smith', seconds: 4 },
     lens: { cost: { ore: 2 }, skill: 'smith', seconds: 5 },
     bread: { cost: { wheat: 2 }, skill: 'cook', seconds: 6 },
+    platter: { cost: { koi: 1, squid: 1 }, skill: 'cook', seconds: 7 },
     chowder: { cost: { trout: 1, mushroom: 1 }, skill: 'cook', seconds: 7, friend: 'pip' },
     light: { cost: { plank: 1, lens: 1 }, skill: 'smith', seconds: 9, friend: 'flint' },
     jam: { cost: { blueberry: 1, honey: 1 }, skill: 'cook', seconds: 8, level: 2 },
@@ -145,6 +149,9 @@ function createEconomy(crops) {
     festival: 0,
     vintages: 0,
     visits: {},
+    seeds: {},
+    seedDay: 0,
+    cellarDue: 0,
   });
   const maxEnergy = (v) => 100 + (v.story.pip === 3 ? 20 : 0);
   const capacity = (v) => (v.story.flint === 3 ? 3 : 2);
@@ -169,6 +176,16 @@ function createEconomy(crops) {
     s.gold += reward;
     return true;
   }
+  const seasons = [
+    { name: 'Blossom', crop: 'popberry', row: 1 },
+    { name: 'Suncrest', crop: 'sunflower', row: 2 },
+    { name: 'Emberfall', crop: 'pumpkin', row: 3 },
+    { name: 'Frostlight', crop: 'starberry', row: 0 },
+  ];
+  const season = day => seasons[Math.floor((day - 1) / 7) % seasons.length];
+  const cellarLabel = s => !s.village.cellarDue ? '' : s.village.cellarDue > s.day
+    ? 'Aging until day ' + s.village.cellarDue : 'Aged bottle ready';
+  const commission = day => day % 3 === 0 ? 300 : 235;
   const focus = (s) => Object.keys(crops)[(s.day - 1) % Object.keys(crops).length];
   const price = (s, k) =>
     Math.round(items[k].value * (1 + (focus(s) === k ? 0.2 : 0) + (s.village.story.mira >= 2 ? 0.1 : 0)));
@@ -245,6 +262,29 @@ function createEconomy(crops) {
   function command(s, action, key, ref, now = Date.now()) {
     const v = s.village;
     const item = Object.hasOwn(items, key) ? items[key] : null;
+    if (action === 'pouch' && ref === s.day && key === season(s.day).crop && v.seedDay !== s.day) {
+      if (v.seeds?.[key] >= 2) return;
+      (v.seeds ??= {})[key] = 2;
+      v.seedDay = s.day;
+      return item.name + ' · Pouch filled to 2 seeds';
+    }
+    if (action === 'sow' && ref === s.day && Object.hasOwn(crops, key)) {
+      if (v.seeds?.[key]) v.seeds[key]--;
+      else if (s.gold >= crops[key].cost) s.gold -= crops[key].cost;
+      else return;
+      return true;
+    }
+    if (action === 'age' && ref === s.day && !v.cellarDue && key === 'wine' && trade(s, { wine: 1 }, 0)) {
+      v.cellarDue = s.day + 1;
+      return cellarLabel(s);
+    }
+    if (action === 'commission' && key === 'wine' && v.cellarDue && ref === v.cellarDue && ref <= s.day) {
+      v.cellarDue = 0;
+      const festival = s.day % 3 === 0;
+      if (festival) v.medals++;
+      s.gold += commission(s.day);
+      return '+' + commission(s.day) + 'G · ' + (festival ? 'Festival medal!' : 'Visiting cook served');
+    }
     // Visits are part of the same ledger as production. Day guards reject stale clicks.
     if (action === 'visitFarm' && ref === s.day && !v.visits?.[key]) {
       const gift = { bramble: 'popberry', copper: 'honey' }[key];
@@ -344,6 +384,9 @@ function createEconomy(crops) {
     const stats = (o, keys) => subset(o, keys, n) && keys.every((k) => Object.hasOwn(o, k));
     return (
       obj(v) &&
+      (v.seedDay === undefined || n(v.seedDay)) &&
+      (v.cellarDue === undefined || n(v.cellarDue)) &&
+      (v.seeds === undefined || subset(v.seeds, seasons.map(x => x.crop), x => n(x) && x <= 2)) &&
       (v.vintages === undefined || n(v.vintages)) &&
       (v.visits === undefined || subset(v.visits, ['bramble','copper','cellar'], x => x === true)) &&
       stats(v.skills, skills) &&
@@ -406,6 +449,9 @@ function createEconomy(crops) {
     stock,
     has,
     change,
+    season,
+    cellarLabel,
+    commission,
     focus,
     price,
     buyPrice,

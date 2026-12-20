@@ -2250,7 +2250,7 @@ body:has(#cancelPlacement:not(.hidden)) #farmingHotbar,body.zen-hud :is(#hudTopC
 #marketContent [hidden] {
   display: none;
 }
-#searchBag {
+#searchBag, #findGoods {
   min-width: 0;
   flex: 1;
   padding: 7px 10px;
@@ -2314,6 +2314,46 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
   #visitBag img {width:18px;height:18px}
   #visitScene button {top:17%}
   #visitLine {padding:7px}
+}
+
+#fieldHud:not([hidden]), #batchHud:not([hidden]) {
+  pointer-events: auto;
+  background: #fff2cd;
+  color: #69402c;
+  border: 2px solid var(--rim);
+  box-shadow: var(--shade);
+  padding: 6px 10px;
+  border-radius: 10px;
+  font: 800 12px Nunito, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#batchHud.ready, .catalog button[aria-pressed=true], .packedSeed {
+  background: #24594d;
+  color: #ffedab;
+}
+.packedSeed { padding: 1px 3px; border-radius: 4px; }
+.catalog button, .marketRow .star {
+  padding: 5px 8px;
+  min-height: 32px;
+  font-weight: 800;
+  border-radius: 8px;
+  color: #80522d;
+  background: #efd9ac;
+}
+.marketRow .star {
+  background: transparent;
+  padding: 0;
+  font-size: 21px;
+  width: 28px;
+}
+.marketRow .star[aria-pressed=true] { color: #b86409; }
+@media (max-width: 530px) {
+  .catalog { flex-wrap: wrap; }
+  #findGoods { flex-basis: 100%; }
+  .catalog button { flex: 1; }
+  .marketRow[data-item] { flex-wrap: wrap; }
+  .marketRow[data-item] .rowCopy { flex-basis: calc(100% - 72px); }
+  .marketRow[data-item] .rowCopy + button { margin-left: auto; }
 }
 </style>
   <style>#coopModal { position:fixed; inset:0; z-index:65; align-items:center; justify-content:center; padding:12px; color:var(--ink); font-size:14px }
@@ -2480,6 +2520,8 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
           <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAMAAAC5zwKfAAAA/1BMVEX22JQfHyHGpGj9+eVHLhp7fIB+go2kfUKBf4C9ll3svoMAAAD9881LSEpuaWd5dG9XVFSPhXkrKCs5Njavp5aFenC8tKSalY+PioXDuqllWlFuZVn37MdGOzTPx7ZQRDqkm4789bb2xm775ZC5sZ4bGRv52Yc9PEPwuWv41HqsqKNcW2IuJBhtVDj97bpgXmPY1MrZ0r1kTDSUd1KxjFHLysbqqVTj28oQDA8dGyFCPkVhTUOLaj2AbmGpj2+2lmoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAmkvSeAAAAQHRSTlP//////////////wD/////////////////////////////////////////////////////////////////////4nVlDQAAA65JREFUeNrl2MmS2zgMANBOMrtFgKtIkaJW2+21t6Q7e/L/fzWgpg9zih2Lh54aHOwql/0KBCCK1tUic1yd+b3mMS/IbmNm0PJXeUHgh7yglFVGMCjGlZJ1LhCdc8g4ZzYHWCyUYBEtZ0p9skUxDywWRREcogGlKEPuy5PiCbB4IxEAER1nKbw5Jf4YrHXkAEl8Bpk6vClmgMpZpv4FtooBqBlgJ7kVrKUi2lTCKAGjOlwMFhQsSm81cMtjQIyHKNOnM8AYj79E6ywCGq4OGz8PrGv1ebPZ/HWgKyV+f/309NTaemaGYT0Mw+Yqqqthsxne+fqmvhRMXtHCetxutzc+rsdh2H5v65sfr/kEWBftn+N2HPsQx3Ectm/DzSywLur2uB77ovja9v24XovQz8uQingcR3oTbV/024EyLC4Gn0UzrhN4JHBNPSlmzuEE9hPY99t3x7qeDbavt9u+MMfxahi+zMtwakvfvh2GdW8eaB43D6GYC9IGW/lvmzU8bH7/8q1Tp7yTGyyBIMRXHz4HY3x7f8o7A6xDy70QwsRW6nomOFWRdgiKGJlPgz7vFkDB5WEpmKdgjZbybt5Nio4Minb+O00vsZAx4p7PBWVdM8B0e2J8tVjAXBCTwCULdByBRQ0yz2HpWqa+ZDx9JU+2uUCPi5USXKodywPy31Y8gZKKmGfJit8p5BLZLt8JNoFZj8T/AdC9eNBmBq/tS8/w5YPX/78Ms4Ps5Tcl87XMlGOyzAcqq4Ap/iEfuKOjA99/zAauJNLfcKnygQDXFFlBoOOSzAU26blDPlBgp55BFI9zwcqIcqkTuCdQa9GVc8AqYCe6ZctwKqIshbHa4KUg7kqt9VJHuSfwdlqzTtGhuwSErlouab1CyVv4p81MOkd/MIQNd93PgYBlVQoIVdXh6g+n+C0nUFEdUQgHIqVuxPmg0WVJuWlhRNArcLtf5avVx1vgjHnnQdhp5dqeC/KmKssq/URQ0Vawh51zjor4SToD3nQT1zRCnAsaU1WlrnbeAxpU+z3jnLK7Xn0A4YQJKcO79NDuTJAZCiGAKrgsq0qYlZyCA0yLLXfepUECd24Nd55EL6qmJHBqTwoz9ULr+/eWGwAffmZs7gC9Ed19k8qpETtSEaum0fp9g5hyvWCw08ilFU9NL2kojWi66eEfv+zSm0QB9p5alMaoqlAgIPjy8s0hCBGsoBEpabm0VoMY5m1fZdXRDIqmeR9SYxaPGTZYF9IFnO4q/owN9m9psUpaA0NAOAAAAABJRU5ErkJggg==" alt="" class="pixel-img"/>
           <span>Village</span><b id="energyValue">100</b><i id="marketDot" hidden></i>
         </button>
+        <button id="fieldHud" hidden title="Check harvest clock"></button>
+        <button id="batchHud" hidden title="Check workshop and cellar"></button>
         <button id="recipePin" hidden title="Open pinned recipe"></button>
         <!-- Live Lightweight Performance & QA Diagnostics Panel (Flows cleanly below Quest when active) -->
         <div id="qaPanel" class="pixel-dark-card p-2.5 pointer-events-auto hidden text-[11px] space-y-1.5 max-w-[270px]">
@@ -2693,7 +2735,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
               </button>
               <button type="button" data-menu-cam="falls" class="menu-cam-btn pixel-btn p-2 text-left">
                 <div class="font-extrabold text-amber-950">🎣 Falls &amp; Pier</div>
-                <div class="text-[10px] text-amber-800">Waterfall &amp; Sky Trout</div>
+                <div class="text-[10px] text-amber-800"><span id="fallsCatch">Sky trout</span></div>
               </button>
               <button type="button" data-menu-cam="mountain" class="menu-cam-btn pixel-btn p-2 text-left">
                 <div class="font-extrabold text-amber-950">▲ Mount Skyhaven</div>
@@ -2713,7 +2755,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
               </button>
               <button type="button" data-menu-cam="bay" class="menu-cam-btn pixel-btn p-2 text-left">
                 <div class="font-extrabold text-amber-950">Tidewatch Bay</div>
-                <div class="text-[10px] text-amber-800">Fish and find the tide pearl</div>
+                <div class="text-[10px] text-amber-800"><span id="bayCatch">Sky trout</span></div>
               </button>
               <button type="button" data-menu-cam="atlas" class="menu-cam-btn pixel-btn p-2 text-left">
                 <div class="font-extrabold text-amber-950">Map</div>
@@ -3128,7 +3170,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
         <p class="leading-relaxed">
           Use <strong>Auto</strong> to till, plant, water and harvest. Drag across a row to work several plots. Crops go into the <strong>Bag (I)</strong>. Open <strong>Village (V)</strong> to trade, cook, deliver orders, and earn letters from the three villagers. Restore energy with food, the campfire or a new day.
         </p>
-        <p>Tap the rod at <strong>Falls &amp; Pier</strong> or <strong>Tidewatch Bay</strong>. When the float dips, tap it or press <strong>Space</strong> for +8 XP. The farmer still reels in your trout if you wait.</p>
+        <p>Tap the rod at <strong>Falls &amp; Pier</strong> or <strong>Tidewatch Bay</strong>. When the float dips, tap it or press <strong>Space</strong> for +8 XP. The farmer still reels in your catch if you wait. Rain brings river koi to the falls. Lantern squid visit the bay at sunset and night. Check <strong>Menu → World</strong> before you cast.</p>
         <p>Each morning, sprinklers water nearby soil and island treasures return. Open the camera menu and choose <strong>Map</strong>. Find a relic in the quarry, orchard and bay in one day for a bonus.</p>
         <p>Click a tree three times or a crystal twice. Let the farmer reach it first. Press <strong>J</strong> for quests and crafting. Track a quest to see your next step. Tap its name to return or × to untrack.</p>
         <p class="text-xs">Drag to orbit · Scroll to zoom · <strong>F</strong> focus farmer · <strong>C</strong> switch WASD between camera and farmer · <strong>Space</strong> interact · <strong>B</strong> fold tools · <strong>H</strong> hide HUD · <strong>Esc</strong> menu. Touch controls are in Settings.</p>
@@ -3317,6 +3359,8 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
     // 1.  PIXEL ART SPRITES REGISTRY
     // =========================================================================
     const ASSETS = {
+      seedling: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABuUlEQVR4Ae3BoWpbURjA8f/5CAQSqio6ohbG4JoQM26nIo4bcVV7goo+wkzdHiGiT1BZc5k70Kr1MnOJuTBGpsImQlUKgcKZ/Zg44ZIVOr7z+5FlWZZlWZZlWZZlWZZlmSmOF8YXZeQAoa0dHQjGCcYJxjk68kUZOUBoa4fiizKirOdjtPDpNSlXzT3a3cUjWmhrR4JgnGCcYJxjD1+UEWW2GKCdT09JuWru0e4uHtFmiwHa+fQUzX/+iTaqVqSEtnZ0IBgnGCcY5+jIF2VEWc/HaB/nv9GuqxO0UbVCW8/HaKNqRUpoa8c/JBgnGCcY5ziQL8pIB7PFAO26OkEbVSu00NaOZyQYJxgnGNfjQKGtHQm+KCMvmGCcYJxgXI+OfFFGEkJbO56RL8pIQmhrRweCcYJxgnGOPXxRRpTLsyO0m9sHtGbTQ5seP6F9ef8W7cPX72jNpkfK5dkR2s3tA1qz6aGFtnYkCMYJxgnGOf7iizKiTI+f0CbDHdqbd69I+fHtF9py20ebDHekLLd9UibDHdpy20drNj200NYORTBOME4wzrGHL8rIfyy0tSNBME4wTsiyLDPsDwEXbk3Jx+QJAAAAAElFTkSuQmCC",
+      berryBush: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAC3ElEQVR4AeXBIWgkZxiA4ff/uqGwqlCxMKJk3MCJuIlbyKiDgZ5sRHXE2kIoVJxadbasWB2xtlx/ODXk9hKxAyumpXREYKImRBzsQXZVYWq/rPjDkIaK73kcLyxL0o6Aoi4d/yPBOME4wTjHfyxL0g7l4voEbV6t0JaTHVpRl46ALEk7eijq0hEgGCcYJxjneEKWpB09FHXpUJKffuhQTvN7tOVkRx/j2RDt7OgYbV6t0JaTHVpRlw5FME4wTjDOsSdL0g7l4vqEkHm1QltOdmhtHtPHaX6PdnZ0jDavVmgLP0KLfINW1KUjQDBOME4wzvGELEk7lPFsSMjCj9Ai39BHm8eERL4hpKhLRw+CcYJxgnGOnrIk7ejh/TuPdnB1Tsinj7do080Wrc1jQiLfEFLUpUMRjBOME4xz7MmStCNgPBuiLfwILfIN2oc3r9Bu1oeE3D1cok03W7TxbIh2dnRMyLxaoS0nOzTBOME4wbhBlqQdysX1Cdq8WvEcN+tDtLuHS0Kmmy0hCz/isRXawo/QIr9DK+rSoQjGCcYJxjn2ZEnaEdDmMX1EvqGPNo8JiXxDH0VdOgIE4wTjBOMcT8iStCPgw5tXhLz+7S+0No8JiXyD9v6dRzu4Oifk08dbtOlmi1bUpUMRjBOME4wbsCdL0g6lzWO0PwZDtIO3P6P9/f0C7ZdvbtGmvkFr85iQg6tztJv1IWG39CEYJxgnGDfIkrRDubg+QZtXK7TXkx3ar+sF2t3DJdrvX33hsQHaaX6PtvQ8crM+RLt7uCRkutmiFXXpCBCME4wTjHPsyZK0QxnPhmgLP0KLfEMfbR7TR+Qb+mjzGC3yDVpRlw5FME4wTjDO8YQsSTsC2jwmJPIN2tG3/xBSfR6gtXlMSOQbQoq6dAQIxgnGCcY5nilL0o4efvxui/bn9mu06vOAPoq6dDyDYJxgnGCc44VlSdrxDEVdOl6QYJxgnGDcv8/g5jpBoIBOAAAAAElFTkSuQmCC",
       popberry: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACZElEQVR4Ae3BsUsbYRjA4d/3mizawbWhQ4QOBxkcCuci0l4XIdCs/QscpLMIGcQhIm6F4tC5Q1fBQKYjtXboQQYH6Q2BpFAMHSwREpcM1/VNh5OPRCi8eR7Hfy4KwgwPcZo4PAjGCcYJxjlmFAVhRo44TRweoiDMULZOl9F21jfQoqM+WqnZQ4vTxJFDME4wTjDO4SkKwgzl07dXaB+vvqNd7N7jY+t0GW1nfQMtOuqjlZo9tDhNHB4E4wTjBOMcM4qCMEO5qa6hva3+RrvYvUe7qa7ho9TsocVp4piBYJxgnGCcw1MUhBlzdFNdQys1e8wiThOHB8E4wTjBOMcDoiDMUFq1Ctpk84Q8P9+fkufdryZaq1bBx9cvfbTGcIwWp4kjh2CcYJxgXIF/REGYobRqFbTJ5gna8us/aJPDY6aVmUXxYB9tcniM9vTJS7Q6baYEYYYSp4lDEYwTjBOMK+CpeLmHNrlkSrdTJs9g1MbH5PAYrdspM0+CcYJxgnEFPHU7ZfIMRm3yNIZj8myfXaN9eFYlz2DURjtfumNagTyCcYJxgnGOB0RBmKHUV1fw0RiO0Vq1Ctpk8wSteLmHtn12jVZfXUE7X7pDu7otoMVp4sghGCcYJxjn8BQFYYaHVq2CVjzYJ8+PN5/Rnr/oo22fXZMnThOHB8E4wTjBOMeMoiDMUFq1Cj66nTI+BqM2WmM4RovTxOFBME4wTjCuwCPrdsrMYjBq85gE4wTjBOMccxYFYYZSX13Bx/nSHXmubgtocZo4ZiAYJxgnGOd4ZFEQZsxRnCaOORKME4wTFhYWFgz7C3uGpjZ73enMAAAAAElFTkSuQmCC",
       wine: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAB/klEQVR4AeXBL2gWcRzH8ffvszPoQMS2sWi4xypcEQTPODAIgslgEhcMCgqCYw7/wNJgihgMalD0GcMHMcguDEV2QXiKuyL4gPCEoQiihqln/T7lQPa7Gb6vV6BleZrVbENRlYEWCeeEc8K5QGR5mtUYj94cxZr40KfJ2soW1tzyN6yiKgMRCeeEc8K5QMvyNKsxruwbp8n1r9+xiqoMtEg4J5wTzgUiy9OsxliamsY6cOgjTS697mP1PydYRVUGIhLOCeeEc4GW5WlWYyxNTWOd2PsHa/L9S6yiKgMtEs4J54RzCTvs2b0LjLi4wP8knBPOCecCkeVpVmOsvnuItXH8MU1mxoQVBj2soioDEQnnhHPCucA25WlWY/QWXmANFu9gPZg6yb9YH3axwqCHVVRlYBuEc8I54VxCZHuOfWHEIo1Of3qKNTMmdpJwTjgnnEuIbPjzPlbnRh/rJm9pUjBqbWULa25AVMI54ZxwLiGyid1nsDpPrtJkY/4aTY5wnhHLRCWcE84J5xJattw/SJOtuVtYu2Yvs5OEc8I54VxCyzrPT2EV+Vmszuxd/ifhnHBOOJcQ2Y/V/Vjz3U1GpLexXp37jbU+7DLqMFagR0zCOeGccC4hsvnuJtb6sMt2DMd/YU0Sl3BOOCecC0SWp1lNi4qqDEQknBPOCef+AoG4c1uYIWSVAAAAAElFTkSuQmCC",
       reserve: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACTUlEQVR4AeXBP0iUcRjA8e/v4ZZDamjyvYYGlxcXt9fBBnubHILIoS3hCIIbLlCXG46QBgc5IQeX4KA/uBmG4E2+kNBw7xAIcbyLg4O+TS0RBSpv6+Pyxsu9bw3P5+MoWegHGRWKkthRIsE4wTjBuBoVO3x7Cy2dmkHz6k2u+foc7f6T71RJME4wTjDOUbHQDzKUF49uoD1L7qI1RgO0KIkdFRKME4wTjKvxj316+pFrVjf4nwTjBOME4xwlC/0gQ3n/+R6ad3JMnqO9C7S1Dz/QoiR2lEgwTjBOMM5RsdAPMpT5gwhtZ3UDrTEaoEVJ7KiQYJxgnGBcjTGFfpCRY/4goojz6QW0EDJyREnsGINgnGCcYJyjoNAPMpTDL+/I8/LbbbSd1Q3yPLz5mDzDdBfNne6jRUnsKEAwTjBOMM7xF6EfZCjzBxFad/IMrdO6ooj11jJaZ3uTIobpLpo73UeLktiRQzBOME4wrkZB3ckztE7riiLavTdcU3+F1u710bZWlqiSYJxgnGBcjYI6rSvyrLeW0dKpGTSv3iSPV2+itXt9NO/kGC3szjEOwTjBOMG4GgUN0120WW8RrbO9SZ52r4/m1Zto6a8+2tbKEtow3aVMgnGCcYJxjoJCP8hQsjsP0Ga9RYpYby2jhd058qQTl2iN0QAtSmJHAYJxgnGCcY4xhX6QoZxPL6B5P2uMI524RGuMBmhREjvGIBgnGCcYV6Nk0evfaN7JMeM42rtAWxtRKsE4wTjBOEfJQj/IqFCUxI4SCcYJxgnG/QGbiJHnVtlKdwAAAABJRU5ErkJggg==",
@@ -3362,6 +3406,9 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
       honey: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAA/1BMVEXboVudqqSaWSPo0aHdjyOdalasjWRga2pXLBNySybe4NL30WXSeV9lfILUs6CzzMpzkpK4hS/Hah2CPhu1w7Y8UFF9hXAAAAD0uDDvqCvomCdzRin016zNmHDUhirOpHf45LL4wzXSdx2MVi/qt5KpaC/LdVhxOiWyd1HQh2jtxpb5+O7PeCTTqIP26sluhYnYtIqwaEziiySHSSz52G/nlR1tOxSOaFHut0v2x02xiGrLaVHQllDll3e0dDbqqIcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACY3YgPAAAAQHRSTlP//////////////////////////////wD/////////////////////////////////////////////////////0khfawAABo1JREFUeNqllwt/ojgXh0MC4aK10515X+US0Ia7QEErIhf9/t9qT9BpO7Nqp7v/Vn+Wep6cnBsBzf+j0O8X9speuWgPUr4EmIGquGVUkhQlrhTGZq3Stq30pwDbjqJp5zvLomDDNDyljs+22629/xNAlSRg6SP/NJz8me8Tx/GTrpvCxSXpqlj5BKDu0eCffMYcZ8lQNyVOUZAhZKeT77NkSH3FuAvQtMLxh647gX16GiqW+74znMTqQzcVl2+5cAFEReqjU56X/jScpmDnnEJYnjiEDYPvsZN/UtS7AOKHw9JYLoewC4cU9j8wkvrJGEnADdPZCDAM4wYgV6YQeyMH352cAcWHIBT5dCpC66RICbfqnCgY6zcArOo88BSlS1jPC8MUwkkGyMWSdVVLQwVxFYqD5t7+BqA7lZ5XdWVKiD84S8MokmQAmldhjOMQJ1AOVFPW8XXAHHczz/PCLgdNkQMijIm/WKXgto27ra3rdL1e79vrAIXbnpfHXenHrAo9IUWZwqWKVVXLuG3rLFYoS5lyFUCi0rM5Z0lZ5lUV5mdA2HqcsSrmNqe6bXuMebZ9NYg2b7lNGYN1bOpVWwFIoJ9oXHGF85hyGyhC1+sgihllCXSN55UAqcevAqu26xqueBw6StnrmGNqXwNoZVo6YTeNY3trV5AGSF7qEM9LEfV4ZNtxC2XQei2nJblSB5GIeRgmeemUCY5gZdHC9jYCU7v+HsLOvbZCVZzT/d4u/5lGzSFOFZ6KwnHSuBvKMumUE/U8jEMoDVxBYCE30yROvEia21fqIILajaIIAFVCoHb8aZLmy2UYAiw/QU7K0taiaVhBwV8PIjisSNK2dJIkhQ6A0bKEDhJ9WHpOEvol/HevRdEe7290oyo9PsJ3ktBJU4cxH4IQ5QRGkpNCXBK+l4QMwql6HfA/APz4oWkIBlmZ8C3auC6PCEkcmBOJErEzYD6n+dVufJAeDeLKFq6/Y/z9u3VRHcFISqu63mzcbCZJLw9znfrXSlk1HmVrYZpNMxqa8FEIWaKeOFzZ7SxXkr49wOTn5CognjTNBDpw4oL9m6w3ydbEpd/UWyNNNY4YTYr12nEOC/ODdmdrdGgQ/qu9DXgoMpwdHej29WszOazO1mfUoiGkeYahAoCXmx4UWbaxoIQMhF5HTYQasYsM9Bfo+bkVMbgFcN2NCYCl7LrPH5TBa/MsbzbwMbvrgevuTKhicvb7PXimZcqyKQtq1kq3AYbrmgsBWE0WPwXbF2+mvIEfAWDSXQ8WACDkzZz+nzZnjiWbh53YzD3A+uzBO4BKBUWUUvhobWT5Uw9+Al6F8Wq1WNFiSaX1miJwYbfZWM+y/CnAPANWq6e6WdElUddngAXVtHE3dwEva1kAIP9gr70+aQdawPrrQgB2ohyfIY53AA9rBABRQMKDVa1pumqs15IkciKaw3K/AsB4SXAtqbou8rBaXDzI7gJkNAImAqBN9IOu4Ylm182YxxFgPdNPPFi8Hg5nwKFZYA0fgIFFFqAaIQu7ewAVALDWBVA3BxlrRwAc9KfFaiztTN5lvwFg1sx+Bawm5y0csM41/qprT0+29rQaPdgAg0ofuzFCaYrtDwATHDgcxjpaHRZ1jWEXddMsfg4H+ReAETHk9f07oLfMMeLiJd6bRtM0HJybQfiwsCALD+/u0wD1ffwGMIxMBGEy/i4u9XxYnT+MQTDdI7kMFDuqEULBMQiCN4AE/bw7G77ZX3p6nBAA2BwfVRHEVqMI9fTIOcfazyA+vgBg3MTFCPpPhhLeQSsvZDyq//EIh3ZFrZiH4hhOTHAy/3BrMxwoVljMckdLcSfYiTcZ13oM/vYpV3+omuZ5PXhe1/vfbm2S2IMLsw86VwwyyMRinOn4iI56TxBGPtf3sPgx4BE3/nnIgrsrzTL5fRyObmB87EmK6h55W4R0hOLA1rQbx33pkcBEbiaT18OZAPZB32OK0l4PEGJ9EB+3tnTzgePhRSIS7SF6lmheIR3O2SkPekQxhCGjcIq498gjqaq4SYMQAmt3g1EzWZIewvCE+77mx/azZybp4eVBukAIkWxocTSBqCM3OB4BIH0KAL2M+ibeYJ5AQlDAkQx1V/P4U8Bv0g8iKQtYPkP8iG1l/kXADInCMl2oHMQDrM6/Cpgf4cCysQBwDLeBTr8OmPWmmWUBD1z8XfnjZ+ePYm7juQHGQTAz/hVgniNkiice7wtP77+qEAfx4t43/gYsDaOJMXN1TwAAAABJRU5ErkJggg==",
       fishing: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEQAAABECAMAAAAPzWOAAAAA/1BMVEXHl2GpjWvV3NsyJySUbE5zX1LPuKNVQzh2nLajrKqwvMOoy9nZx65OLiIfM0uhbTsAAAD8/Putx9Bzl61TNieSpK7P19UzRlm1hFJQZXaGWTeUaUmHiIptRi1vhJSnd0xHKBZKWmpHSU+Olpqmqq06VGuWZTopOUqTtsjn6ehwdHbJycrV5elXdo6609dpjKRLaIR7UjdqVktnam6TnaWstrpYMxxNU1txe4aLenGqmIvUqG80S2NbgZxmPSSIrMIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADHBfAeAAAAQHRSTlP/////////////////////AP//////////////////////////////////////////////////////////////ahH+YQAAA9dJREFUeNrt2Ft3qjgUAGDwWm07A0kIISTcQcC71mut/v9/NUFPrVqgSufxsHyRuL61906yA0rK/3BJf5G/SNElN/hvkdaGv6DfIS+vUqPh/SqdFiIS7+D5b5A2kac8ScCiOtJwpL2zUVVV0aojEjFNQaj96sjyPXKameErlRH0Ml1uMyOrx1slxJtKFGWEegyiErIM/NnR8Nnxe5V0HGmeescw+kpVxJFt9Kp6mFmfdx5HnHeyrKm6UJSqSFMmJhIrLHGNr5sPFnbTkKIGFuXoXt59LJJ+K7Kd88xWQ5qmbc/+rNLKSPRum0EO8kBNWvxf+7RMuzcj/v2IaZs8OSJYqRhJi0fm5mgk/dtyu+A+pI9kOu0f4whux1h7excya7RSLytIsshZPC/Ne5DtUpLn/SRVVZY3zPA9CHon5oZZ1hvOHTZGdyD83aZNdaC5Qe6w2wt+RvbCEPVI8ok3wwDuj8hetPVjTfMRCxgg1n9AHGKbzuloyLm6Bh4BAEK9FHmVIrpXC5GFgQej0Ih3JQiuS4Q6+WvsNDGD0Qj09PhDL0aQLNkOVr+3kDMCalk62kevEJlJpMHVEkMZajgznkoiEWclNcsQQxCDGl7s4En5jjBPiqL6yfDzAwkBNlxrqD/BYT6y3c5m0WliCqqqDHSc1LoWhINxfiRts7OV0Wlmuvl7RtmtcTJ0RU0ghHqYg5iyTJv1sqIqOjRwMo6HIAZwrEP3G7IlYsdw7/PpIXfjxZZAoECOkUDjFpm1iUnbnpuuU1a0qVw4cfHAig1wyJDxwb1BUpnS6WrtWmzuFSHr+VoXiAWfD89P4x2MwyskncviudDDQAuCAKyKO43eGdSen8ETPIQ7CP0rZJ76q2Z7jZmv+b6PixUAazWxebTxR284uZ6d7WY+T3UvYL6vr3y20ItDcUfZDowFYrlXCKe27a36LEitHvaYv+gVpwM1LBoK1KzwerHVHJuYzRV+C9J1L6gzphUjoSb6CRCRhIfaJYJsQihFTAl8xlbeosfmxemEcdgZAM0ybprSUiIRnWauu2bMW+hpcSAKHroWAAcrHFwhjknsiJ9eYFaiIPWgXn5IvxlAu+n2S5GMyfmfc3Gjezqr41JEM2J4ixBCprx10SD3plOKWG4Mw0sEcyIKskdfP6mblJfm059MjMlk1/9CUERsSp3axakTRai0IuE4Q4bhGcmKSim/Ct9B5cmEEA7FZ/KJIHNKbN5Aj7yyWGAM/xmODx39jNgI8YcMxXq2QsXoPcEvpEERegzRe+nxBcg4nzsOp9P6Y29x6zN2np3ZbPa7/wr+A23JU8qa9gDGAAAAAElFTkSuQmCC",
       trout: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAB9klEQVR4Ae3Bv0vVURjA4c956Y8QHYpoONgSBme+HofyQkSLgyC0RUNDoODi5BIoRDREs+DQIhFca/B05wNJS3amqEHxX2g6rW8OBy73h8P7fR46nU6n0+mY5bhm0YfKCFLJjgkSjBOME4xzzFj0oaLUm4/Qvtz7hfbg+2009+cTWirZMQbBOME4wTjHlEUfKhOUSnZMkGCcYJxgnIs+VBpSyY6G6EOloTdIjOJwcw9tfX8LbdiPjCKV7GgQjBOME4xz0YeKcrG4ijZ/dkxLb5BoOdzcQ1vf32KWhv2Ilkp2KIJxgnGCcY4rog8VpTdIaF+fv0ZbfvcSbWfunFHsXi7QMuxHtJPTA1p2LxdoGfYjmmCcYJxg3A2uSCU7tH6sKMuDhLb9/gXaz2+30O7c/03LNv979ewtsyQYJxgnGOe4IvpQUXqDhHa4uYe2vr+FtjN3jvb3TR9tdfgULR2tMYrdywVGMexHtFSyQxGME4wTjHPRh4pysbiKNn92TMvJ6QEt8ckHtHS0xiStLG3Qkkp2NAjGCcYJxrnoQ6UhlexoiD5UGk5ODxjHytIGLalkxxgE4wTjBOMcUxZ9qIwhleyYIsE4wTjBOMeMRR8qyufHd9EefvyBlkp2TJFgnGCcYJzjmkUfKkoq2TFDgnGCcUKn0+kY9g/XAYISYDFE/gAAAABJRU5ErkJggg==",
+      koi: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAB9klEQVR4Ae3BoWocQRjA8f98BE7UlMT0BQoDPbViTEyZdWfyBEvsqd4DlMo+wFXFJvsENUfNjqlbcapioS5QGaipiJra707MsVwKhW9+P6qqMs3xn4s+ZArSNDrOIBgnGCcY55gp+pApSNPoOEP0IaN8fP0K7frmEW11f4WWptExg2CcYJxg3AUnRB8yyrDvKWmbLqOkaXQURB8yyrebd5R8/8qRP5xDME4wTjDOcST6kFGGh0uKllu0tumYY9j3zNE2HXOkaXQUCMYJxgnGOU6IPmSU3e0T2mKzY44U15TEdMccKa4p+fz7D1qaRociGCcYJxjnmCn6kFGGfY+W4po5Yrqj6McGLX14Rru+eURbtG85sNyitU2HJhgnGCcYd8ELi18WaM/DT7TFZscsyy1aTBxomw5t2GyZQzBOME4wznFC9CGjDPuel5TimnPEdEdJ23RoaRodimCcYJxgnONI9CGjDA+XHFhu0dqmo+T9LlHy6c0vztE2HSVpGh0FgnGCcYJxF9GHjLK7feLAsmeONI0ObRUzyrDv0dqm4xxpGh1nEIwTjBOMcxyJPmSUYd+jtU2HlqbRMUP0IaMM+x7tebtCW91foaVpdLwgwTjBOME4xwnRh4ySptHxgqIPmYI0jY5/SDBOME6oqqqqqqqqqqoy6C9wCIXXbcIvyQAAAABJRU5ErkJggg==",
+      squid: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACrElEQVR4AeXBIUwcWRzH8e/7F7WepIRk9WjEYyR9uLWrScce4pIGhWAFK6ouTSpaOxf0WhxzK4cncJeMJmkgwXOKzNlfKl6zWaj5fz6B3yxVcaSgG3LgNzKcM5wznAu8sVTFEXF03aEu3v9AHR+coLohB96Q4ZzhnOFc4JWlKo6Im7sr1PJxH/V8eY+aLKao9SyhuiEHXpHhnOGc4VxgS6mKI+LoukNdvP+BOj99YROTxRS1niVUN+TAFgznDOcM5wIbSlUcETd3V6jl4z7q7N//KFmunii5fVihPnz/hFrPEqobcmADhnOGc4ZzgV9IVRwRN3dXqOXjPur58h71519/o76efURdzHdRy9UT6vZhhTrcm6MmiylqPUuobsiBAsM5wznDuR02tHzcR/3zxxfU4d4c9fXsI+pivotarp4oOdybo24fVqgPfGIbhnOGc4ZzgQ2lKo6IWLeoz9/eUXJ++kLJ52/vKDk/fUHlvkF1Qw5swHDOcM5wbodXdnxwgrq5u2ITxwcnqJu7K96S4ZzhnOFcYEupiiMi1i3qYr5LyXL1xCZy36C6IQe2YDhnOGc4t8NPUhVHCrohBwpuH1ao5WrOJm4fVpQEylIVRwq6IQeE4ZzhnOFcSFUcEUfXHer58h6V+wYV6xaV+wYV6xaV+4aSWLeo3DeoWLeo3DeoWLeoyWKKWs8SynDOcM5wLvCTVMUREeuWktw3qFi3qMliilrPEiVH1x3q+fIelfsGFeuWktw3qG7IAWE4ZzhnOBf4hVTFkYJuyAGRqjgiYt2ict9QEusWlfsG1Q05IFIVRwq6IQcKDOcM5wznAltKVRwRsW5Rk8UUtZ4lSo6uO9Tz5T0q9w2qG3JgC4ZzhnOGc4FXlqo4UtANOVCQqjhS0A058IoM5wznDOf+B/Kf0U1+/O3eAAAAAElFTkSuQmCC",
+      platter: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACBElEQVR4Ae3BMUhVURjA8f/56NEYCI/CFqPlpkPgcAhCjONkDg4uEj1ydHMxeAQvkUcg1NzQEKIQDr0pUpd3K4KwOzjKHWtIEwlaosDhtn46HHlYYXzn9yNJkiRJErMc/1jIfIWSl4UjImS+QsnLwvEHCcYJxgnGOf6ykPkKpbu9ijY23CCmu72KNjbcQMvLwnEKgnGCcYJxjlMKma+I2J24gjY9sU/M2uuLaPmDAbS7N98Qk5eFoweCcYJxgnGOHoXMVyibk0NotYUmMYeLS2i1hSbatdZDtOmJfWJ+rTxFK7Zm0PKycEQIxgnGCcY5ThAyX6FsTg6hvX/3CW1kdACtttAkZmy4geZvLKO1purEtDsHxBRbM2h5WTgUwTjBOMG4cxwTMl+hrN/7hlaba6IFjjpcXELLwyzayOgAMa2pOlq7c0BMa6pOTJtljpqpUATjBOME41zIfIXSXelD27t6Ha3v2Uu083PrxORhFu3R9x9o3e1VtL2fz9EufJgnpt05IObjXgfNfX6FJhgnGCcY50LmK5Rb6zla69IX/mftr5fR3t4OaIJxgnGCcY5jQuYrlN3BcbQ7T+5zlr2Yf4zWv7OBlpeFQxGME4wTjHOcIGS+QtkdHOcs69/ZQMvLwhEhGCcYJxjn6FHIfMUZlpeFoweCcYJxQpIkSZIkSZIkiUG/AWVof81BgA1aAAAAAElFTkSuQmCC",
       crestEmblem: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAMAAABiM0N1AAAA/1BMVEWgZSXl0p7Rt565oo23klOPc1zQm1h9UhTnyWPirz767eR5YlC+kTwAAADZpUj31nHpuE/JiDWpaCiQVRn85Y2zdi7vxFXyyWjSmEePWCbTlzn9+vPjqUt4RRWFSxeXZC342onaoj3559P66K25gzbquWbDfDD98q/JjET99c7Op3Ds17KzhkypiW6WclDYtWx1SSPHqYzTt4+MaUtuOwqaYhyDTSGlZx3jyavq2ch7VDKneUq2lW/bslToyI384noAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALAtk/AAAAQHRSTlP/////////////////AP//////////////////////////////////////////////////////////////////1XwHFwAACPhJREFUeNrtmOdy4zgWhSXZ7u6ZXSGDCAKTSCpLVrDlbL//W80BJTlNu2una39tLVxluWTw48W5kez0/0ur83/Q/xTo8mdfbv9zUPfwUc2+wFcftn0JGtbxd+704qs7r6yTLXH6a5Du92fSKPm1GELRbNXvL34J2jj1OL9WioqvQZq8JDfDrnFfguZV/5tWOleU1b/yj3h6odd6bGb9+fynoOdhf1YowQ2Rd7/0tCTMCqUuh/Pqp6CFIEQR56Rb9bu9ryizWT/PpLTmhTRu+3dQNTyzz4VNuCRKFe69knfO7d6TcqOUkTUjekyW8+5n0Hw1KwqtBaU0WX9wpFSNO3//TW6w50ZbpciyeP4Emm4FoYUYBRPsB9/fu7FKmHNn775ztTFsBJlIvp1/As23wjIGfaRzgzdnXOyeq7EyIYT84s2901zERakVs9tPoMVMTzzPxTmx5PF0xXI1e66qcWWYtfZhuTyJNt+6ha07uEAT9x4EwR5mBvcoFDUyP/5rfV9Mp9Px+Fxrn1hvg3Un8XJBFH2SQjSz/JjenUOiDx+IyTWhlOn2vruL+3w+rwAqSG0tSMx7O5ntdqv2iGcLk1DihIkWvYFuu4+A5BNmmHaPm03v8WG73cKY8biwmgdihagjyU+sXSyWWG4SDJtoWtpdf/4K2lRNXpc3UUBZYQGAM02nP+p8ZAM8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",
       watercan: "data:image/png;base64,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",
       hoe: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAA/1BMVEVZLh9bWlxXMzNXLyMlIimIY1ZfNC1dYGUsJzIaHSfLhj02HyFuRz2VZELimkc8OkJiQjBgRC+ssbfBezvAfkcAAABFR01QUleqaDMoKC2ISCe3dThQJxk6PEOSlpoyNDlwOBqWVy1yOyPOikQwGBWHiY54QyjZkkRyc3mXm6F6e4E+QEZWWFovGhhaW2JwSkZ9gYWbZDedoaWhXC9lZ2weIysoKC97QR16VlMaGyVNOS2GVE23d0GjpqwxGho2IxgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADHgZ5fAAAAQHRSTlPuEBeupAVT/yfm/3Eg//8uu83///8A/v7/+////v//+//+/f/z/////v///wzN/wn//v////jR/wb5/Qj9/7P3wHGXIAAAAuhJREFUeNrFltdy2zAQRUEVyzXd6AQIiqRIFVq9l///qywhZcZxMjG1fggepOHDHuxiF/eCPH9wkf8F0EQ3PwBoa654fIMGQHyXS6fXSICP5yupX5AAMus5F0k0QPMen0Qy8vEIQBXPIX7UwHUhUVB/LPUIOQeJu+cqklmCHCTiYP/IRQluEl805D+LnD7iRrnd9PtLnTRQgHZz0v2upIxfx18BWEO8UhLqf0Hdxh3Z95Ry8k18bcBj84dSUH88aqD0YNfcQzzUrxs4QYEGQv4ZJIBSpDaBAVCTzJERTtKI2nf5RDpyxGnil0nXD1DcwImq7/8eDvAGpco7MulV8Y7coGR9R0A/YH5n+gbnC9r1nFqB/j3gjEXPoP6VjOMjzpn0DPJ3WZQ84KwN9NMpnsWjNc4bSRXvouiINNct/zS7jzJJkO6s+aeqf7KJtHfvH+B/pzUOoJX3H9JCPjA09/4RJ8gXivdv8L/kGQcgqjsD//6LfNQCPH7llf/EcbJGARpbkE8uI5m0a7/SrA0un5+XSxFz5+D+JLvazzyR5ox6xq3ND8VWO/nv+f8DQJkxqV227myZjsdFeMrIG/95B8AorCIVlM4LkzImfvPfOhnACi0s+Onk5UCI6566ixAAAyusECfB5qUQ2+A5uAZgqxSoFU+cu23IIJVgeA2gZQe+CJFFK/4kBnkOX0EwrP9aF9QXIbIsk06ENi+MCcPw9rY2wPo+UHHK4kyE1epPTbrY1AW0zo2szsH6eMYoo+Zg6wICW9Izwu8O9bBqHaioCRgucnYBDAY+AVZ950VdAJxiv9/3BAAwdgFQI94fh8t1Xs7TMTCq/p3DO/QMqK0HrU0/74/H4zT1u5e0A39pDcIvQDBcik1/bOBaekbZgUbUOYRXijQctpZikZrDtJiOy3IOmKm9WtICIagpppDJfD5nxmJ8Ibi72wBgWmEKEeCMRQhhpuabMWKIAwSeAeeBBVzy2Cw+BqizfgLxdmy5AyVoVgAAAABJRU5ErkJggg==",
@@ -5362,6 +5409,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
       const door = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.08, 0.12), darkRockMat);
       door.position.set(0, 0.54, 1.26);
       cottage.add(door);
+      cottageRoom.registerDoor(cottage, door);
 
       cottageWindowMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
       [-0.88, 0.88].forEach((wx) => {
@@ -5934,7 +5982,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
         plot.cropGroup.visible = true;
         // 3 Growing Visual Sub-Stages before Ripe!
         if (plot.stage === 0) {
-          plot.cropSpriteMat.map = SPRITE_TEX.seed;
+          plot.cropSpriteMat.map = SPRITE_TEX.seedling;
           plot.cropSprite.scale.set(0.58, 0.58, 1);
         } else if (plot.stage === 1) {
           plot.cropSpriteMat.map = SPRITE_TEX.sprout;
@@ -5948,7 +5996,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
       } else if (plot.status === "ripe") {
         plot.mat.map = PIXEL_TEX.plotWatered;
         plot.cropGroup.visible = true;
-        plot.cropSpriteMat.map = SPRITE_TEX[plot.cropType] || SPRITE_TEX.wheat;
+        plot.cropSpriteMat.map = plot.cropType === "popberry" ? SPRITE_TEX.berryBush : SPRITE_TEX[plot.cropType];
         plot.cropSpriteMat.needsUpdate = true;
         plot.cropSprite.scale.set(1.06, 1.06, 1);
         plot.ripeGem.visible = true;
@@ -6822,9 +6870,24 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
       spawnPooledBurst(centerPlot.x, 0.9, centerPlot.z, 0x38bdf8, 10);
     }
 
-    function applyPlotAction(plot, screenX, screenY, isBrushDrag = false) {
+    // Direct taps are ordered. A drag still brushes its remaining plots immediately.
+    const pendingPlots = [];
+    function tapPlot(plot, x, y) {
+      const tool = state.selectedTool;
+      if (!farmerObj.acting && !farmerObj.walking && !pendingPlots.length) {
+        applyPlotAction(plot, x, y);
+        return;
+      }
+      if (pendingPlots.some(p => p.plot === plot && p.tool === tool)) return;
+      if (pendingPlots.length >= 6) {
+        showToast("Finish this row first.", "seed");
+        return;
+      }
+      pendingPlots.push({plot, x, y, tool});
+    }
+
+    function applyPlotAction(plot, screenX, screenY, isBrushDrag = false, tool = state.selectedTool) {
       ensureAudio();
-      let tool = state.selectedTool;
 
       if (plot.hasSprinkler && tool !== "hoe") {
         if(!work(2,"farm")) return;
@@ -6882,12 +6945,13 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
           const info = CROPS[cropKey];
           if (!info) return;
           if (!["untilled","tilled"].includes(plot.status)) return;
-          if (state.gold < info.cost) {
+          const packed = state.village.seeds?.[cropKey] > 0;
+          if (!packed && state.gold < info.cost) {
             if (!isBrushDrag) showToast(`Not enough gold (${info.cost}G)! Sell goods at the Village.`, "coin");
             return;
           }
           if(!work(2,"farm",2)) return;
-          state.gold -= info.cost;
+          economy.command(state, "sow", cropKey, state.day);
           plot.status = "planted";
           plot.cropType = cropKey;
           plot.stage = 0;
@@ -6901,7 +6965,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
           refreshPlotVisual(plot, true);
           spawnPooledBurst(plot.x, 0.72, plot.z, 0x4ade80, 6);
           playSfx("seed");
-          spawnFloatingWorldText(`-${info.cost}G`, plot.x, 1.2, plot.z, "#fcd34d");
+          spawnFloatingWorldText(packed ? "−1 seed" : `-${info.cost}G`, plot.x, 1.2, plot.z, "#fcd34d");
           addCozyXp(10, "Water your sprouts or click ☀️ Next Day!");
         } else if (tool === "water") {
           if (plot.status === "untilled" || plot.status === "ripe" || (plot.status==="tilled" && plot.watered)) return;
@@ -7047,6 +7111,10 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
           if (!hasDialog()) openVillage("stories",node.villagerId);
           return;
         }
+        if (node.type === "cottage") {
+          if (!hasDialog()) cottageRoom.enter();
+          return;
+        }
         if (node.type === "mailbox") {
           openVillage("orders");
         } else if (node.type === "beehive") {
@@ -7121,6 +7189,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
     }
 
     function advanceNextDay() {
+      pendingPlots.length = 0;
       ensureAudio();
       state.day += 1;
       if (state.timeMode!==0) applyTimeOfDay(0);
@@ -7200,6 +7269,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
 
     function applyTimeOfDay(modeIdx, animate = true) {
       state.timeMode = ((modeIdx % TIME_PRESETS.length) + TIME_PRESETS.length) % TIME_PRESETS.length;
+      updateFishingForecast();
       const preset = TIME_PRESETS[state.timeMode];
       document.getElementById("btnTimeText").textContent = preset.name;
       document.getElementById("timeLabel").textContent = preset.name;
@@ -7259,6 +7329,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
     function applyWeather(weatherId,visualOnly=false) {
       const wObj = WEATHER_MODES.find((w) => w.id === weatherId) || WEATHER_MODES[0];
       state.weather = wObj.id;
+      updateFishingForecast();
       syncRainAudio();
       const btnTxt = document.getElementById("weatherBtnText");
       if (btnTxt) btnTxt.textContent = wObj.label;
@@ -7958,6 +8029,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
 
       // MODE 2: DIRECT FARMER WASD WALKING (with gentle camera follow!)
       if (mx !== 0 || mz !== 0) {
+        pendingPlots.length = 0;
         if (farmerObj.acting) { queuedWalk = null; return; }
         if (!keyboardWalking) {
           walkQueueId++;
@@ -8036,6 +8108,11 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       lastTime = now;
       const tSec = now * 0.001;
 
+      if (cottageRoom.active) {
+        tickMarket(tSec);
+        cottageRoom.tick(dt);
+        return;
+      }
       if (journey.active) {
         tickMarket(tSec);
         journey.tick(dt);
@@ -8046,6 +8123,10 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       tickMailFlight(dt);
       tickCoop(tSec,dt);
       tickMarket(tSec);
+      if (pendingPlots.length && !farmerObj.walking && !farmerObj.acting && !queuedWalk && !hasDialog()) {
+        const next = pendingPlots.shift();
+        applyPlotAction(next.plot, next.x, next.y, false, next.tool);
+      }
       // Combo decay
       if (state.comboTimer > 0) {
         state.comboTimer -= dt;
@@ -8402,6 +8483,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
     }
 
     function openModal(id) {
+      pendingPlots.length = 0;
       const m = document.getElementById(id);
       if (!m) return;
       clearMovement();
@@ -8486,8 +8568,9 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
           // Left-clicking & dragging starting on a Soil Plot activates smooth Brush Farming!
           pointerMode = "brush";
           brushedPlotsThisStroke.add(hit.plot.index);
-          applyPlotAction(hit.plot, e.clientX, e.clientY, false);
+          tapPlot(hit.plot, e.clientX, e.clientY);
         } else {
+          pendingPlots.length = 0;
           pointerMode = "orbit";
         }
       });
@@ -9012,6 +9095,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         if (e.target && e.target.tagName === "INPUT" && e.code!=="Escape") return;
         if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.code === "Escape") {
+          pendingPlots.length = 0;
           if (mailFlight) { landMailFlight();return; }
           if (!byId("villageModal").classList.contains("hidden")) { closeModal("villageModal"); return; }
           if (!hasDialog() && state.engineOpen) { setEngineMode(false); return; }
@@ -9463,6 +9547,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       updateHud();
       initHaven();
       initMarket();
+      updateFishingForecast();
       initCoop();
       lastTime = performance.now();
       requestAnimationFrame(animateLoop);
@@ -9806,25 +9891,36 @@ function canTarget({node,ore,tree}) {
 }
 
 // Reuse the tool hint for context so hovering never covers the field.
+let hoveredPlot;
 function targetHint(hit) {
+  hoveredPlot=hit?.plot;
   if (state.pendingPlacement || document.body.classList.contains('no-hints')) return;
   const hint=byId('activeToolHint');
   let label='';
   if(hit?.tree) label=(hit.tree.pink?'Cherry tree':'Oak')+' · '+hit.tree.hp+' chops left';
   if(hit?.ore) label='Crystal · '+hit.ore.hp+' hits left';
-  if(hit?.node) label=hit.node.label+(hit.node.ready?'':' · Back tomorrow');
+  if(hit?.node) label=hit.node.type==='fishing' ? fishingHint(hit.node.lagoon) : hit.node.label+(hit.node.ready?'':' · Back tomorrow');
   if(hit?.animal) label='Pet '+hit.animal.label;
   if(hit?.plot){
     const p=hit.plot, c=CROPS[p.cropType];
     if(p.hasSprinkler) label=state.selectedTool==='hoe'?'Remove sprinkler · +30G':'Water nearby plots';
     else if(c) label=c.name+' · '+(p.status==='ripe'?'Harvest to bag · '+economy.price(state,p.cropType)+'G at market':p.stage+' / '+c.stages+' · '+Math.max(1,Math.ceil((p.growAt-Date.now())/1000))+'s · Water to speed up');
-    else if(state.selectedTool==='auto') label=p.status==='untilled'?'Till soil':'Plant '+CROPS[autoSeed()].name+' · '+CROPS[autoSeed()].cost+'G';
+    else {
+      const seed=state.selectedTool==='auto' ? autoSeed() : state.selectedTool.slice(5);
+      if(state.selectedTool==='auto' && p.status==='untilled') label='Till soil';
+      else if(CROPS[seed]) label='Plant '+CROPS[seed].name+' · '+(state.village.seeds?.[seed]?'1 packed seed':CROPS[seed].cost+'G');
+    }
+    const season=economy.season(state.day);
+    if(!p.hasSprinkler && p.row===season.row && (!c || season.crop===p.cropType))
+      label+=(label?' · ':'')+CROPS[season.crop].name+' ×2';
   }
   const text=label || hint.dataset.base;
   if(text && hint.textContent!==text) hint.textContent=text;
 }
 function autoSeed() {
   if(!state.orderDone && state.gold>=CROPS[orderCrop()].cost) return orderCrop();
+  const packed=Object.keys(state.village.seeds || {}).find(k=>state.village.seeds[k]);
+  if(packed) return packed;
   return state.gold>=25?'strawberry':state.gold>=15?'sunflower':state.gold>=10?'wheat':'carrot';
 }
 
@@ -10284,6 +10380,29 @@ const reelButton = document.getElementById('reelIn');
 reelButton.addEventListener('click', () => reelIn());
 const biteWindow = 1.45;
 
+function rainyPier() {
+  return state.weather === 'rain' || state.weather === 'sunshower';
+}
+
+function pierCatch(lagoon) {
+  if (lagoon) return state.timeMode >= 2 ? 'squid' : 'trout';
+  return rainyPier() ? 'koi' : 'trout';
+}
+
+function fishingHint(lagoon) {
+  const cost = economy.level(state.village, 'farm') >= 3 ? 3 : 4;
+  return 'Cast for ' + economy.items[pierCatch(lagoon)].name + ' · ' + cost + ' energy';
+}
+
+function updateFishingForecast() {
+  for (const [id, lagoon] of [['fallsCatch',false],['bayCatch',true]]) {
+    const species = pierCatch(lagoon);
+    const tip = lagoon ? 'Squid from sunset' : 'Koi in rain';
+    byId(id).textContent = economy.items[species].name + ' · ' +
+      (species === 'trout' ? tip : 'Biting now');
+  }
+}
+
 function buildFishingRig() {
   const group = new THREE.Group();
   islandGroup.add(group);
@@ -10307,9 +10426,32 @@ function buildFishingRig() {
   const line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', points),
     new THREE.LineBasicMaterial({color:0xfff8d5}));
   line.frustumCulled = false;
+  // WebGL lineWidth is typically clamped to one pixel. Place a thin dark
+  // ribbon behind the pale thread so the arc reads against foam and rain.
+  const outline = new THREE.Mesh(new THREE.PlaneGeometry(1,1,1,points.count-1),
+    new THREE.MeshBasicMaterial({color:0x27405b, side:THREE.DoubleSide, depthWrite:false}));
+  outline.frustumCulled = false;
+  outline.renderOrder = 1;
+  line.renderOrder = 2;
+  const left = new THREE.Vector3(), right = new THREE.Vector3();
+  const along = new THREE.Vector3(), normal = new THREE.Vector3();
+  function edge() {
+    const position = outline.geometry.attributes.position;
+    const halfWidth = 3 * Math.tan(camera.fov*Math.PI/360) * camera.position.distanceTo(float.position) / innerHeight;
+    camera.getWorldDirection(normal);
+    for (let i=0; i<points.count; i++) {
+      left.fromBufferAttribute(points,Math.max(0,i-1));
+      right.fromBufferAttribute(points,Math.min(i+1,points.count-1));
+      along.subVectors(right,left).cross(normal).setLength(halfWidth);
+      left.fromBufferAttribute(points,i);
+      position.setXYZ(i*2,left.x-along.x,left.y-along.y,left.z-along.z);
+      position.setXYZ(i*2+1,left.x+along.x,left.y+along.y,left.z+along.z);
+    }
+    position.needsUpdate = true;
+  }
   const fish = new THREE.Sprite(new THREE.SpriteMaterial({map: SPRITE_TEX.trout, depthWrite:false}));
   fish.scale.setScalar(.86);
-  group.add(line, fish);
+  group.add(line, outline, fish);
   const up = new THREE.Vector3(0,1,0), axis = new THREE.Vector3();
   function segment(part, start, end) {
     axis.subVectors(end, start);
@@ -10317,7 +10459,7 @@ function buildFishingRig() {
     part.scale.y = axis.length();
     part.quaternion.setFromUnitVectors(up, axis.normalize());
   }
-  return {group, handle, tip, reel, float, ring, fish, points, segment,
+  return {group, edge, outline, handle, tip, reel, float, ring, fish, points, segment,
     hand:new THREE.Vector3(), joint:new THREE.Vector3(), end:new THREE.Vector3()};
 }
 
@@ -10339,11 +10481,16 @@ function approachPier(node) {
       f.spriteMat.map = orientedArt('farmerTorso', f.facing < 0);
     }
     node.sprite.visible = false;
-    activeCast = {node, water, forward, time:0, bite:1.55+Math.random()*.7, phase:'cast'};
+    // Lock the species when the hook leaves the rod, even if the sky cycles
+    // before the reel animation finishes.
+    const species = pierCatch(node.lagoon);
+    const bite = rainyPier() ? 1.35+Math.random()*.35 : 1.75+Math.random()*.65;
+    activeCast = {node, water, forward, species, time:0, bite, phase:'cast'};
+    fishingRig.fish.material.map = SPRITE_TEX[species];
     fishingRig.group.visible = true;
     reelButton.hidden = false;
     reelButton.disabled = true;
-    reelButton.textContent = 'Casting…';
+    reelButton.textContent = 'Casting for ' + economy.items[species].name + '…';
     tickFishing(0);
     marketHud();
   });
@@ -10384,7 +10531,7 @@ function tickFishing(dt) {
     c.phase = 'wait';
     playSfx('bobber');
     spawnPooledBurst(water.x, water.y, water.z, 0xb6f5ff, 6);
-    reelButton.textContent = 'Watch the float for a bite…';
+    reelButton.textContent = economy.items[c.species].name + ' · Watch the float…';
   } else if (c.phase === 'wait' && t >= c.bite) {
     c.phase = 'bite';
     playSfx('bite');
@@ -10432,6 +10579,8 @@ function tickFishing(dt) {
   bob.y += 4*flight*(1-flight) - .44*(1-flight);
   bob.y += .066+.032*Math.sin(t*8) - .12*Math.abs(tug);
   r.float.visible = !reeling;
+  r.float.scale.setScalar((innerWidth < 600 ? 1.24 : 1) * (c.phase === 'bite' ? 1.15 : 1));
+  r.float.material.color.setHex(c.phase === 'bite' ? 0xffdb4a : 0xff4130);
   r.ring.visible = flight === 1 && !reeling;
   r.ring.position.copy(water);
   const wave = ((t-.8)*(c.phase === 'bite' ? 2.8 : 1.35)) % 1;
@@ -10450,18 +10599,20 @@ function tickFishing(dt) {
     r.points.setXYZ(i,end.x+(bob.x-end.x)*a,end.y+(bob.y-end.y)*a-sag*4*a*(1-a),end.z+(bob.z-end.z)*a);
   }
   r.points.needsUpdate = true;
+  r.edge();
 
   if (pull < 1) return;
   activeCast = null;
   r.group.visible = false;
   reelButton.hidden = true;
   c.node.sprite.visible = true;
-  const destination = economy.change(state,'trout',1);
+  const name = economy.items[c.species].name;
+  const destination = economy.change(state,c.species,1);
   state.harvested++;
-  spawnFloatingWorldText('+1 Sky trout', bob.x,bob.y,bob.z,'#7dd3fc');
+  spawnFloatingWorldText('+1 '+name, bob.x,bob.y,bob.z,'#7dd3fc');
   bob.add(islandGroup.position).project(camera);
-  spawnFlyingHudIcon(ASSETS.trout, (1+bob.x)*innerWidth/2, (1-bob.y)*innerHeight/2, 'harvestHudBox');
-  showToast('Sky trout added to your '+destination,'trout');
+  spawnFlyingHudIcon(ASSETS[c.species], (1+bob.x)*innerWidth/2, (1-bob.y)*innerHeight/2, 'harvestHudBox');
+  showToast(name+' added to your '+destination,c.species);
   addCozyXp(c.bonus ? 24 : 16);
   finishFarmerAction();
 }
@@ -10479,6 +10630,9 @@ function createEconomy(crops) {
     honey: ['Wild honey', 28, 14],
     mushroom: ['Moon cap', 20, 7],
     trout: ['Sky trout', 32],
+    koi: ['River koi', 44],
+    squid: ['Lantern squid', 52],
+    platter: ['Pier platter', 135, 70],
     plank: ['Oak plank', 32],
     lens: ['Prism lens', 58],
     wine: ['Pop Berry Wine', 115, 48],
@@ -10505,6 +10659,7 @@ function createEconomy(crops) {
     plank: { cost: { wood: 2 }, skill: 'smith', seconds: 4 },
     lens: { cost: { ore: 2 }, skill: 'smith', seconds: 5 },
     bread: { cost: { wheat: 2 }, skill: 'cook', seconds: 6 },
+    platter: { cost: { koi: 1, squid: 1 }, skill: 'cook', seconds: 7 },
     chowder: { cost: { trout: 1, mushroom: 1 }, skill: 'cook', seconds: 7, friend: 'pip' },
     light: { cost: { plank: 1, lens: 1 }, skill: 'smith', seconds: 9, friend: 'flint' },
     jam: { cost: { blueberry: 1, honey: 1 }, skill: 'cook', seconds: 8, level: 2 },
@@ -10614,6 +10769,9 @@ function createEconomy(crops) {
     festival: 0,
     vintages: 0,
     visits: {},
+    seeds: {},
+    seedDay: 0,
+    cellarDue: 0,
   });
   const maxEnergy = (v) => 100 + (v.story.pip === 3 ? 20 : 0);
   const capacity = (v) => (v.story.flint === 3 ? 3 : 2);
@@ -10638,6 +10796,16 @@ function createEconomy(crops) {
     s.gold += reward;
     return true;
   }
+  const seasons = [
+    { name: 'Blossom', crop: 'popberry', row: 1 },
+    { name: 'Suncrest', crop: 'sunflower', row: 2 },
+    { name: 'Emberfall', crop: 'pumpkin', row: 3 },
+    { name: 'Frostlight', crop: 'starberry', row: 0 },
+  ];
+  const season = day => seasons[Math.floor((day - 1) / 7) % seasons.length];
+  const cellarLabel = s => !s.village.cellarDue ? '' : s.village.cellarDue > s.day
+    ? 'Aging until day ' + s.village.cellarDue : 'Aged bottle ready';
+  const commission = day => day % 3 === 0 ? 300 : 235;
   const focus = (s) => Object.keys(crops)[(s.day - 1) % Object.keys(crops).length];
   const price = (s, k) =>
     Math.round(items[k].value * (1 + (focus(s) === k ? 0.2 : 0) + (s.village.story.mira >= 2 ? 0.1 : 0)));
@@ -10714,6 +10882,29 @@ function createEconomy(crops) {
   function command(s, action, key, ref, now = Date.now()) {
     const v = s.village;
     const item = Object.hasOwn(items, key) ? items[key] : null;
+    if (action === 'pouch' && ref === s.day && key === season(s.day).crop && v.seedDay !== s.day) {
+      if (v.seeds?.[key] >= 2) return;
+      (v.seeds ??= {})[key] = 2;
+      v.seedDay = s.day;
+      return item.name + ' · Pouch filled to 2 seeds';
+    }
+    if (action === 'sow' && ref === s.day && Object.hasOwn(crops, key)) {
+      if (v.seeds?.[key]) v.seeds[key]--;
+      else if (s.gold >= crops[key].cost) s.gold -= crops[key].cost;
+      else return;
+      return true;
+    }
+    if (action === 'age' && ref === s.day && !v.cellarDue && key === 'wine' && trade(s, { wine: 1 }, 0)) {
+      v.cellarDue = s.day + 1;
+      return cellarLabel(s);
+    }
+    if (action === 'commission' && key === 'wine' && v.cellarDue && ref === v.cellarDue && ref <= s.day) {
+      v.cellarDue = 0;
+      const festival = s.day % 3 === 0;
+      if (festival) v.medals++;
+      s.gold += commission(s.day);
+      return '+' + commission(s.day) + 'G · ' + (festival ? 'Festival medal!' : 'Visiting cook served');
+    }
     // Visits are part of the same ledger as production. Day guards reject stale clicks.
     if (action === 'visitFarm' && ref === s.day && !v.visits?.[key]) {
       const gift = { bramble: 'popberry', copper: 'honey' }[key];
@@ -10813,6 +11004,9 @@ function createEconomy(crops) {
     const stats = (o, keys) => subset(o, keys, n) && keys.every((k) => Object.hasOwn(o, k));
     return (
       obj(v) &&
+      (v.seedDay === undefined || n(v.seedDay)) &&
+      (v.cellarDue === undefined || n(v.cellarDue)) &&
+      (v.seeds === undefined || subset(v.seeds, seasons.map(x => x.crop), x => n(x) && x <= 2)) &&
       (v.vintages === undefined || n(v.vintages)) &&
       (v.visits === undefined || subset(v.visits, ['bramble','copper','cellar'], x => x === true)) &&
       stats(v.skills, skills) &&
@@ -10875,6 +11069,9 @@ function createEconomy(crops) {
     stock,
     has,
     change,
+    season,
+    cellarLabel,
+    commission,
     focus,
     price,
     buyPrice,
@@ -10948,9 +11145,25 @@ function orderReady() {
 function readyStory(id) {
   return economy.storyReady(state, economy.stories[id][state.village.story[id]]);
 }
+function updateTimers(now = Date.now()) {
+  const { jobs, cellarDue } = state.village;
+  const hud = byId('batchHud');
+  hud.hidden = !jobs.length && !cellarDue;
+  if (watchField || marketTab === 'farm' && !byId('villageModal').classList.contains('hidden')) fieldClock(now);
+  if (hud.hidden) return;
+  const first = jobs.reduce((a,b) => !a || a.end > b.end ? b : a, null);
+  const count = jobs.length + Number(!!cellarDue);
+  const aged = cellarDue && cellarDue <= state.day;
+  const text = first && !aged
+    ? economy.items[first.key].name + ' · ' + (first.end <= now ? 'Ready' : Math.ceil((first.end-now)/1000)+'s')
+    : economy.cellarLabel(state);
+  hud.textContent = text + (count > 1 ? '  +' + (count-1) : '');
+  hud.classList.toggle('ready', !!aged || !!first && first.end <= now);
+}
 function marketHud() {
   const v = state.village;
   displayPin();
+  updateTimers();
   byId('energyValue').textContent = v.energy;
   byId('energyValue').classList.toggle('low', v.energy < 15);
   byId('marketDot').hidden = !(readyJobs || Object.keys(economy.people).some(readyStory) || orderReady());
@@ -10964,7 +11177,15 @@ function marketHud() {
   const count = Object.values(v.bag).reduce((sum, n) => sum + n, 0);
   byId('harvestValue').textContent = count;
   byId('harvestHudBox').title = 'Backpack (I) · ' + count + ' goods';
-  if (v.upgrades.beds) for (const p of plots) if (p.row === 4) p.mat.color.setHex(0xffd67d);
+  const season = economy.season(state.day);
+  for (const p of plots)
+    p.mat.color.setHex(v.upgrades.beds && p.row === 4 ? 0xffd67d : p.row === season.row ? 0xb2ffbd : 0xffffff);
+  for (const button of document.querySelectorAll('[data-cat="seeds"]')) {
+    const key = button.dataset.tool.slice(5), count = v.seeds?.[key];
+    const badge = button.querySelector('.right-1');
+    badge.textContent = count ? '×' + count : CROPS[key].cost + 'G';
+    badge.classList.toggle('packedSeed', !!count);
+  }
 }
 function work(cost, skill, amount = 0) {
   const v = state.village;
@@ -10984,7 +11205,9 @@ function work(cost, skill, amount = 0) {
 function storeCrop(plot) {
   const v = state.village,
     key = plot.cropType;
-  const n = v.upgrades.beds && plot.row === 4 ? 2 : 1;
+  const season = economy.season(state.day);
+  const bonus = plot.row === season.row && key === season.crop;
+  const n = bonus || (v.upgrades.beds && plot.row === 4) ? 2 : 1;
   const location = economy.change(state, key, n);
   if (location === 'chest') showToast('Bag full · Crop sent to your home chest.', key);
   v.feats.harvest++;
@@ -11194,6 +11417,57 @@ function inventoryPage(v) {
     (rows || '<p>Empty for now. New stacks go to the chest when your bag fills up.</p>')
   );
 }
+function seedRow() {
+  const { name, crop, row } = economy.season(state.day);
+  const v = state.village, qty = v.seeds?.[crop] || 0;
+  const available = v.seedDay !== state.day && qty < 2;
+  return '<div class="marketRow">' + itemIcon(crop) +
+    '<div class="rowCopy"><b>' + name + ' · Day ' + ((state.day - 1) % 7 + 1) + '/7</b>' +
+    '<small>Double ' + CROPS[crop].name + ' on green row ' + (row + 1) + ' from the back. ' +
+    'Pouch ' + qty + '/2 · Free refill each dawn.</small></div>' +
+    (available ? actionButton('pouch', crop, 'Fill pouch', true, state.day)
+      : actionButton('plant', crop, qty ? 'Plant' : 'Plant ' + CROPS[crop].cost + 'G')) + '</div>';
+}
+function cellarRow(v) {
+  const due = v.cellarDue, ready = due && due <= state.day;
+  const festivalDay = state.day + (ready ? (3 - state.day % 3) % 3 : 3 - state.day % 3);
+  const choices = ready && state.day % 3 === 0 ? 'Festival today · 300G and a medal.'
+    : 'Visiting cook · 235G ' + (ready ? 'today' : 'from day '+(due || state.day+1)) +
+      '. Festival · 300G + medal on day ' + festivalDay + '.';
+  return '<div class="marketRow">' + itemIcon('wine') + '<div class="rowCopy"><b>' +
+    (economy.cellarLabel(state) || 'Oak cask · Age one bottle') + '</b><small>' +
+    (due ? '' : 'Sell now for ' + economy.price(state,'wine') + 'G or save for Pip (165G). ') +
+    choices + '</small></div>' +
+    (due ? actionButton('commission','wine',ready ? 'Serve '+economy.commission(state.day)+'G' : 'Aging',ready,due)
+      : actionButton('age','wine','Age 1',owned('wine')>0,state.day)) + '</div>';
+}
+
+const savedStars = preference('stars', []);
+const stars = new Set(Array.isArray(savedStars) ? savedStars.filter(k=>Object.hasOwn(economy.items,k)) : []);
+let query = '', catalogGroup = 'All';
+function catalogControls(groups) {
+  return '<div class="marketRow catalog"><input type="search" id="findGoods" aria-label="Search catalog" placeholder="Find ' +
+    (marketTab === 'make' ? 'recipe or ingredient' : 'goods') + '">' +
+    ['All','★',...groups].map(group => '<button data-filter="'+group+'" aria-label="'+(group==='★'?'Favorites':group)+
+      '" aria-pressed="'+(group===catalogGroup)+'">'+group+'</button>').join('') +
+    '</div><p hidden id="emptyCatalog">No matches. Try All or clear your search.</p>';
+}
+function catalogItem(k, group, cost = {}) {
+  const names = [k,...Object.keys(cost)].map(id => economy.items[id].name).join(' ').toLowerCase();
+  return '<div class="marketRow" data-item="'+k+'" data-group="'+group+'" data-names="'+names+'">' +
+    '<button class="star" data-star="'+k+'" aria-label="Favorite '+economy.items[k].name+'" aria-pressed="'+stars.has(k)+'">' +
+    (stars.has(k)?'★':'☆')+'</button>'+itemIcon(k);
+}
+function filterCatalog() {
+  let matches = 0;
+  for (const row of byId('marketContent').querySelectorAll('[data-item]')) {
+    const {item, group, names} = row.dataset;
+    const included = catalogGroup === 'All' || (catalogGroup === '★' ? stars.has(item) : catalogGroup === group);
+    row.hidden = !included || !names.includes(query.trim().toLowerCase());
+    if (!row.hidden) matches++;
+  }
+  byId('emptyCatalog').hidden = !!matches;
+}
 function tradePage() {
   const feature = economy.focus(state);
   const rows = Object.keys(economy.items)
@@ -11205,8 +11479,7 @@ function tradePage() {
         sell = economy.price(state, k),
         left = economy.stockLeft(state, k);
       return (
-        '<div class="marketRow">' +
-        itemIcon(k) +
+        catalogItem(k, CROPS[k] ? 'Crops' : 'Goods') +
         '<div class="rowCopy"><b>' +
         item.name +
         ' × ' +
@@ -11233,7 +11506,7 @@ function tradePage() {
     marketHeading(
       'Mira’s stall',
       'Today I pay extra for ' + economy.items[feature].name + '. One item per trade. Stock returns at dawn.',
-    ) + rows.join('')
+    ) + seedRow() + catalogControls(['Crops','Goods']) + rows.join('')
   );
 }
 function makePage(v) {
@@ -11262,7 +11535,7 @@ function makePage(v) {
       'Village workshop · ' + v.jobs.length + '/' + slots,
       'Collect batches here, even after reloading. Pin a recipe to track supplies.',
     ) +
-    jobs +
+    jobs + cellarRow(v) + catalogControls(['Cook','Craft']) +
     Object.entries(economy.recipes)
       .map(([k, r]) => {
         const can = economy.unlocked(v, r);
@@ -11272,15 +11545,14 @@ function makePage(v) {
             economy.productionCost(v, r) +
             ' energy · ' +
             r.seconds * (v.upgrades.hearth ? 0.5 : 1) +
-            's'
+            's · +15 XP'
           : r.vintage
             ? 'Deliver wine in Copperwick'
           : r.friend
             ? 'Help ' + economy.people[r.friend].name + ' once'
             : economy.professions[r.skill] + ' level ' + r.level;
         return (
-          '<div class="marketRow">' +
-          itemIcon(k) +
+          catalogItem(k, r.skill === 'cook' ? 'Cook' : 'Craft', r.cost) +
           '<div class="rowCopy"><b>' +
           economy.items[k].name +
           '</b><small>' +
@@ -11345,9 +11617,46 @@ function ordersPage(v) {
       .join('')
   );
 }
+// Earliest harvest assumes the player leaves the field alone. Watering
+// or sleeping changes the projection, so use the actual next stage deadline.
+function fieldClock(now) {
+  let ready = 0, earliest = Infinity;
+  const crops = new Map();
+  for (const p of plots) {
+    if (!p.cropType) continue;
+    const crop = crops.get(p.cropType) || { count: 0, ripe: 0, next: Infinity };
+    crop.count++;
+    if (p.status === 'ripe') { ready++; crop.ripe++; }
+    else {
+      const left = CROPS[p.cropType].stages - p.stage - 1;
+      const due = p.growAt + left * (p.watered ? 45000 : 90000);
+      crop.next = Math.min(crop.next, due);
+      earliest = Math.min(earliest, due);
+    }
+    crops.set(p.cropType,crop);
+  }
+  const seconds = time => Math.max(0,Math.ceil((time-now)/1000))+'s';
+  const title = ready+' ripe' + (isFinite(earliest) ? ' · Next harvest in '+seconds(earliest) : '');
+  const pin = byId('fieldHud');
+  pin.hidden = !watchField;
+  if (watchField) pin.textContent = title;
+  const list = byId('fieldTimers');
+  if (!list) return;
+  const v = state.village;
+  const energy = v.restAt && v.energy < economy.maxEnergy(v) ? ' · +1 energy in '+seconds(v.restAt+12000) : '';
+  list.innerHTML = '<small>'+title+energy+'</small><div class="needs">' +
+    [...crops].map(([k,c])=>'<span class="ingredient '+(c.ripe?'enough':'')+'">'+itemIcon(k)+
+    CROPS[k].name+' '+c.ripe+'/'+c.count+(isFinite(c.next)?' · '+seconds(c.next):'')+'</span>').join('')+'</div>';
+}
+let watchField = preference('watchField', false) === true;
 function farmPage(v) {
   return (
     marketHeading('Homestead', 'Earn letters through Stories. Your improvements stay with this farm.') +
+    '<div class="marketRow"><div class="rowCopy"><b>Hillside cottage</b><small>Cook in the kitchen or ferment wine in the cellar.</small></div>' +
+    actionButton('cottage', 'home', 'Enter cottage') + '</div>' +
+    '<div class="marketRow"><div class="rowCopy"><b>Harvest clock</b><div id="fieldTimers"></div></div>' +
+    actionButton('clock','field',watchField ? 'Unpin' : 'Pin',true,0,'subtle') + '</div>' +
+    seedRow() +
     Object.entries(economy.upgrades)
       .map(
         ([key, [name, desc, cost, gold, rep]]) =>
@@ -11405,6 +11714,9 @@ function marketMeta() {
 function renderMarket(note = '', keepScroll = false) {
   const content = byId('marketContent'),
     scroll = content.scrollTop;
+  const searching = byId('findGoods')?.matches(':focus');
+  const cursor = searching ? byId('findGoods').selectionStart : 0;
+  if (!keepScroll) { query = ''; catalogGroup = 'All'; }
   marketMeta();
   for (const b of byId('marketTabs').children) b.setAttribute('aria-selected', b.dataset.page === marketTab);
   content.innerHTML = {
@@ -11416,7 +11728,15 @@ function renderMarket(note = '', keepScroll = false) {
     farm: farmPage,
     travel: journey.page,
   }[marketTab](state.village);
+  const find = byId('findGoods');
+  if (find) {
+    find.value = query;
+    find.oninput = () => { query = find.value; filterCatalog(); };
+    filterCatalog();
+    if (searching) { find.focus({preventScroll:true}); find.setSelectionRange(cursor,cursor); }
+  }
   if (marketTab === 'stories') drawMailRoute();
+  if (marketTab === 'farm') fieldClock(Date.now());
   if (marketTab === 'bag') {
     const input = byId('searchBag');
     input.value = bagFilter;
@@ -11463,6 +11783,8 @@ function tickMarket(t) {
     }
   }
   if (grown) updateHud();
+  if (hoveredPlot && !hasDialog()) targetHint({plot:hoveredPlot});
+  updateTimers(now);
   const jobs = v.jobs
     .filter((j) => j.end <= now)
     .map((j) => j.id)
@@ -11490,8 +11812,9 @@ function displayPin() {
   }
 }
 function initMarket() {
+  byId('fieldHud').onclick = () => openVillage('farm');
   byId('landNow').onclick = landMailFlight;
-  byId('recipePin').onclick = () => openVillage('make');
+  byId('batchHud').onclick = byId('recipePin').onclick = () => openVillage('make');
   byId('marketTabs').innerHTML = Object.entries(villageTabs)
     .map(([id, label]) => '<button data-page="' + id + '">' + label + '</button>')
     .join('');
@@ -11513,7 +11836,27 @@ function initMarket() {
       renderMarket();
       return;
     }
+    if (b.dataset.filter || b.dataset.star) {
+      const item = b.dataset.star;
+      if (item) {
+        if (stars.has(item)) stars.delete(item);
+        else stars.add(item);
+        savePreference('stars', [...stars]);
+      } else catalogGroup = b.dataset.filter;
+      renderMarket('', true);
+      return;
+    }
     if (!action) return;
+    if (action === 'clock') {
+      watchField = !watchField;
+      savePreference('watchField', watchField);
+      renderMarket(watchField ? 'Harvest clock pinned.' : 'Clock removed.',true);
+      return;
+    }
+    if (action === 'cottage') {
+      cottageRoom.enter();
+      return;
+    }
     if (action === 'travel') {
       journey.start(key);
       return;
@@ -12716,6 +13059,401 @@ const journey = (() => {
     }
   },true);
   return {page,start,tick,get active(){return key;},get walking(){return !!goal;}};
+})();
+
+</script>
+  <script>// The workshop and the cottage share one queue. This room owns only the
+// indoor camera, controls and animation, never a second copy of a batch.
+const cottageRoom = (() => {
+  const stations = {
+    kitchen: { x: 65, label: 'Kitchen' },
+    cellar: { x: 255, label: 'Cellar' },
+  };
+  const stationFor = key => ['wine','reserve'].includes(key) ? 'cellar'
+    : economy.recipes[key].skill === 'cook' ? 'kitchen' : null;
+  const selected = { kitchen: 'juice', cellar: 'wine' };
+  const held = new Set();
+  const images = {};
+  let room, floor, ctx, x, y, target, station, facing, distance, time, walking, lastStatus;
+
+  function registerDoor(group, door) {
+    const knob = new THREE.Mesh(new THREE.BoxGeometry(.1,.1,.1), new THREE.MeshBasicMaterial({color:0xffcf61}));
+    knob.position.set(.18,0,.08);
+    door.add(knob);
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(1.12,1.48,.42), new THREE.MeshBasicMaterial({visible:false}));
+    hit.position.copy(door.position);
+    hit.position.z += .1;
+    const node = {type:'cottage', label:'Enter cottage · Kitchen & cellar', ready:true, group,
+      x:group.position.x, z:group.position.z+hit.position.z};
+    hit.userData = {kind:'node',node};
+    group.add(hit);
+    interactables.push(hit);
+    worldNodes.push(node);
+  }
+
+  function build() {
+    room = document.createElement('div');
+    room.id = 'cottageModal';
+    room.className = 'hidden';
+    room.setAttribute('role','dialog');
+    room.setAttribute('aria-label','Hillside cottage');
+    room.setAttribute('aria-modal','true');
+    room.innerHTML = `
+      <style>
+        #cottageModal{position:fixed;inset:0;z-index:81;overflow:auto;background:radial-gradient(#684455,#1d1f32 86%);padding:10px;color:#ffe4b8;font:700 14px/1.4 system-ui,sans-serif}
+        #cottageModal section{width:min(100%,900px, max(380px,calc((100dvh - 252px)*1.9)));margin:auto}
+        #cottageModal header,#cottageControls,#cottageBatch,#cottageBelt{display:flex;align-items:center;gap:8px}
+        #cottageModal h2{font:bold clamp(17px,3vw,26px) Georgia,serif;margin-right:auto}
+        #cottageModal button{border:2px solid #352139;background:#ffcf79;color:#47283c;min-height:38px;padding:5px 10px;border-radius:9px;box-shadow:0 3px #352139;cursor:pointer}
+        #cottageModal button:enabled:hover,#cottageModal button[aria-pressed=true]{background:#ffedba}
+        #cottageModal button:focus-visible{outline:3px solid #68ebce;outline-offset:1px}
+        #cottageModal button:disabled{cursor:default;opacity:.65}
+        #cottageModal img{width:25px;height:25px;image-rendering:pixelated}
+        #cottageScene{position:relative;margin-top:10px}
+        #cottageScene canvas{image-rendering:pixelated;width:100%;display:block;border-radius:12px 12px 0 0;cursor:crosshair}
+        #cottageScene button{position:absolute;top:4%;transform:translateX(-50%);font-size:13px;white-space:nowrap}
+        #cottageScene button[data-ready=true]{background:#a1efb5}
+        #cottageNote{background:#fff2ce;color:#503141;padding:10px 13px;border-radius:0 0 12px 12px}
+        #cottageControls{margin-top:12px;justify-content:space-between;flex-wrap:wrap}
+        #cottageBelt{flex-wrap:wrap}
+        #cottageBelt button{background:#b28163;padding:6px}
+        #cottageBatch{flex-wrap:wrap;margin-top:10px}
+        #cottageBatch button,#cottageStart{display:flex;align-items:center;gap:5px}
+        #cottageBatch button:enabled{background:#a1efb5}
+        #cottageStart[hidden]{display:none}
+        #cottageMake{margin-left:auto}
+        #cottageMeta{font-variant-numeric:tabular-nums}
+        @media(max-width:580px),(max-height:480px){
+          #cottageModal{font-size:12px}
+          #cottageModal button,#cottageScene button{font-size:11px;min-height:34px;padding:4px 6px}
+          #cottageModal img{width:21px;height:21px}
+          #cottageControls,#cottageBelt,#cottageBatch{gap:4px}
+          #cottageBelt button{padding:4px}
+          #cottageMeta{max-width:78px}
+        }
+      </style>
+      <section>
+        <header><h2>Hillside cottage</h2><span id="cottageMeta"></span><button id="cottageLeave">Leave</button></header>
+        <div id="cottageScene">
+          <canvas width="320" height="168" aria-label="Tap the floor to walk, the stove to cook or the barrels to make wine"></canvas>
+          ${Object.entries(stations).map(([id,s])=>'<button data-station="'+id+'" style="left:'+s.x/3.2+'%">'+s.label+'</button>').join('')}
+        </div>
+        <div id="cottageNote" role="status"></div>
+        <div id="cottageControls">
+          <div id="cottageBelt"></div>
+          <button id="cottageStart" hidden></button>
+          <button id="cottageMake">Village → Make</button>
+        </div>
+        <div id="cottageBatch"></div>
+      </section>`;
+    document.body.append(room);
+    const canvas=room.querySelector('canvas');
+    ctx=canvas.getContext('2d');
+    ctx.imageSmoothingEnabled=false;
+    for(const k of ['farmerWalk','farmerIdle','barrel','catSit','flowerbox','lantern','wheat','pumpkin','wine','honey','jam','reserve']){
+      images[k]=new Image();
+      images[k].src=ASSETS[k];
+    }
+    byId('cottageLeave').onclick=()=>leave();
+    byId('cottageMake').onclick=()=>leave('make');
+    byId('cottageStart').onclick=()=>transact('start',selected[station]);
+    byId('cottageBatch').onclick=e=>{
+      const b=e.target.closest('button');
+      if(b && !b.disabled)transact('take',b.dataset.key,Number(b.dataset.job));
+    };
+    byId('cottageBelt').onclick=e=>{
+      const b=e.target.closest('button');
+      if(b){selected[station]=b.dataset.recipe;refresh();}
+    };
+    for(const b of room.querySelectorAll('[data-station]'))b.onclick=()=>approach(b.dataset.station);
+    canvas.onclick=e=>{
+      const rect=canvas.getBoundingClientRect();
+      const tx=(e.clientX-rect.left)*320/rect.width, ty=(e.clientY-rect.top)*168/rect.height;
+      if(ty<91 && (tx<115 || tx>205))approach(tx<115?'kitchen':'cellar');
+      else if(ty>150 && Math.abs(tx-160)<24)walk(160,149,'exit');
+      else walk(tx,ty);
+    };
+  }
+  function enter(){
+    if(farmerObj.walking || farmerObj.acting || mailFlight || activeCast || queuedWalk){
+      byId('marketNote').textContent='Finish your current action before entering.';
+      return;
+    }
+    if(!room)build();
+    closeModal('villageModal');
+    openModal(room.id);
+    x=160; y=142; time=distance=0; facing=1;
+    station=target=null;
+    walking=false;
+    held.clear();
+    if(!floor)floor=paintFloor();
+    room.scrollTop=0;
+    byId('cottageLeave').focus({preventScroll:true});
+    playSfx('chest');
+    refresh();
+    draw();
+  }
+  function leave(page) {
+    held.clear(); walking=false; station=target=null;
+    closeModal(room.id);
+    playSfx('chest');
+    if(page)openVillage(page);
+    else byId('villageButton').focus({preventScroll:true});
+  }
+  function active(){return !!room && !room.classList.contains('hidden');}
+  const aisleX=value=>Math.max(25,Math.min(295,value));
+  const aisleY=value=>Math.max(96,Math.min(149,value));
+  function walk(tx,ty,to){
+    station=null;
+    target={x:aisleX(tx),y:aisleY(ty),to};
+    refresh();
+  }
+  function approach(id){walk(stations[id].x,117,id);}
+  function transact(action,key,id){
+    const msg=economy.command(state,action,key,id);
+    if(msg){
+      playSfx(action==='take'?'chest':'kitchen');
+      updateHud();
+    }
+    refresh(msg || 'Check your ingredients, energy and available workshop space.');
+  }
+  function status(){
+    const v=state.village;
+    const clock=Date.now();
+    const wait=j=>Math.ceil(Math.max(0,j.end-clock)/1000);
+    byId('cottageMeta').textContent=state.gold+'G · '+v.energy+' energy';
+    for(const b of room.querySelectorAll('[data-station]')){
+      const id=b.dataset.station;
+      const jobs=v.jobs.filter(j=>stationFor(j.key)===id);
+      const seconds=Math.min(...jobs.map(wait));
+      b.textContent=stations[id].label+(jobs.length?' · '+(seconds?seconds+'s':'Ready'):'');
+      b.dataset.ready=seconds===0;
+    }
+    const label=economy.cellarLabel(state);
+    byId('cottageMake').textContent=station==='cellar' && label ? label+' › Make' : 'Village → Make';
+    for(const b of byId('cottageBatch').children){
+      const job=v.jobs.find(j=>j.id===Number(b.dataset.job));
+      if(!job){b.disabled=true;continue;}
+      const seconds=wait(job);
+      b.disabled=seconds>0;
+      b.lastElementChild.textContent=economy.items[job.key].name+' · '+(seconds?seconds+'s':'Collect');
+    }
+    if(station){
+      const r=economy.recipes[selected[station]];
+      byId('cottageStart').disabled=!economy.unlocked(v,r)||v.jobs.length>=economy.capacity(v)||
+        v.energy<economy.productionCost(v,r)||!economy.has(state,r.cost);
+    }
+    lastStatus=clock;
+  }
+  function refresh(message){
+    const belt=byId('cottageBelt'), batches=byId('cottageBatch');
+    const start=byId('cottageStart');
+    const v=state.village;
+    let hint='Tap a station or walk with WASD and press Space. Use the gold arrow to go outside.';
+    start.hidden=!station;
+    if(!station){
+      belt.textContent=v.jobs.length+'/'+economy.capacity(v)+' workshop slots in use';
+      batches.replaceChildren();
+    }else{
+      const key=selected[station],r=economy.recipes[key];
+      const cost=Object.entries(r.cost).map(([k,n])=>economy.items[k].name+' '+owned(k)+'/'+n).join(' · ');
+      const duration=r.seconds*(v.upgrades.hearth ? 0.5 : 1);
+      const details=economy.unlocked(v,r) ? duration+'s · '+economy.productionCost(v,r)+' energy · +15 XP'
+        : r.vintage?'Deliver wine in Copperwick first':r.friend?'Help '+economy.people[r.friend].name+' once':'Cooking level '+r.level;
+      hint=economy.items[key].name+' · '+cost+' · '+details;
+      const options=Object.keys(economy.recipes).filter(k=>stationFor(k)===station);
+      if(belt.dataset.place!==station){
+        belt.innerHTML=options.map(k=>'<button data-recipe="'+k+'" title="'+economy.items[k].name+'" aria-label="'+economy.items[k].name+'">'+itemIcon(k)+'</button>').join('');
+      }
+      for(const b of belt.children)b.setAttribute('aria-pressed',String(b.dataset.recipe===key));
+      start.textContent=station==='cellar'?'Ferment':'Cook';
+      batches.innerHTML=v.jobs.filter(j=>stationFor(j.key)===station).map(j=>
+        '<button data-job="'+j.id+'" data-key="'+j.key+'">'+itemIcon(j.key)+'<span></span></button>').join('');
+    }
+    belt.dataset.place=station || '';
+    byId('cottageNote').textContent=message || hint;
+    status();
+  }
+  // Cache the hand-painted tilework, beams and interior fittings. Only
+  // sprites, fire, the steam plume and small highlights move each frame.
+  function paintFloor(){
+    const tile=document.createElement('canvas');
+    tile.width=320;tile.height=168;
+    const g=tile.getContext('2d');
+    const rect=(x,y,w,h,c)=>{g.fillStyle='#'+c;g.fillRect(x,y,w,h);};
+    const box=(x,y,w,h,shadow,base,light)=>{
+      rect(x,y,w,h,shadow);
+      rect(x+1,y+1,w-2,h-3,base);
+      rect(x+1,y+1,w-2,1,light);
+    };
+    const ink='352133',oak='99543a',gold='ffd080';
+    rect(0,0,320,168,ink);
+    // Planks with staggered joints and little clusters of wood grain.
+    for(let row=0;row<12;row++){
+      const j=58+9*row;
+      for(let i=-20*(row%2);i<320;i+=40){
+        const n=Math.abs(i/20+row*2);
+        rect(i,j,39,8,['b96846','bf744b','b06348'][n%3]);
+        rect(i,j,39,1,'d58b59');
+        rect(i+(n*7)%19,j+4,12,1,'a55842');
+        rect(i+2,j+3,1,1,'734038');
+        rect(i+20+n%5,j+6,5,1,'d18050');
+      }
+    }
+    // Main runner and a short threshold leading out to the farm.
+    box(92,91,136,48,'773940','993647','fee190');
+    for(const [w,h,color] of [[128,40,'e89753'],[124,36,'6f233a'],[118,32,'28716b'],[112,28,'255156']]){
+      rect(160-w/2,115-h/2,w,h,color);
+    }
+    for(let i=104;i<=216;i+=8){
+      rect(i,98,3,2,gold);rect(i,130,3,2,gold);
+      if(i%16)continue;
+      for(let j=-5;j<=5;j++){
+        const r=5-Math.abs(j);
+        rect(i-r,115+j,r*2+1,1,'398277');
+        rect(i,115+j,1,1,'5fa989');
+      }
+    }
+    rect(0,156,320,12,ink);
+    box(0,152,140,9,ink,'774030','ba6442');
+    box(180,152,140,9,ink,'774030','ba6442');
+    rect(140,152,40,16,'663043');rect(143,152,34,16,'b54243');
+    for(let j=0;j<4;j++)rect(154+j*2,157+j*2,13-j*4,2,gold);
+    // Timber and stone walls, recessed cellar shelves.
+    rect(0,0,320,70,'6b3a38');
+    for(let i=0;i<320;i+=13)box(i,5,13,59,'864232','cb7044','dd9758');
+    for(let j=1;j<=8;j++)for(let i=199-9*(j%2);i<320;i+=19)
+      box(i,1+j*8,19,9,'443441',['716170','7b6975','88717a'][(i+j)%3],'a68882');
+    for(const i of [0,122,188,308])box(i,0,12,72,ink,'773837','d98345');
+    for(const j of [0,58])box(0,j,320,10,ink,'773837','c26e41');
+    for(const i of [0,308])box(i,65,12,96,ink,oak,'d98345');
+    box(205,13,97,52,ink,'49303d','b4774f');
+    for(const j of [34,57])box(205,j,97,6,ink,oak,'eaad61');
+    // Golden sunlight through a window over the counter.
+    box(134,16,54,46,ink,oak,gold);
+    rect(137,19,48,39,'65cceb');
+    for(let i=0;i<48;i++){
+      const ridge=41+Math.round(Math.cos(i*.19)*5);
+      rect(137+i,ridge,1,58-ridge,'5d8baa');
+      rect(137+i,ridge+7,1,51-ridge,'44726f');
+    }
+    rect(142,28,13,3,'e4f8f9'); rect(146,26,7,2,'e4f8f9');
+    rect(169,23,7,7,'fff393');rect(137,36,48,3,'824637');
+    rect(159,18,4,40,'824637');
+    for(const x of [132,181]){
+      rect(x,15,9,42,'ad3844');rect(x+3,15,3,42,'e36851');rect(x,36,9,3,gold);
+    }
+    box(111,54,92,24,ink,oak,'fcbd64');
+    box(108,52,98,7,ink,'bd6743',gold);
+    for(const x of [114,142,170]){
+      box(x,60,27,15,'633232','a85b38','cf7440');rect(x+11,64,5,2,gold);
+    }
+    // Stone hearth, black iron cauldron and hanging copper pans.
+    for(let j=0;j<6;j++)box(50,3+j*7,30,7,ink,'836567','b28068');
+    box(31,35,68,45,ink,'74464b','bb7460');
+    box(27,36,76,8,ink,'905858','d89d70');
+    box(26,77,78,6,ink,'885259','c58464');
+    for(const x of [32,86])for(let j=0;j<4;j++)box(x,44+8*j,12,8,ink,'9c6360','d79470');
+    rect(45,45,40,31,ink);
+    box(51,47,28,13,'1b1d2c','35434a','a9c3ae');rect(48,47,34,3,'56666b');
+    for(const x of [17,102]){
+      rect(x+6,13,2,17,ink);
+      box(x,29,14,15,ink,'a24c32',gold);
+      rect(x+3,31,8,8,'dc7b38');
+    }
+    return tile;
+  }
+  function draw(){
+    const sprite=(id,u,v,size)=>{
+      const image=images[id];
+      if(image?.naturalWidth)ctx.drawImage(image,Math.round(u-size/2),Math.round(v-size),size,size);
+    };
+    ctx.drawImage(floor,0,0);
+    for(let i=0;i<6;i++){
+      sprite(['wine','reserve','honey'][i%3],214+i*15,34,16);
+      sprite(['jam','wine','reserve'][i%3],215+i*15,57,16);
+    }
+    for(const [id,u,v,s] of [['wheat',117,56,21],['flowerbox',161,56,32],['pumpkin',191,56,20],
+      ['barrel',225,81,30],['barrel',284,81,30],['barrel',255,88,39],['lantern',22,71,24],['catSit',33,142,28]]){
+      sprite(id,u,v,s);
+    }
+    for(let j=0;j<8;j++){
+      const h=Math.round(8+5*Math.sin(time*8+j*4));
+      ctx.fillStyle='#ff5c24';ctx.fillRect(49+4*j,75-h,4,h);
+      ctx.fillStyle='#ffda4c';ctx.fillRect(49+4*j,75-h*.6,4,h*.6);
+    }
+    for(const s of ['cellar','kitchen']){
+      const job=state.village.jobs.reduce((first,j)=>stationFor(j.key)===s && (!first || j.end<first.end) ? j : first,null);
+      if(!job)continue;
+      const u=stations[s].x,v=s==='cellar'?66:43;
+      if(job.end<=Date.now())sprite(economy.items[job.key].icon,u,v+Math.sin(time*3)*2,21);
+      else for(let i=0;i<4;i++){
+        const t=(time+i*.45)%1.8;
+        ctx.fillStyle='rgba(255,243,204,'+(.8-.4*t)+')';
+        ctx.fillRect(u+Math.round(Math.sin(4*t)*4),v-Math.round(t*11),3,3);
+      }
+    }
+    if(target){
+      ctx.strokeStyle='#fff4be';ctx.lineWidth=2;
+      ctx.beginPath();ctx.ellipse(target.x,target.y,8,3,0,0,2*Math.PI);ctx.stroke();
+    }
+    ctx.save();
+    ctx.translate(Math.round(x),Math.round(y));ctx.scale(facing,1);
+    ctx.fillStyle='#36213273';ctx.fillRect(-9,-3,18,4);
+    sprite(walking?'farmerWalk':'farmerIdle',0,walking?-Math.abs(Math.sin(distance*.21))*3:Math.sin(time*3),38);
+    ctx.restore();
+  }
+  const directions={KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+  window.addEventListener('keydown',e=>{
+    if(!active())return;
+    e.stopImmediatePropagation();
+    if(e.metaKey || e.ctrlKey || e.altKey)return;
+    if(e.code==='Escape')leave();
+    else if(e.code==='Tab'){
+      e.preventDefault();
+      const buttons=[...room.querySelectorAll('button:not(:disabled):not([hidden])')];
+      const index=buttons.indexOf(document.activeElement);
+      buttons[(index+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus();
+    }else if(e.code in directions){
+      e.preventDefault();held.add(e.code);target=null;
+      if(station){station=null;refresh();}
+    }else if(e.code==='Space' && !e.repeat){
+      e.preventDefault();
+      if(y>=148 && Math.abs(x-160)<22)leave();
+      else approach(x<160?'kitchen':'cellar');
+    }
+  },true);
+  window.addEventListener('keyup',e=>held.delete(e.code));
+  window.addEventListener('blur',()=>held.clear());
+  function tick(dt){
+    time+=dt;
+    const step=dt*108;
+    let dx=0,dy=0;
+    for(const code of held){dx+=directions[code][0];dy+=directions[code][1];}
+    if(target){dx=target.x-x;dy=target.y-y;}
+    const length=Math.hypot(dx,dy);
+    const scale=length ? (target ? Math.min(1,step/length) : step/length) : 0;
+    const nx=aisleX(x+dx*scale), ny=aisleY(y+dy*scale);
+    const delta=Math.hypot(nx-x,ny-y);
+    walking=delta>.001;
+    if(walking){
+      if(nx!==x)facing=Math.sign(nx-x);
+      const stride=Math.floor(distance/15);
+      distance+=delta;
+      if(stride!==Math.floor(distance/15))playSfx('footstep','wood');
+      x=nx;y=ny;
+    }
+    if(target && length<=step){
+      station=target.to;
+      target=null;walking=false;
+      if(station==='exit'){leave();return;}
+      refresh();
+    }
+    if(Date.now()-lastStatus>200)status();
+    draw();
+  }
+  return {enter,registerDoor,tick,get active(){return active();},get station(){return station;},
+    get position(){return [x,y];},get walking(){return walking || !!target;}};
 })();
 
 </script>

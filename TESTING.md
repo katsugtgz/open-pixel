@@ -16,7 +16,7 @@ node tests/play.js <<'ACTIONS'
 ACTIONS
 ```
 
-The driver reads scene state and uses browser keyboard, pointer and button events. Each response includes field status, inventory, controls, player position, visible button names, target positions and graphics counts. `targets` uses zero-based keys. For instance, `plot:20` is the bottom left of the 5×5 field. A target has a `click` coordinate only when its center projects to the canvas and the game raycast can pick it. Switch view or close panels if it is missing. The driver waits for walking, swings and camera movement to finish. Wildlife and effects continue in real time.
+The driver reads scene state and uses browser keyboard, pointer and button events. Each response includes field status, inventory, controls, player position, visible button names, target positions and graphics counts. `targets` uses zero-based keys. For instance, `plot:20` is the bottom left of the 5×5 field. A target has a `click` coordinate only when its center projects to the canvas and the game raycast can pick it. Switch view or close panels if it is missing. The driver exposes the season, batch HUD text and current cottage station and position. It waits for queued plot actions, walking, swings and camera movement to finish. Wildlife and effects continue in real time.
 
 | Action | Example |
 | --- | --- |
@@ -26,7 +26,9 @@ The driver reads scene state and uses browser keyboard, pointer and button event
 | Hit | `["hit","tree:1"]` |
 | Timed catch after `["camera","falls"]` | `["fish","fishing:0"]` |
 | Automatic catch after `["camera","bay"]` | `["hit","fishing:1"]` |
+| Rapid taps, up to six without waiting between clicks | `["burst",["plot:15","plot:16","plot:17"]]` |
 | Brush | `["drag","plot:20","plot:24"]` |
+| Search the Trade or Make tab | `["fill","#findGoods","honey"]` |
 | Button by CSS selector | `["click","#btnNextDay"]` |
 | Mouse coordinates | `["mouse",400,280]` |
 | Key and optional hold in ms | `["key","w",350]` |
@@ -72,11 +74,18 @@ ACTIONS
 * `npm run test:coop` runs two independent Chrome contexts on a temporary Express server and data directory. It checks simultaneous requests, movement, gestures, reward uniqueness, network interruption and rejoining.
 * `npm run test:economy` tests atomic transactions, time progression, repeat submissions, overflow and 20,000 mixed commands with a fixed seed.
 * `npm run test:saves` uses fixtures to check old saves, missing chest data, elapsed growth and rejected imports.
-* `npm test` includes all of the above as well as the baseline suites. `npm run test:all` adds the 300-visit field stress run. Keep the bundle unchanged during a campaign because a reload reads the current HTML from disk.
+* `npm test` includes all of the above as well as the baseline suites. `npm run test:all` adds seven days of recovery play and the 300-visit field stress run. Keep the bundle unchanged during a campaign because a reload reads the current HTML from disk.
+
+## Measure an interaction
+
+Run `npm run test:timing` to plant, water, harvest, chop and mine with pointer input. Read `test-results/timing/timing.json` for times in milliseconds from pointer down to each tool pose, sound request and return to idle. The command checks for a visible change in tool angle and a single impact with the tool still visible. Compare runs on the same device and viewport. The cue timestamp measures game dispatch. Browser and speaker latency are outside this probe.
 
 ## Neighbours, fishing and distribution
 
-- `npm run test:fishing` observes the line, float, moving arm, sounds, fish leap, timed strike and automatic catch on two piers. It verifies the trout icon after reloading.
+- `npm run test:week` starts a saved farm with no gold or energy, plays through seven dawns without purchases and sells the first harvest after the season changes.
+- `npm run test:season` checks six rapid planting taps, seed and gold debits, a double harvest, pinned timers, saved favorites, ingredient search, mobile layout and an aged bottle held until the festival.
+- `npm run test:cottage` visits the cottage by its door and the Farm tab, moves with the keyboard and collects across stations on a narrow viewport after reload.
+- `npm run test:fishing` observes the line, float, moving arm, sounds, fish leap, timed strike and automatic catch on two piers. It verifies the trout icon after reloading, checks the line in night rain, catches koi and squid and cooks a platter.
 - `npm run test:travel` gathers both ingredients, reloads mid-batch, collects a bottle, delivers on a narrow viewport and plants a regrowing berry. The driver exposes `visiting` and `visitMessage`, and waits for the visit walk to finish.
 - `npm run test:coop` also checks that an opt-in field appears, updates after planting without modifying the viewer's field and disappears after consent is revoked.
 - `npm run test:site` builds the website and exercises the project subpath, guide, download, startup and five viewports. It checks that the downloaded file matches the solo bundle.

@@ -15,14 +15,23 @@
 | --- | --- |
 | Stories | Complete three letters per villager. View a location or fly to a landing once the airship returns. |
 | Bag | Search by item or recipe. Eat produce and meals for energy. Store stacks in the home chest to reserve them. Overflow goes there too. Withdraw before use. Wood and crystals have separate counters. |
-| Trade | Buy ingredients or sell a single item. Mira restocks at dawn and pays extra for a different crop each day. Seeds are on the farm toolbar. |
-| Make | Pin a recipe to the HUD. Start a batch and return to collect it after the timer finishes. Ingredients are consumed at the start. |
+| Trade | Buy ingredients or sell a single item. Mira restocks at dawn and pays extra for a different crop each day. Fill the seasonal seed pouch, then select seeds on the farm toolbar. |
+| Make | Search by recipe or ingredient. Star favorites or pin a recipe to the HUD. Start a batch and return to collect it after the timer finishes. Ingredients are consumed at the start. |
 | Orders | Choose which requests to fill. The first pays the base crop value plus 45G. Every third day adds a lantern festival with a medal and fireworks. |
-| Farm | Track five professions and buy permanent upgrades with gold and materials. Larger bags, double front-row harvests, faster crafting and daily bread reward village progress. |
+| Travel | Take the ferry to Bramblebank and Copperwick. The ferry home is free. |
+| Farm | Enter the cottage, pin your harvest clock, track five professions and buy permanent upgrades with gold and materials. Larger bags, double front-row harvests, faster crafting and daily bread reward village progress. |
 
 Energy regenerates by one point every 12 seconds. Rest at the campfire once per day for up to 30, eat, or choose **Next day** for a full refill. A dry crop grows a stage in 90 seconds, a watered one in 45. Watering also advances a stage immediately. Timers continue while the game is closed. Days advance manually. Each morning renews trees, mines, mushrooms, honey, orders and exploration rewards.
 
 Open **Camera → Map** to visit the islands. Click a tree three times or a crystal twice. Let the farmer reach it first. Collect all three treasures on the same day for 135G and two crystals. Open **Quests → Craft** for placeable structures. Materials are charged on placement. Canceling is free.
+
+## Working a season
+
+Each season lasts seven farm days. Blossom favors Pop Berry on row 2, Suncrest favors Sky Sunflower on row 3, Emberfall favors Sweet Pumpkin on row 4 and Frostlight favors Astral Starberry on row 1. Count from the back. Harvest the matching crop on the green row during its season for double yield.
+
+**Trade** and **Farm** share one free refill each day. **Fill pouch** tops up the featured seed to two. Choose **Plant** to equip it. The belt shows your remaining seeds, then the gold price. The pouch is used before gold. Select a seed and tap up to six empty plots in quick succession, or drag across a row. Opening a dialog or walking away clears waiting taps.
+
+Under **Farm**, pin the harvest clock to see ripe plots and the next harvest. Tap the clock for a breakdown by crop and the next energy gain. Times assume no further watering. Hovering a plot shows the next growth stage. You can also use the star in **Trade** and **Make** to keep a list of favorites on this device.
 
 ## Controls
 
@@ -55,9 +64,17 @@ Progress autosaves to browser local storage with a delayed IndexedDB backup. **M
 
 Walk by tapping the path or using arrows during a visit. Tap a host or an action above them. **Home** or **Esc** returns to the 3D farm. The neighbour scenes are brief visits. Your home field keeps growing.
 
+## The hillside cottage
+
+Tap the cottage door or choose **Village → Farm → Enter cottage**. Walk with arrows or WASD, use Space near a station, or tap the stove or barrels. Choose a recipe and check its ingredients, energy cost, duration and XP. The cottage and **Make** use the same batches. Leave through the doorway or press Escape. Tap the batch countdown on the HUD to collect anywhere.
+
+**Make → Age 1** commits one bottle until the next dawn. The cask holds one bottle. Serve the visiting cook for 235G or leave it until a festival day for 300G and a medal. The aged bottle cannot also go to Pip, be drunk or become Reserve. A festival payout does not complete the separate lantern order.
+
 ## Fishing and goals
 
-Choose **Camera → Falls & Pier** or **Tidewatch Bay**. Tap the rod by the water. Watch the float and listen for the bite. Tap the float or the gold button, or press **Space**, to earn 8 extra XP. Waiting still reels in one Sky trout for 16 XP. A full bag sends it to the chest.
+Choose **Camera → Falls & Pier** or **Tidewatch Bay**. Tap the rod by the water. Watch the float and listen for the bite. Tap the float or the gold button, or press **Space**, to earn 8 extra XP. Waiting still reels in a catch for 16 XP. A full bag sends it to the chest.
+
+**Menu → World** shows the current catch. Falls & Pier has River koi in rain or a sunshower. Tidewatch Bay has Lantern squid at sunset and night. Other casts catch Sky trout. Make a Pier platter from one koi and one squid for 70 base energy.
 
 Choose **Track** beside a Guild quest, story letter, daily order or the vintage route. Select the objective on the HUD to return to it. Use **Untrack** or the small × to clear it. Your choice survives a reload. A finished letter or expired order clears automatically. A recipe pin can stay visible alongside the quest.
 

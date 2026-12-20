@@ -17,7 +17,7 @@ What happens to the next two carrots is up to you. Mira pays a premium for a dif
 | [Lantern Market](docs/images/market.png) | [Skywhale mail route](docs/images/skywhale.png) |
 | --- | --- |
 | ![Trading harvested carrots with Mira](docs/images/market.png) | ![Riding the Skywhale to Tidewatch Bay](docs/images/skywhale.png) |
-| Craft ten recipes, fill orders and upgrade the farm. | Deliver six letters to unlock flights. Finish nine to complete the story. |
+| Craft eleven recipes, fill orders and upgrade the farm. | Deliver six letters to unlock flights. Finish nine to complete the story. |
 
 ## Take the ferry
 
@@ -25,9 +25,15 @@ Open **Village → Travel → The first vintage** and choose **Track**. Pick two
 
 ![A farmer visiting Pip at the Copperwick honey farm](public/site/neighbour.webp)
 
-At **Falls & Pier** or **Tidewatch Bay**, tap the fishing rod. Watch the float dip and tap it or press **Space** for a timing bonus. The farmer reels in a Sky trout even if you miss the cue.
+At **Falls & Pier** or **Tidewatch Bay**, tap the fishing rod. Watch the float dip and tap it or press **Space** for a timing bonus. The farmer still reels in a catch if you miss the cue. Try the falls in the rain for River koi and the bay at sunset for Lantern squid. Cook both into a Pier platter.
 
-Read the [design comparison](docs/DESIGN.md) and [playtest roadmap](docs/ROADMAP.md) for the remaining gaps, including public worlds, player trade and walkable interiors.
+## Come home to the cottage
+
+Walk through the cottage door or choose **Village → Farm → Enter cottage**. Try the stove or cellar, leave a batch running and follow its countdown from the field. Try **Make → Age 1** with a spare bottle. Serve the visiting cook after dawn for 235G or wait for a festival for 300G and a medal.
+
+Each season lasts seven days. Visit **Trade → Fill pouch** for free seasonal seeds. Plant on the green row to double that crop at harvest. **Farm → Harvest clock → Pin** shows ripe crops and the next harvest while you explore.
+
+Read the [design comparison](docs/DESIGN.md) and [playtest roadmap](docs/ROADMAP.md) for the remaining gaps, including public worlds, player trade and larger neighbour settlements.
 
 ## Play offline
 

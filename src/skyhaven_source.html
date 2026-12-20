@@ -256,6 +256,8 @@
           <img src="../assets/sprites/prop_lantern.png" alt="" class="pixel-img"/>
           <span>Village</span><b id="energyValue">100</b><i id="marketDot" hidden></i>
         </button>
+        <button id="fieldHud" hidden title="Check harvest clock"></button>
+        <button id="batchHud" hidden title="Check workshop and cellar"></button>
         <button id="recipePin" hidden title="Open pinned recipe"></button>
         <!-- Live Lightweight Performance & QA Diagnostics Panel (Flows cleanly below Quest when active) -->
         <div id="qaPanel" class="pixel-dark-card p-2.5 pointer-events-auto hidden text-[11px] space-y-1.5 max-w-[270px]">
@@ -469,7 +471,7 @@
               </button>
               <button type="button" data-menu-cam="falls" class="menu-cam-btn pixel-btn p-2 text-left">
                 <div class="font-extrabold text-amber-950">🎣 Falls &amp; Pier</div>
-                <div class="text-[10px] text-amber-800">Waterfall &amp; Sky Trout</div>
+                <div class="text-[10px] text-amber-800"><span id="fallsCatch">Sky trout</span></div>
               </button>
               <button type="button" data-menu-cam="mountain" class="menu-cam-btn pixel-btn p-2 text-left">
                 <div class="font-extrabold text-amber-950">▲ Mount Skyhaven</div>
@@ -489,7 +491,7 @@
               </button>
               <button type="button" data-menu-cam="bay" class="menu-cam-btn pixel-btn p-2 text-left">
                 <div class="font-extrabold text-amber-950">Tidewatch Bay</div>
-                <div class="text-[10px] text-amber-800">Fish and find the tide pearl</div>
+                <div class="text-[10px] text-amber-800"><span id="bayCatch">Sky trout</span></div>
               </button>
               <button type="button" data-menu-cam="atlas" class="menu-cam-btn pixel-btn p-2 text-left">
                 <div class="font-extrabold text-amber-950">Map</div>
@@ -904,7 +906,7 @@
         <p class="leading-relaxed">
           Use <strong>Auto</strong> to till, plant, water and harvest. Drag across a row to work several plots. Crops go into the <strong>Bag (I)</strong>. Open <strong>Village (V)</strong> to trade, cook, deliver orders, and earn letters from the three villagers. Restore energy with food, the campfire or a new day.
         </p>
-        <p>Tap the rod at <strong>Falls &amp; Pier</strong> or <strong>Tidewatch Bay</strong>. When the float dips, tap it or press <strong>Space</strong> for +8 XP. The farmer still reels in your trout if you wait.</p>
+        <p>Tap the rod at <strong>Falls &amp; Pier</strong> or <strong>Tidewatch Bay</strong>. When the float dips, tap it or press <strong>Space</strong> for +8 XP. The farmer still reels in your catch if you wait. Rain brings river koi to the falls. Lantern squid visit the bay at sunset and night. Check <strong>Menu → World</strong> before you cast.</p>
         <p>Each morning, sprinklers water nearby soil and island treasures return. Open the camera menu and choose <strong>Map</strong>. Find a relic in the quarry, orchard and bay in one day for a bonus.</p>
         <p>Click a tree three times or a crystal twice. Let the farmer reach it first. Press <strong>J</strong> for quests and crafting. Track a quest to see your next step. Tap its name to return or × to untrack.</p>
         <p class="text-xs">Drag to orbit · Scroll to zoom · <strong>F</strong> focus farmer · <strong>C</strong> switch WASD between camera and farmer · <strong>Space</strong> interact · <strong>B</strong> fold tools · <strong>H</strong> hide HUD · <strong>Esc</strong> menu. Touch controls are in Settings.</p>
@@ -1093,6 +1095,8 @@
     // 1.  PIXEL ART SPRITES REGISTRY
     // =========================================================================
     const ASSETS = {
+      seedling: "../assets/sprites/seedling.png",
+      berryBush: "../assets/sprites/berryBush.png",
       popberry: "../assets/sprites/popberry.png",
       wine: "../assets/sprites/wine.png",
       reserve: "../assets/sprites/reserve.png",
@@ -1138,6 +1142,9 @@
       honey: "../assets/sprites/ico_honey.png",
       fishing: "../assets/sprites/ico_fishing.png",
       trout: "../assets/sprites/trout.png",
+      koi: "../assets/sprites/koi.png",
+      squid: "../assets/sprites/squid.png",
+      platter: "../assets/sprites/platter.png",
       crestEmblem: "../assets/sprites/ico_crest_emblem.png",
       watercan: "../assets/sprites/ico_watercan.png",
       hoe: "../assets/sprites/ico_hoe.png",
@@ -3138,6 +3145,7 @@
       const door = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.08, 0.12), darkRockMat);
       door.position.set(0, 0.54, 1.26);
       cottage.add(door);
+      cottageRoom.registerDoor(cottage, door);
 
       cottageWindowMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
       [-0.88, 0.88].forEach((wx) => {
@@ -3710,7 +3718,7 @@
         plot.cropGroup.visible = true;
         // 3 Growing Visual Sub-Stages before Ripe!
         if (plot.stage === 0) {
-          plot.cropSpriteMat.map = SPRITE_TEX.seed;
+          plot.cropSpriteMat.map = SPRITE_TEX.seedling;
           plot.cropSprite.scale.set(0.58, 0.58, 1);
         } else if (plot.stage === 1) {
           plot.cropSpriteMat.map = SPRITE_TEX.sprout;
@@ -3724,7 +3732,7 @@
       } else if (plot.status === "ripe") {
         plot.mat.map = PIXEL_TEX.plotWatered;
         plot.cropGroup.visible = true;
-        plot.cropSpriteMat.map = SPRITE_TEX[plot.cropType] || SPRITE_TEX.wheat;
+        plot.cropSpriteMat.map = plot.cropType === "popberry" ? SPRITE_TEX.berryBush : SPRITE_TEX[plot.cropType];
         plot.cropSpriteMat.needsUpdate = true;
         plot.cropSprite.scale.set(1.06, 1.06, 1);
         plot.ripeGem.visible = true;
@@ -4598,9 +4606,24 @@
       spawnPooledBurst(centerPlot.x, 0.9, centerPlot.z, 0x38bdf8, 10);
     }
 
-    function applyPlotAction(plot, screenX, screenY, isBrushDrag = false) {
+    // Direct taps are ordered. A drag still brushes its remaining plots immediately.
+    const pendingPlots = [];
+    function tapPlot(plot, x, y) {
+      const tool = state.selectedTool;
+      if (!farmerObj.acting && !farmerObj.walking && !pendingPlots.length) {
+        applyPlotAction(plot, x, y);
+        return;
+      }
+      if (pendingPlots.some(p => p.plot === plot && p.tool === tool)) return;
+      if (pendingPlots.length >= 6) {
+        showToast("Finish this row first.", "seed");
+        return;
+      }
+      pendingPlots.push({plot, x, y, tool});
+    }
+
+    function applyPlotAction(plot, screenX, screenY, isBrushDrag = false, tool = state.selectedTool) {
       ensureAudio();
-      let tool = state.selectedTool;
 
       if (plot.hasSprinkler && tool !== "hoe") {
         if(!work(2,"farm")) return;
@@ -4658,12 +4681,13 @@
           const info = CROPS[cropKey];
           if (!info) return;
           if (!["untilled","tilled"].includes(plot.status)) return;
-          if (state.gold < info.cost) {
+          const packed = state.village.seeds?.[cropKey] > 0;
+          if (!packed && state.gold < info.cost) {
             if (!isBrushDrag) showToast(`Not enough gold (${info.cost}G)! Sell goods at the Village.`, "coin");
             return;
           }
           if(!work(2,"farm",2)) return;
-          state.gold -= info.cost;
+          economy.command(state, "sow", cropKey, state.day);
           plot.status = "planted";
           plot.cropType = cropKey;
           plot.stage = 0;
@@ -4677,7 +4701,7 @@
           refreshPlotVisual(plot, true);
           spawnPooledBurst(plot.x, 0.72, plot.z, 0x4ade80, 6);
           playSfx("seed");
-          spawnFloatingWorldText(`-${info.cost}G`, plot.x, 1.2, plot.z, "#fcd34d");
+          spawnFloatingWorldText(packed ? "−1 seed" : `-${info.cost}G`, plot.x, 1.2, plot.z, "#fcd34d");
           addCozyXp(10, "Water your sprouts or click ☀️ Next Day!");
         } else if (tool === "water") {
           if (plot.status === "untilled" || plot.status === "ripe" || (plot.status==="tilled" && plot.watered)) return;
@@ -4823,6 +4847,10 @@
           if (!hasDialog()) openVillage("stories",node.villagerId);
           return;
         }
+        if (node.type === "cottage") {
+          if (!hasDialog()) cottageRoom.enter();
+          return;
+        }
         if (node.type === "mailbox") {
           openVillage("orders");
         } else if (node.type === "beehive") {
@@ -4897,6 +4925,7 @@
     }
 
     function advanceNextDay() {
+      pendingPlots.length = 0;
       ensureAudio();
       state.day += 1;
       if (state.timeMode!==0) applyTimeOfDay(0);
@@ -4976,6 +5005,7 @@
 
     function applyTimeOfDay(modeIdx, animate = true) {
       state.timeMode = ((modeIdx % TIME_PRESETS.length) + TIME_PRESETS.length) % TIME_PRESETS.length;
+      updateFishingForecast();
       const preset = TIME_PRESETS[state.timeMode];
       document.getElementById("btnTimeText").textContent = preset.name;
       document.getElementById("timeLabel").textContent = preset.name;
@@ -5035,6 +5065,7 @@
     function applyWeather(weatherId,visualOnly=false) {
       const wObj = WEATHER_MODES.find((w) => w.id === weatherId) || WEATHER_MODES[0];
       state.weather = wObj.id;
+      updateFishingForecast();
       syncRainAudio();
       const btnTxt = document.getElementById("weatherBtnText");
       if (btnTxt) btnTxt.textContent = wObj.label;
@@ -5734,6 +5765,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
 
       // MODE 2: DIRECT FARMER WASD WALKING (with gentle camera follow!)
       if (mx !== 0 || mz !== 0) {
+        pendingPlots.length = 0;
         if (farmerObj.acting) { queuedWalk = null; return; }
         if (!keyboardWalking) {
           walkQueueId++;
@@ -5812,6 +5844,11 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       lastTime = now;
       const tSec = now * 0.001;
 
+      if (cottageRoom.active) {
+        tickMarket(tSec);
+        cottageRoom.tick(dt);
+        return;
+      }
       if (journey.active) {
         tickMarket(tSec);
         journey.tick(dt);
@@ -5822,6 +5859,10 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       tickMailFlight(dt);
       tickCoop(tSec,dt);
       tickMarket(tSec);
+      if (pendingPlots.length && !farmerObj.walking && !farmerObj.acting && !queuedWalk && !hasDialog()) {
+        const next = pendingPlots.shift();
+        applyPlotAction(next.plot, next.x, next.y, false, next.tool);
+      }
       // Combo decay
       if (state.comboTimer > 0) {
         state.comboTimer -= dt;
@@ -6178,6 +6219,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
     }
 
     function openModal(id) {
+      pendingPlots.length = 0;
       const m = document.getElementById(id);
       if (!m) return;
       clearMovement();
@@ -6262,8 +6304,9 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
           // Left-clicking & dragging starting on a Soil Plot activates smooth Brush Farming!
           pointerMode = "brush";
           brushedPlotsThisStroke.add(hit.plot.index);
-          applyPlotAction(hit.plot, e.clientX, e.clientY, false);
+          tapPlot(hit.plot, e.clientX, e.clientY);
         } else {
+          pendingPlots.length = 0;
           pointerMode = "orbit";
         }
       });
@@ -6788,6 +6831,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         if (e.target && e.target.tagName === "INPUT" && e.code!=="Escape") return;
         if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.code === "Escape") {
+          pendingPlots.length = 0;
           if (mailFlight) { landMailFlight();return; }
           if (!byId("villageModal").classList.contains("hidden")) { closeModal("villageModal"); return; }
           if (!hasDialog() && state.engineOpen) { setEngineMode(false); return; }
@@ -7239,6 +7283,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       updateHud();
       initHaven();
       initMarket();
+      updateFishingForecast();
       initCoop();
       lastTime = performance.now();
       requestAnimationFrame(animateLoop);
@@ -7253,5 +7298,6 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
   <script src="villagers.js"></script>
   <script src="cooperative.js"></script>
   <script src="travel.js"></script>
+  <script src="cottage.js"></script>
 </body>
 </html>

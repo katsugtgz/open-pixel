@@ -12,20 +12,22 @@ The goal is a farm worth visiting after the last letter. A feature counts as pla
 - [x] Ride the ferry to two small 2D neighbour scenes. Gather a daily gift, make Pop Berry Wine and unlock Starlight Reserve.
 - [x] Run a private LAN session. Share a live, read-only view of the field by consent and finish a beacon with another farmer.
 
-## Next playtests
-
 ### 1 · More reasons to come home
 
-- [ ] Give the cottage a walkable kitchen and cellar. The same batch should appear on the barrel, in Make and in the HUD. Start a batch, leave, reload and check that only one bottle can be collected.
-- [ ] Add a third decision to the vintage route. Age a bottle across a dawn for a festival commission, keep it for a travelling cook or sell it immediately. Show the opportunity cost before confirming.
-- [ ] Add seasons, soil bonuses and a seed pouch. Play seven in-game days without buying materials. Verify that a player with no money or energy can recover.
-- [ ] Make fishing respond to location, weather and time. Keep an accessible automatic catch option. Test line visibility in rain, at night and on a narrow phone.
+- [x] Walk into the cottage kitchen and cellar. Make a batch, leave, reload and collect it exactly once across the stove, barrel and workshop.
+- [x] Sell a bottle, deliver to Pip, or age it across dawn. Check the visiting cook and festival prices before committing.
+- [x] Rotate four seasons with a bonus row and a seed pouch. Recover from zero energy and gold, farm for seven dawns without a purchase, and sell after the season changes.
+- [x] Change catches by pier, light and weather. Verify automatic and timed catches and a night scene in rain at phone width.
+- [x] Find recipes by ingredient, star goods and pin a field clock. Plant six plots in succession and reconcile gold and seeds.
+
+## Next playtests
 
 ### 2 · A neighbourhood with memory
 
 - [ ] Extend each ferry stop beyond its current short path. Add interiors, distinct residents, map landmarks, favoured stops and a return ticket. Check keyboard, touch and gamepad travel.
 - [ ] Add branching relationships. A gift should change a later conversation and a visible scene detail. Finishing a letter should reveal a place or decision.
 - [ ] Move from viewing a friend's field to invitation-only visits. Start with a guest watering one bed. Test two helpers, revoked consent, a dropped connection and a host restart. Deduplicate each action at the host.
+- [ ] Test a full week with a first-time player. Record what they expect each seed badge, time estimate and aging choice to mean. Compare a single bottle with a batch preview before adding bulk processing.
 - [ ] Show local demand, price history and costs before introducing player trade. Simulate a season and compare raw sales, quick processing, ageing and deliveries for dominant strategies.
 
 ### 3 · Public worlds, only after the private host is ready

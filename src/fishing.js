@@ -5,6 +5,29 @@ const reelButton = document.getElementById('reelIn');
 reelButton.addEventListener('click', () => reelIn());
 const biteWindow = 1.45;
 
+function rainyPier() {
+  return state.weather === 'rain' || state.weather === 'sunshower';
+}
+
+function pierCatch(lagoon) {
+  if (lagoon) return state.timeMode >= 2 ? 'squid' : 'trout';
+  return rainyPier() ? 'koi' : 'trout';
+}
+
+function fishingHint(lagoon) {
+  const cost = economy.level(state.village, 'farm') >= 3 ? 3 : 4;
+  return 'Cast for ' + economy.items[pierCatch(lagoon)].name + ' · ' + cost + ' energy';
+}
+
+function updateFishingForecast() {
+  for (const [id, lagoon] of [['fallsCatch',false],['bayCatch',true]]) {
+    const species = pierCatch(lagoon);
+    const tip = lagoon ? 'Squid from sunset' : 'Koi in rain';
+    byId(id).textContent = economy.items[species].name + ' · ' +
+      (species === 'trout' ? tip : 'Biting now');
+  }
+}
+
 function buildFishingRig() {
   const group = new THREE.Group();
   islandGroup.add(group);
@@ -28,9 +51,32 @@ function buildFishingRig() {
   const line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', points),
     new THREE.LineBasicMaterial({color:0xfff8d5}));
   line.frustumCulled = false;
+  // WebGL lineWidth is typically clamped to one pixel. Place a thin dark
+  // ribbon behind the pale thread so the arc reads against foam and rain.
+  const outline = new THREE.Mesh(new THREE.PlaneGeometry(1,1,1,points.count-1),
+    new THREE.MeshBasicMaterial({color:0x27405b, side:THREE.DoubleSide, depthWrite:false}));
+  outline.frustumCulled = false;
+  outline.renderOrder = 1;
+  line.renderOrder = 2;
+  const left = new THREE.Vector3(), right = new THREE.Vector3();
+  const along = new THREE.Vector3(), normal = new THREE.Vector3();
+  function edge() {
+    const position = outline.geometry.attributes.position;
+    const halfWidth = 3 * Math.tan(camera.fov*Math.PI/360) * camera.position.distanceTo(float.position) / innerHeight;
+    camera.getWorldDirection(normal);
+    for (let i=0; i<points.count; i++) {
+      left.fromBufferAttribute(points,Math.max(0,i-1));
+      right.fromBufferAttribute(points,Math.min(i+1,points.count-1));
+      along.subVectors(right,left).cross(normal).setLength(halfWidth);
+      left.fromBufferAttribute(points,i);
+      position.setXYZ(i*2,left.x-along.x,left.y-along.y,left.z-along.z);
+      position.setXYZ(i*2+1,left.x+along.x,left.y+along.y,left.z+along.z);
+    }
+    position.needsUpdate = true;
+  }
   const fish = new THREE.Sprite(new THREE.SpriteMaterial({map: SPRITE_TEX.trout, depthWrite:false}));
   fish.scale.setScalar(.86);
-  group.add(line, fish);
+  group.add(line, outline, fish);
   const up = new THREE.Vector3(0,1,0), axis = new THREE.Vector3();
   function segment(part, start, end) {
     axis.subVectors(end, start);
@@ -38,7 +84,7 @@ function buildFishingRig() {
     part.scale.y = axis.length();
     part.quaternion.setFromUnitVectors(up, axis.normalize());
   }
-  return {group, handle, tip, reel, float, ring, fish, points, segment,
+  return {group, edge, outline, handle, tip, reel, float, ring, fish, points, segment,
     hand:new THREE.Vector3(), joint:new THREE.Vector3(), end:new THREE.Vector3()};
 }
 
@@ -60,11 +106,16 @@ function approachPier(node) {
       f.spriteMat.map = orientedArt('farmerTorso', f.facing < 0);
     }
     node.sprite.visible = false;
-    activeCast = {node, water, forward, time:0, bite:1.55+Math.random()*.7, phase:'cast'};
+    // Lock the species when the hook leaves the rod, even if the sky cycles
+    // before the reel animation finishes.
+    const species = pierCatch(node.lagoon);
+    const bite = rainyPier() ? 1.35+Math.random()*.35 : 1.75+Math.random()*.65;
+    activeCast = {node, water, forward, species, time:0, bite, phase:'cast'};
+    fishingRig.fish.material.map = SPRITE_TEX[species];
     fishingRig.group.visible = true;
     reelButton.hidden = false;
     reelButton.disabled = true;
-    reelButton.textContent = 'Casting…';
+    reelButton.textContent = 'Casting for ' + economy.items[species].name + '…';
     tickFishing(0);
     marketHud();
   });
@@ -105,7 +156,7 @@ function tickFishing(dt) {
     c.phase = 'wait';
     playSfx('bobber');
     spawnPooledBurst(water.x, water.y, water.z, 0xb6f5ff, 6);
-    reelButton.textContent = 'Watch the float for a bite…';
+    reelButton.textContent = economy.items[c.species].name + ' · Watch the float…';
   } else if (c.phase === 'wait' && t >= c.bite) {
     c.phase = 'bite';
     playSfx('bite');
@@ -153,6 +204,8 @@ function tickFishing(dt) {
   bob.y += 4*flight*(1-flight) - .44*(1-flight);
   bob.y += .066+.032*Math.sin(t*8) - .12*Math.abs(tug);
   r.float.visible = !reeling;
+  r.float.scale.setScalar((innerWidth < 600 ? 1.24 : 1) * (c.phase === 'bite' ? 1.15 : 1));
+  r.float.material.color.setHex(c.phase === 'bite' ? 0xffdb4a : 0xff4130);
   r.ring.visible = flight === 1 && !reeling;
   r.ring.position.copy(water);
   const wave = ((t-.8)*(c.phase === 'bite' ? 2.8 : 1.35)) % 1;
@@ -171,18 +224,20 @@ function tickFishing(dt) {
     r.points.setXYZ(i,end.x+(bob.x-end.x)*a,end.y+(bob.y-end.y)*a-sag*4*a*(1-a),end.z+(bob.z-end.z)*a);
   }
   r.points.needsUpdate = true;
+  r.edge();
 
   if (pull < 1) return;
   activeCast = null;
   r.group.visible = false;
   reelButton.hidden = true;
   c.node.sprite.visible = true;
-  const destination = economy.change(state,'trout',1);
+  const name = economy.items[c.species].name;
+  const destination = economy.change(state,c.species,1);
   state.harvested++;
-  spawnFloatingWorldText('+1 Sky trout', bob.x,bob.y,bob.z,'#7dd3fc');
+  spawnFloatingWorldText('+1 '+name, bob.x,bob.y,bob.z,'#7dd3fc');
   bob.add(islandGroup.position).project(camera);
-  spawnFlyingHudIcon(ASSETS.trout, (1+bob.x)*innerWidth/2, (1-bob.y)*innerHeight/2, 'harvestHudBox');
-  showToast('Sky trout added to your '+destination,'trout');
+  spawnFlyingHudIcon(ASSETS[c.species], (1+bob.x)*innerWidth/2, (1-bob.y)*innerHeight/2, 'harvestHudBox');
+  showToast(name+' added to your '+destination,c.species);
   addCozyXp(c.bonus ? 24 : 16);
   finishFarmerAction();
 }

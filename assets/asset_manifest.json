@@ -283,6 +283,18 @@
       "bytes": 2428
     },
     {
+      "file": "assets/sprites/seedling.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 498
+    },
+    {
+      "file": "assets/sprites/berryBush.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 789
+    },
+    {
       "file": "assets/sprites/popberry.png",
       "width": 64,
       "height": 64,
@@ -329,6 +341,24 @@
       "width": 64,
       "height": 64,
       "bytes": 559
+    },
+    {
+      "file": "assets/sprites/koi.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 559
+    },
+    {
+      "file": "assets/sprites/squid.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 741
+    },
+    {
+      "file": "assets/sprites/platter.png",
+      "width": 64,
+      "height": 64,
+      "bytes": 573
     },
     {
       "file": "assets/sprites/chowder.png",

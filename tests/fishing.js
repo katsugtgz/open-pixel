@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const { session } = require('./play');
 
-session(async ({act, page, snapshot}) => {
+session(async ({act, page, snapshot, shot}) => {
   const before = await act(['camera','falls']);
   const xp = s => 100*s.level + s.xp;
   const phase = name => page.waitForFunction(key => activeCast?.phase === key, name, {timeout:30000});
@@ -56,5 +56,39 @@ session(async ({act, page, snapshot}) => {
   await act(['key','i']);
   assert(await page.evaluate(() =>
     document.querySelector('[data-goods^="sky trout"] img')?.src === ASSETS.trout && ASSETS.trout !== ASSETS.fishing));
-  console.log('PASS Both piers, float, reel, timing bonus, auto catch, touch layout and saved trout art');
+  await act(['key','Escape']);
+  const click = id => act(['click',id]);
+  await act(['key','m']);
+  await click('[data-set-weather=rain]');
+  await click('[data-set-time="3"]');
+  assert.match(await page.innerText('#bayCatch'),/Lantern squid/);
+  assert.match(await page.innerText('#fallsCatch'),/River koi/);
+  await click('[data-menu-cam=bay]');
+  await page.mouse.click(...(await snapshot()).targets['fishing:1'].click);
+  await phase('wait');
+  assert.match(await page.innerText('#reelIn'),/Lantern squid/);
+  assert(await page.evaluate(() => {
+    const {fish, outline} = fishingRig;
+    const pos = outline.geometry.attributes.position;
+    const point = i => new THREE.Vector3().fromBufferAttribute(pos,i).applyMatrix4(outline.matrixWorld).project(camera);
+    const a = point(12), b = point(13);
+    const width = Math.hypot((a.x-b.x)*innerWidth/2, (a.y-b.y)*innerHeight/2);
+    return width >= 2 && width < 5 && fish.material.map === SPRITE_TEX.squid && activeCast.bite < 1.75;
+  }), 'Line should stay readable on a phone in night rain');
+  await shot('night-rain');
+  const squid=await act(['state']);
+  assert.equal(squid.village.bag.squid,1);
+  await act(['camera','falls']);
+  const koi=await act(['fish','fishing:0']);
+  assert.equal(koi.village.bag.koi,1);
+  assert.equal(koi.village.bag.trout,3);
+  await act(['key','v']);
+  await click('[data-page=make]');
+  await click('[data-action=start][data-key=platter]');
+  const plate=await click('[data-action=take][data-key=platter]');
+  assert.equal(plate.village.bag.platter,1);
+  assert.equal(plate.village.bag.squid,0);
+  assert.equal(plate.village.bag.koi,0);
+  assert.equal((await act(['reload'])).village.bag.platter,1);
+  console.log('PASS Both piers, float, timed and automatic catches, rain, night, phone, three species and Pier platter');
 }).catch(error => { console.error(error); process.exitCode=1; });
