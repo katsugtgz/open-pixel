@@ -127,3 +127,5 @@ Open [playtest mode](https://katsugtgz.github.io/open-pixel/game/?playtest) in a
 **Catat** or F8 opens a short Indonesian prompt. Choose the daily prompt or one of four topics covering the farm, social visits, wine and pricing. A tag saves the current observation with an optional note. A clock continues during note entry. **Unduh JSON** exports the notes locally. **Hapus catatan** requires a second click to clear them. The ordinary URL keeps the normal farm. A feedback export contains no screenshots or raw keyboard input. Keep personal exports outside the repository.
 
 Record any difference between expectation and outcome in the player's words. A useful finding includes the moment, expected behavior, what happened and whether they recovered without help. Leave unanswered prompts marked unknown.
+
+- `npm run test:cellar-depth` walks to the cellar, then up against its aisle limit. A GPU comparison from three camera angles checks the farmer stays fully visible in front. A synthetic position behind the barrel guards against drawing the farmer on top of everything; it is not a claim that players can walk behind the barrels.

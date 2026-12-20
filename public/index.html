@@ -14207,7 +14207,19 @@ const district = (() => {
     const actor=group(0,0,0);
     a.actor=actor;
     actor.userData.dynamic=true;
-    a.body=sprite('farmerIdle',0,.05,0,1.71,actor);
+    if (kind==='cottage') {
+      // A camera-facing Sprite puts the hat at the same camera depth as the
+      // boots. At this downward angle, a barrel behind the player can then
+      // cover the face. An upright, foot-anchored cutout has actual height;
+      // normal depth testing still lets nearer furniture obscure it.
+      const card=new THREE.PlaneGeometry(1,1).translate(0,.475,0);
+      a.body=put(new THREE.Mesh(card,new THREE.MeshBasicMaterial({
+        map:SPRITE_TEX.farmerIdle,alphaTest:.36,transparent:false
+      })),0,.05,0,actor);
+      a.cameraForward=v3();
+    } else {
+      a.body=sprite('farmerIdle',0,.05,0,1.71,actor);
+    }
     shadow(0,0,.46,actor);
     const ring=new THREE.Mesh(new THREE.RingGeometry(.19,.24,20),new THREE.MeshBasicMaterial({color:0xfff1a5,side:THREE.DoubleSide}));
     ring.rotation.x=-Math.PI/2;
@@ -14223,7 +14235,8 @@ const district = (() => {
     actor.position.set(x,0,z);
     body.material.map=orientedArt(moving?'farmerWalk':'farmerIdle',facing<0);
     body.position.y=.045+(moving?.12*Math.abs(Math.sin(11*t)):.014*Math.sin(3*t));
-    body.material.rotation=moving?.055*Math.sin(11*t):0;
+    const roll=moving?.055*Math.sin(11*t):0;
+    if(body.isSprite)body.material.rotation=roll;
     ring.visible=!!goal;
     if(goal)ring.position.set(goal[0],.067,goal[1]);
     for(const fn of a.ticks)fn(t,dt,a.pulse,a.actionName);
@@ -14242,6 +14255,12 @@ const district = (() => {
     view.position.set(a.focus+16*Math.sin(a.yaw),height+11.45,back+16*Math.cos(a.yaw));
     view.lookAt(a.focus,height,back);
     view.updateMatrixWorld();
+    if(a.cameraForward){
+      const dir=view.getWorldDirection(a.cameraForward);
+      body.rotation.set(0,Math.atan2(-dir.x,-dir.z),roll,'YXZ');
+      // Keep the pixel art's displayed height unchanged as the camera pitches.
+      body.scale.set(1.71,1.71/Math.max(.01,Math.hypot(dir.x,dir.z)),1);
+    }
     renderer.render(a.world,view);
   }
   function pick(px,py) {

@@ -30,10 +30,11 @@
     "test:server": "node tests/server.js",
     "test:economy": "node tests/economy.js",
     "test:village": "node tests/village.js",
+    "test:cellar-depth": "node tests/cellar-depth.js",
     "test:district": "node tests/district.js",
     "test:room": "node tests/room.js",
     "test:coop": "node tests/cooperative.js",
-    "test:all": "npm test && npm run test:district && npm run test:outing && npm run test:week && npm run test:stress",
+    "test:all": "npm test && npm run test:district && npm run test:cellar-depth && npm run test:outing && npm run test:week && npm run test:stress",
     "test:saves": "node tests/saves.js",
     "build": "npm run bundle",
     "site": "npm run bundle && node scripts/site.js"
