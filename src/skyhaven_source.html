@@ -5863,7 +5863,12 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         consider(choppableTrees, interactWithTree, t => !t.felled && t.root.parent);
       if (state.selectedTool === "pickaxe" || state.selectedTool === "auto")
         consider(oreNodes, interactWithOre, o => !o.mined && o.group.parent);
-      if (!["axe", "pickaxe"].includes(state.selectedTool)) {
+      if (["axe", "pickaxe"].includes(state.selectedTool)) {
+        // A route is not a tool action. Let visible entrances compete with
+        // ready trees/ore using the same nearest-distance selection.
+        consider(worldNodes, interactWithNode, n =>
+          ["mineDoor", "ferry"].includes(n.type) && n.group.parent && n.group.visible);
+      } else {
         consider(plots, applyPlotAction, () => true);
         consider(animals, interactWithAnimal, a => !a.jumping);
         consider(worldNodes, interactWithNode, n => n.group.parent && n.group.visible && n.type !== "decor");
