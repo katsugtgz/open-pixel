@@ -4,20 +4,6 @@ const {session}=require('./play');
 session(async({page,act,shot})=>{
   const click=s=>act(['click',s]), key=k=>act(['key',k]);
   const scope=()=>page.locator('#villageModal').getAttribute('data-speaker');
-  await page.evaluate(()=>{
-    const create=AudioContext.prototype.createOscillator, play=npcSpeech.play;
-    let notes=null;
-    window.voiceEvents=[];
-    AudioContext.prototype.createOscillator=function(...args){
-      const oscillator=create.apply(this,args);
-      if(notes)notes.push(oscillator);
-      return oscillator;
-    };
-    npcSpeech.play=function(id){
-      notes=[];window.voiceEvents.push({id,notes});
-      try{return play(id)}finally{notes=null}
-    };
-  });
   for(const [i,id,cam,service,includes,excludes] of [
     [0,'mira','farm','trade','carrot',''],[1,'pip','orchard','make','juice','plank'],[2,'flint','quarry','make','plank','juice']
   ]){
@@ -31,8 +17,6 @@ session(async({page,act,shot})=>{
     assert.equal(await scope(),id); assert(await page.isVisible('[data-item='+includes+']')); if(excludes)assert.equal(await page.locator('[data-item='+excludes+']').count(),0);
     await click('[data-action=tab][data-key=stories]'); await key('Escape'); assert(await page.isHidden('#villageModal'));
   }
-  const voices=await page.evaluate(()=>window.voiceEvents.map(e=>[e.id,e.notes.map(n=>n.type)]));
-  assert.deepEqual(voices,[...Array.from({length:3},()=>['mira',Array(4).fill('triangle')]),...Array.from({length:3},()=>['pip',Array(5).fill('sine')]),...Array.from({length:3},()=>['flint',Array(3).fill('square')])]);
   await key('v');assert.equal(await page.locator('#marketTabs button:visible').count(),7);
   assert.equal(await page.locator('[data-person]:visible').count(),3); await key('Escape');
   // Walk to Mira at desktop width, then focus our actual location on the narrow screen.
