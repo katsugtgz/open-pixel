@@ -52,6 +52,7 @@ async function run() {
     assert(await page.evaluate(() => !farmerObj.walking && !probe.remote));
 
     for (const kind of ['tree', 'ore']) {
+      await page.keyboard.press(kind === 'tree' ? 'x' : 'z');
       await page.evaluate(kind => {
         // An existing swing should complete once and retain at most one queued swing.
         const action = kind === 'tree' ? interactWithTree : interactWithOre;
@@ -87,8 +88,10 @@ async function run() {
     assert(result.events.every(e => e.tool && e.arm) && !result.tool && !result.arm);
     assert(result.peak > 0.04, 'Silent mix');
     await page.evaluate(() => { advanceNextDay(); applyWeather('rain'); });
-    assert(await page.evaluate(() => probe.tree.hp === 3 && probe.tree.crownGroup.visible &&
-      probe.ore.hp === 2 && probe.ore.group.visible && !!foleyRainSource));
+    assert(await page.evaluate(() => probe.tree.felled && probe.ore.mined && !!foleyRainSource));
+    await page.evaluate(()=>{const real=Date.now.bind(Date);Date.now=()=>real()+91000;});
+    await page.waitForFunction(() => probe.tree.hp === 3 && probe.tree.crownGroup.visible &&
+      probe.ore.hp === 2 && !probe.ore.mined && !!foleyRainSource);
     await page.evaluate(() => document.getElementById('btnToggleAudio').click());
     await page.waitForFunction(() => !foleyRainSource && foleyMaster.gain.value < 0.001);
     assert.deepEqual(errors, []);
