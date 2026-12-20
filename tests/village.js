@@ -81,8 +81,8 @@ session(async ({ page, act, snapshot, shot }) => {
   await key('Escape');
   await cam('orchard');
   await hit('villager:1');
-  assert.equal(await page.getAttribute('[data-person=pip]', 'aria-pressed'), 'true');
-  await give('pip', 2);
+  assert.equal(await page.getAttribute('#villageModal','data-speaker'),'pip');
+  assert.equal((await doIt('story','pip')).village.rep,2);
   await key('Escape');
   await cam('iso');
   await key('x');
@@ -92,7 +92,8 @@ session(async ({ page, act, snapshot, shot }) => {
   await hit('ore:0');
   await cam('quarry');
   await hit('villager:2');
-  assert.equal(await page.getAttribute('[data-person=flint]', 'aria-pressed'), 'true');
+  assert.equal(await page.getAttribute('#villageModal','data-speaker'),'flint');
+  await key('Escape');await key('v');
   await make(['lens', 'plank']);
   await give('flint', 3);
   await give('mira', 4);

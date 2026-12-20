@@ -157,7 +157,7 @@
   </div>
   <!-- 3D Three.js Viewport -->
   <div id="viewportContainer" class="relative w-full h-full overflow-hidden">
-    <canvas id="webglCanvas"></canvas>
+    <canvas id="webglCanvas" tabindex="-1"></canvas>
     <canvas id="remotionOverlayCanvas" class="absolute inset-0 w-full h-full hidden"></canvas>
   </div>
 
@@ -1443,6 +1443,7 @@
       if (!ctx) return;
       const now = ctx.currentTime;
       const audible = state.soundOn && !document.hidden;
+      if (!audible) npcSpeech.stop();
       foleyMaster.gain.setTargetAtTime(audible ? 1 : 0, now, 0.008);
       if (!state.soundOn && musicTimer !== null) {
         clearInterval(musicTimer);
@@ -4872,7 +4873,7 @@
           return;
         }
         if (node.type === "villager") {
-          if (!hasDialog()) openVillage("stories",node.villagerId);
+          if (!hasDialog()) talkToNpc(node.villagerId);
           return;
         }
         if (node.type === "cottage") {
@@ -6258,6 +6259,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
     }
 
     function closeModal(id) {
+      if(id==="villageModal")endNpcDialogue();
       const m = document.getElementById(id);
       if (!m) return;
       m.classList.add("hidden");

@@ -16,6 +16,43 @@ function villageTexture(canvas) {
   tex.minFilter=tex.magFilter=THREE.NearestFilter;
   return tex;
 }
+// Original short, non-verbal greetings (no samples, speech API, or network).
+// Schedule a single, bounded phrase per interaction. Text is visible immediately.
+const npcSpeech=(()=>{
+  const voices={
+    mira:{wave:'triangle',base:294,notes:[0,4,7,2],beat:.085},
+    pip:{wave:'sine',base:410,notes:[5,2,7,9,4],beat:.064},
+    flint:{wave:'square',base:132,notes:[0,-3,2],beat:.117}
+  };
+  let current=null;
+  function stop(){
+    const old=current;current=null;
+    if(!old)return;
+    old.bus.disconnect(); // silence every scheduled note, including future starts
+    for(const osc of old.nodes)try{osc.stop();}catch{}
+  }
+  function play(id){
+    stop();
+    if(!state.soundOn || document.hidden)return;
+    const ctx=initFoleyEngine(),v=voices[id];
+    if(!ctx || !v || ctx.state!=='running')return; // Never queue for unmute.
+    const bus=ctx.createGain(),nodes=new Set(),phrase={bus,nodes};
+    current=phrase;bus.gain.value=v.wave==='square'?.024:.058;bus.connect(foleyMaster);
+    for(const [i,n] of v.notes.entries()){
+      const t=ctx.currentTime+.006+i*v.beat,d=v.beat*.61,hz=v.base*2**(n/12);
+      const osc=ctx.createOscillator(),amp=ctx.createGain();nodes.add(osc);
+      osc.type=v.wave;osc.frequency.setValueAtTime(hz,t);osc.frequency.exponentialRampToValueAtTime(hz*.88,t+d);
+      amp.gain.setValueAtTime(.001,t);amp.gain.exponentialRampToValueAtTime(.8,t+.009);
+      amp.gain.exponentialRampToValueAtTime(.001,t+d);
+      osc.connect(amp).connect(bus);
+      osc.onended=()=>{osc.disconnect();amp.disconnect();nodes.delete(osc);
+        if(!nodes.size){bus.disconnect();if(current===phrase)current=null;}};
+      osc.start(t);osc.stop(t+d+.002);
+    }
+  }
+  return {play,stop};
+})();
+
 // Small world-space speech markers are part of the same clickable hitbox.
 function chatMarker() {
   const canvas=document.createElement('canvas');

@@ -493,6 +493,16 @@
     padding: 6px;
   }
 }
+/* In-world speech is a small paper card over the farm, never a market takeover. */
+#villageModal[data-speaker] { align-items:flex-end; background:rgba(12,32,36,.17); padding:clamp(6px,2.5vh,24px); }
+#villageModal[data-speaker] #marketBook { width:min(460px,100%); max-height:min(68dvh,540px); border-radius:16px; }
+#villageModal[data-speaker] :is(#marketTabs,#coopButton,#marketMeta){display:none;}
+#villageModal[data-speaker] #marketHeader img {display:block;width:40px;height:40px;object-fit:contain;}
+#villageModal[data-speaker] #marketHeader h2 {font-size:21px;}
+#villageModal[data-speaker] #closeMarket {margin-left:auto;}
+#villageModal[data-speaker] #marketContent {padding:9px 12px;min-height:0;overflow:auto;}
+#villageModal[data-speaker] .letter {margin:0 0 7px;}
+#villageModal[data-speaker] #marketNote {font-size:11px;}
 #villageModal {
   z-index: 62;
 }

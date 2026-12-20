@@ -9,6 +9,10 @@
 3. Press **V**, choose Mira and **Deliver**. The carrot leaves your bag. You earn gold, a letter and flowers at the stalls. Save your next two carrots for Pip’s juice.
 4. Visit Pip in Amber Orchard and Flint in Starfall Quarry. You can also send goods through Stories from anywhere. Six letters reopen the Skywhale mail routes. All nine letters unlock the full set of friendship rewards.
 
+## Talking to neighbours
+
+Tap Mira, Pip or Flint in the world to speak to that person. Track or deliver their current letter, or ask to visit their own stall, kitchen or forge. Escape or **Say goodbye** returns to the field. The short voice sounds use the game's sound setting; the full text is always visible. For the entire village directory, press **V** or use **Village**.
+
 ## Village
 
 | Tab | What to do |
