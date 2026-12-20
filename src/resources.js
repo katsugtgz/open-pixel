@@ -158,7 +158,10 @@ function resourceCopy(target) {
   return [title,kind === 'beehive' ? 'Gather honey' : 'Pick mushroom'];
 }
 function drawResourceFeedback() {
-  const target = resourceHover || (performance.now() < resourceFocusUntil ? resourceFocus : null);
+  const gathering=handGather?.started!=null?handGather:null;
+  const target = gathering?.node || resourceHover || (performance.now() < resourceFocusUntil ? resourceFocus : null);
+  const progress=byId('resourceProgress');
+  if(!gathering)progress.hidden=true;
   const panel = byId('resourceFocus');
   if (!target || !(target.root || target.group)?.parent ||
       state.pendingPlacement || state.engineOpen || state.remotionOpen || cottageRoom.active || journey.active ||
@@ -174,7 +177,9 @@ function drawResourceFeedback() {
     panel.hidden = true;
     return;
   }
-  const [name,detail] = resourceCopy(target);
+  const [name,normal] = resourceCopy(target);
+  const detail=gathering?(gathering.kind==='honey'?'Gathering honey…':'Picking mushroom…'):normal;
+  if(gathering){progress.hidden=false;progress.value=gathering.progress;}
   const label = byId('resourceName'), description = byId('resourceDetails'), pips = byId('resourcePips');
   if (label.textContent !== name) label.textContent = name;
   if (description.textContent !== detail) description.textContent = detail;

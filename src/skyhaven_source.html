@@ -161,7 +161,7 @@
     <canvas id="remotionOverlayCanvas" class="absolute inset-0 w-full h-full hidden"></canvas>
   </div>
 
-  <div id="resourceFocus" hidden><strong id="resourceName"></strong><span id="resourcePips" aria-hidden="true"></span><span id="resourceDetails"></span></div>
+  <div id="resourceFocus" hidden><strong id="resourceName"></strong><span id="resourcePips" aria-hidden="true"></span><span id="resourceDetails"></span><progress id="resourceProgress" max="1" value="0" aria-label="Gathering progress" hidden></progress></div>
   <button id="btnExitZen" class="hidden fixed top-3 right-3 z-50" title="Show controls (H)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0"/></svg> Show HUD</button>
   <div id="hudTopContainer" class="fixed inset-x-0 top-0 z-20 flex flex-col pointer-events-none">
     <header>
@@ -4411,11 +4411,11 @@
 
     // Work beside the resource in camera space so its canopy cannot hide the swing.
     // Prefer the nearer side and stay on the same terrace whenever possible.
-    function approachResource(target, reach, onArrive) {
+    function approachResource(target, reach, onArrive, preferredSide=0) {
       const {x, z} = target;
       const c = Math.cos(camState.azimuth), s = Math.sin(camState.azimuth);
       const right = (farmerObj.x - x) * c - (farmerObj.z - z) * s;
-      const nearSide = right > 0 ? 1 : -1;
+      const nearSide = preferredSide || (right > 0 ? 1 : -1);
       for (const side of [nearSide, -nearSide]) {
         const tx = x + c * reach * side + s * 0.28;
         const tz = z - s * reach * side + c * 0.28;
@@ -4601,6 +4601,7 @@
 
     function walkFarmerSmart(tx, tz, actionSpriteKey, onArrive, instant = false) {
       const f = farmerObj;
+      if(handGather && !handGather.routing)cancelHandGather();
       // Finish the active impact exactly once; keep only the most recent follow-up.
       if (f.acting) {
         queuedWalk = [tx, tz, actionSpriteKey, onArrive, instant];
@@ -4889,12 +4890,37 @@
       });
     }
 
+    function awardWorldForage(node, screenX, screenY) {
+      if (!node.ready || !node.group.parent || !work(2,"farm",3)) return;
+      const honey=node.type==="beehive", item=honey?"honey":"mushroom";
+      startResourceCooldown(node);
+      const destination=economy.change(state,item,1);
+      state.harvested += 1;
+      const y=getTerrainHeight(node.x,node.z);
+      if(honey){
+        playSfx("beehive");
+        spawnPhysicalWorldDrop("honey",node.x,y+.9,node.z,"harvestHudBox",0);
+        spawnPooledBurst(node.x,y+.9,node.z,0xfbbf24,9);
+        spawnFloatingWorldText("+1 Wild honey",node.x,y+1.4,node.z,"#fde047");
+        if(screenX && screenY)spawnFlyingHudIcon(ASSETS.honey,screenX,screenY,"harvestHudBox");
+        showToast("Wild honey added to your "+destination,"honey");
+      }else {
+        playSfx("harvest");
+        spawnPooledBurst(node.x,y+.25,node.z,0x38bdf8,10);
+        spawnFloatingWorldText("+1 Moon cap",node.x,y+.75,node.z,"#7dd3fc");
+        showToast("Moon cap added to your "+destination,"mushroom");
+      }
+      addCozyXp(honey?22:20);
+    }
+
     function interactWithNode(node, screenX, screenY) {
       ensureAudio();
       if (isResource(node)) {
         focusResource(node);
         if (!node.ready) return;
       }
+      const kind=handGatherKind(node);
+      if(kind){approachHandGather(node,kind);return;}
       if (node.type === "relic" && !node.ready) return;
       if (node.type === "fishing") {
         approachPier(node);
@@ -4921,28 +4947,8 @@
         }
         if (node.type === "mailbox") {
           openVillage("orders");
-        } else if (node.type === "beehive") {
-          if (!node.ready || !work(2,"farm",3)) return;
-          startResourceCooldown(node);
-          const destination=economy.change(state,"honey",1);
-          state.harvested += 1;
-          playSfx("beehive");
-          spawnPhysicalWorldDrop("honey", node.x, getTerrainHeight(node.x, node.z) + 0.9, node.z, "harvestHudBox", 0);
-          spawnPooledBurst(node.x, getTerrainHeight(node.x, node.z) + 0.9, node.z, 0xfbbf24, 9);
-          spawnFloatingWorldText("+1 Wild honey", node.x, getTerrainHeight(node.x, node.z) + 1.4, node.z, "#fde047");
-          if (screenX && screenY) spawnFlyingHudIcon(ASSETS.honey, screenX, screenY, "harvestHudBox");
-          showToast("Wild honey added to your "+destination, "honey");
-          addCozyXp(22);
-        } else if (node.type === "mushroom") {
-          if (!node.ready || !work(2,"farm",3)) return;
-          startResourceCooldown(node);
-          const destination=economy.change(state,"mushroom",1);
-          state.harvested += 1;
-          playSfx("harvest");
-          spawnPooledBurst(node.x, 1.0, node.z, 0x38bdf8, 10);
-          spawnFloatingWorldText("+1 Moon cap", node.x, 1.5, node.z, "#7dd3fc");
-          showToast("Moon cap added to your "+destination, "mushroom");
-          addCozyXp(20);
+        } else if (node.type === "beehive" || node.type === "mushroom") {
+          awardWorldForage(node,screenX,screenY);
         } else if (node.type === "chest") {
           if (!node.ready) {
             showToast("Daily Sky Chest refills tomorrow morning! ☀️", "chest");
@@ -4983,6 +4989,7 @@
     }
 
     function advanceNextDay() {
+      cancelHandGather();
       pendingPlots.length = 0;
       ensureAudio();
       state.day += 1;
@@ -5803,6 +5810,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       // MODE 2: DIRECT FARMER WASD WALKING (with gentle camera follow!)
       if (mx !== 0 || mz !== 0) {
         pendingPlots.length = 0;
+        if(handGather)cancelHandGather();
         if (farmerObj.acting) { queuedWalk = null; return; }
         if (!keyboardWalking) {
           walkQueueId++;
@@ -5895,6 +5903,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       lastTime = now;
       const tSec = now * 0.001;
       tickResourceTimers(tSec);
+      tickHandGather(now);
       drawResourceFeedback();
 
       if (quarryRoom.active) { tickMarket(tSec); quarryRoom.tick(dt); return; }
@@ -6300,6 +6309,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
     }
 
     function openModal(id) {
+      cancelHandGather();
       pendingPlots.length = 0;
       const m = document.getElementById(id);
       if (!m) return;
@@ -6475,6 +6485,9 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       function cancelPointer() { pointerMode = "none"; brushedPlotsThisStroke.clear(); }
       window.addEventListener("pointercancel", cancelPointer);
       window.addEventListener("blur", cancelPointer);
+      window.addEventListener("blur",cancelHandGather);
+      window.addEventListener("pagehide",cancelHandGather);
+      document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelHandGather();});
       window.addEventListener("pointerup", (e) => {
         if (!e.isPrimary || pointerMode === "none") return;
         const wasOrbitClick = (pointerMode === "orbit" && !dragMoved && e.button === 0);
@@ -6556,6 +6569,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         }
 
         const hit = getHitAtClient(e.clientX, e.clientY);
+        if(handGather && hit?.node!==handGather.node)cancelHandGather();
         if (!hit) {
           // Accurate 3D Terrain Mesh Click-to-Move (works on Elevated Hill, Sakura Isle, Mountain Lookout & Meadows!)
           const tHits = raycaster.intersectObjects(terrainWalkMeshes, false);
@@ -6930,6 +6944,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.code === "Escape") {
           pendingPlots.length = 0;
+          if(cancelHandGather())return;
           if (mailFlight) { landMailFlight();return; }
           if (!byId("villageModal").classList.contains("hidden")) { closeModal("villageModal"); return; }
           if (!hasDialog() && state.engineOpen) { setEngineMode(false); return; }
@@ -7389,6 +7404,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
   </script>
   <script src="scenery.js"></script>
   <script src="haven.js"></script>
+  <script src="handgather.js"></script>
   <script src="resources.js"></script>
   <script src="playtest.js"></script>
   <script src="reserveart.js"></script>
