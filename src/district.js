@@ -154,7 +154,7 @@ const district = (() => {
     const actor=group(0,0,0);
     a.actor=actor;
     actor.userData.dynamic=true;
-    if (kind==='cottage' || kind==='drift') {
+    if (kind==='cottage' || kind==='drift' || (kind==='yard' && !copper)) {
       // A camera-facing Sprite puts the hat at the same camera depth as the
       // boots. At this downward angle, a barrel behind the player can then
       // cover the face. An upright, foot-anchored cutout has actual height;

@@ -229,7 +229,9 @@ const journey = (() => {
     const tx=Math.min(320-limit,Math.max(limit,px));
     let low=116,high=175;
     if(scene==='yard'){
-      low=Math.abs(tx-160)<20?95:113;
+      // Bramblebank has a projecting gable. Stop on its extended front tread,
+      // not inside the doorway; selecting the door still crosses into the studio.
+      low=Math.abs(tx-160)<20?(key==='bramble'?105:95):113;
       high=Math.abs(tx-160)<30?180:150;
     }else if(scene==='lookout'){
       low=125;high=149;

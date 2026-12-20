@@ -180,6 +180,7 @@ function buildWharf(kit, copper, lookout, gift, picked) {
     for(const h of [.16,1.28])box(0,h,-2.3,.74,.1,.05,pine);
     box(.21,.69,-2.25,.085,.085,.085,0xffcf42);
     box(0,.05,-2.17,1.12,.1,.57,0xd8b984);
+    if(!copper)box(0,.025,-1.69,1.20,.05,.52,0xb49469); // porch tread beneath the standing position
     for(let i=0;i<8;i++){
       const span=3.66-i*.43;
       box(0,2.02+i*.174,-4.05,3.66,.18,Math.max(.16,span-.88),0xd9914a);
