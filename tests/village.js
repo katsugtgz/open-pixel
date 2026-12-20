@@ -1,5 +1,6 @@
 // A complete solo campaign with pointer and keyboard input and no seeded save.
 // After all nine letters, advance only the clock to revisit depleted resources.
+const {finishNpcDialogue}=require('./npc-dialogue-helper');
 const { session } = require('./play');
 const assert = require('node:assert/strict');
 session(async ({ page, act, snapshot, shot }) => {
@@ -49,7 +50,7 @@ session(async ({ page, act, snapshot, shot }) => {
     return s;
   }
   await cam('farm');
-  await hit('villager:0');
+  await hit('villager:0');await finishNpcDialogue(page,click);
   assert(await page.isDisabled(selector('story', 'mira')));
   await shot('mira');
   await doIt('plant', 'carrot');
@@ -80,7 +81,7 @@ session(async ({ page, act, snapshot, shot }) => {
   await make(['juice', 'plank'], true);
   await key('Escape');
   await cam('orchard');
-  await hit('villager:1');
+  await hit('villager:1');await finishNpcDialogue(page,click);
   assert.equal(await page.getAttribute('#villageModal','data-speaker'),'pip');
   assert.equal((await doIt('story','pip')).village.rep,2);
   await key('Escape');
@@ -91,7 +92,7 @@ session(async ({ page, act, snapshot, shot }) => {
   await hit('ore:0');
   await hit('ore:0');
   await cam('quarry');
-  await hit('villager:2');
+  await hit('villager:2');await finishNpcDialogue(page,click);
   assert.equal(await page.getAttribute('#villageModal','data-speaker'),'flint');
   await key('Escape');await key('v');
   await make(['lens', 'plank']);

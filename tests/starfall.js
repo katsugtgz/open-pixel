@@ -1,3 +1,4 @@
+const {finishNpcDialogue}=require('./npc-dialogue-helper');
 const assert=require('node:assert/strict');
 const {session}=require('./play');
 session(async({act,page,shot,snapshot})=>{
@@ -26,7 +27,7 @@ session(async({act,page,shot,snapshot})=>{
   const end=await snapshot();
   assert.equal(end.ore,before.ore);assert.equal(end.gold,before.gold);assert.equal(end.village.rep,before.village.rep);
   assert(end.targets['villager:2']?.click,'Flint remains reachable');
-  await act(['hit','villager:2']);assert.equal(await page.getAttribute('#villageModal','data-speaker'),'flint');
+  await act(['hit','villager:2']);await finishNpcDialogue(page);assert.equal(await page.getAttribute('#villageModal','data-speaker'),'flint');
   await act(['key','Escape']);await act(['camera','quarry']);await shot('exterior-clear');
   console.log('Headframe pointer, two stations, no free ore, safe return to same feet, keyboard and Flint OK');
 }).catch(e=>{console.error(e);process.exitCode=1});

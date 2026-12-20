@@ -1,4 +1,5 @@
 'use strict';
+const {finishNpcDialogue}=require('./npc-dialogue-helper');
 const assert=require('node:assert/strict');
 const {session}=require('./play');
 
@@ -30,6 +31,7 @@ session(async ({page,act,shot,snapshot})=>{
       assert(p,'Mira must have an exposed touch point');
       await page.touchscreen.tap(p[0],p[1]);
     } else await act(['hit','villager:0']);
+    if(!full)await finishNpcDialogue(page,sel=>recorded==='touch'?page.locator(sel).tap():page.locator(sel).click());
     await page.locator('#villageModal').waitFor();
     assert.equal(await page.locator('#villageModal').getAttribute('data-speaker'),full?null:'mira');
   };
