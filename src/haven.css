@@ -1,0 +1,158 @@
+:root { --ink:#193938; --pine:#204542; --paper:#fff5d9; --gold:#ffcc58; --rim:#112e30; --shade:0 3px 0 var(--rim),0 7px 16px #132b3433; }
+body { font-family:Inter, system-ui, "Trebuchet MS",sans-serif; }
+#webglCanvas { touch-action:none }
+svg { width:19px;height:19px;flex:none }
+button:focus-visible { outline:3px solid #fff; outline-offset:3px; box-shadow:0 0 0 6px #2869a2!important }
+#hudTopContainer { padding:18px; gap:10px; font-weight:700; font-size:13px }
+#hudTopContainer header,#actions,.panel,#actions button,#btnExitZen,#questCardWrap button,#foldBelt { display:flex; align-items:center; gap:8px }
+#hudTopContainer header { gap:12px }
+#actions { margin-left:auto }
+.panel,#actions button,#btnExitZen,#cancelPlacement,#activeToolHint {
+  pointer-events:auto; color:var(--ink); border:2px solid var(--rim); border-radius:15px; background:var(--paper);
+  box-shadow:var(--shade),inset 0 2px 0 #ffffffe0,inset 0 -3px 0 #b377322e;
+}
+#actions button,#btnExitZen,#cancelPlacement { height:43px; padding:0 12px; border-radius:13px; font-weight:800; font-size:13px }
+#actions button:hover,#questCardWrap button:hover,#btnExitZen:hover,#profile button:hover { filter:brightness(1.07);transform:translateY(-1px) }
+#actions button:active,#belt button:active { transform:translateY(2px) }
+#actions #btnToggleAudio,#actions #hideHud { width:43px;justify-content:center;padding:0 }
+#actions [aria-pressed=false] svg { opacity:.55 }
+#actions [aria-pressed=false]::after {content:'';position:absolute;width:25px;height:2px;background:var(--ink);transform:rotate(-48deg)}
+#actions #btnNextDay { background:var(--gold) }
+#profile,#actions #btnOpenGameMenu,#belt,#activeToolHint,#cancelPlacement { color:var(--paper); background:linear-gradient(#2f5551,#183b39); box-shadow:var(--shade),inset 0 2px 0 #ffffff30; }
+#profile { min-height:62px; padding:5px 14px 5px 6px; gap:10px; }
+#btnHudCrest { border-radius:10px; background:#ffda80; box-shadow:inset 0 0 0 2px #fdf0b9; }
+#hudCrestCanvas { width:44px;height:44px }
+#hudFarmName { font:bold 20px/1.1 Georgia,serif; text-transform:capitalize; display:block; letter-spacing:.1px }
+#calendar { font-size:11px; margin-top:3px; color:#d3e3d3 }
+#dayBadge,#weatherBtnText { color:#ffda83 }
+#btnWeather { padding-left:12px; border-left:1px solid #fff4; font-size:12px }
+#resources { height:44px; gap:0; padding:0 3px }
+#resources > * { background:none;border:none;border-radius:0; padding:0 10px; gap:5px }
+#resources > *+* { border-left:1px solid #75462335 }
+#resources span { color:var(--ink);font-size:14px;font-weight:800;font-variant-numeric:tabular-nums }
+#resources img,#questCardWrap img {width:24px;height:24px}
+#questCardWrap { display:block; padding:0 10px; border-radius:12px; font-size:12px }
+#questCardWrap button { height:35px; gap:5px }
+#questCardWrap #btnToggleQuestBody { margin-left:auto; padding-left:12px; color:#326857 }
+#comboBadge {color:#9a4410;margin-left:6px}
+#questBodyContent { width:202px; padding:4px 2px 5px; font-size:11px }
+#questProgressBar { background:#57985b;height:100% }
+#questCardWrap #dailyOrder { margin:8px 0; height:auto; color:#844c21 }
+#btnQuestBoardInline { color:#24705b }
+#trackedQuest:not([hidden]) { display:flex; align-items:center; width:202px; border-top:1px solid #75462335; gap:4px }
+#questCardWrap #openTracked { flex:1; min-width:0; height:auto; padding:5px 0 7px; display:block; text-align:left; line-height:1.4 }
+#trackedName,#trackedStep { display:block; overflow-wrap:anywhere }
+#trackedStep { color:#805020; font-size:11px; font-variant-numeric:tabular-nums }
+#trackedQuest.ready #trackedStep { color:#1b7151 }
+#questCardWrap #clearTracked { width:30px; height:30px; justify-content:center; font-size:17px; color:#805020; border-radius:8px }
+#clearTracked:hover { background:#eed9ab }
+.questActions { display:flex; gap:6px }
+.questActions [data-track] { flex:1 0 auto }
+.questRewards { flex-wrap:wrap; column-gap:6px }
+#btnCloseQuestCraft { white-space:nowrap }
+[data-track] { font-size:12px; min-height:34px; border-radius:9px; padding:4px 10px; background:#e3ecd8; color:#214942; font-weight:800; border:1px solid #9eaf91 }
+[data-track]:hover { border-color:#245653 }
+[data-track][aria-pressed=true] { color:#fff6d7; background:#235653; border-color:#16403d }
+#camBarPanel { position:absolute;right:18px;top:80px;max-width:min(370px,92vw);max-height:50vh;overflow:auto;z-index:2;gap:7px;padding:12px }
+#camBarPanel > span { display:none }
+#camBarPanel button { flex:auto;min-height:32px;font-size:12px }
+#toastContainer { pointer-events:none;max-width:min(305px,43vw) }
+#farmingHotbar { left:50%;transform:translateX(-50%);bottom:22px;width:max-content;max-width:calc(100% - 24px); }
+#belt { padding:7px;gap:8px; border-radius:17px }
+#categories { display:grid;gap:3px }
+#categories button { font-size:12px;font-weight:800;border-radius:7px;padding:5px 11px; color:#faeed3 }
+#categories [aria-pressed=true] { background:#ffda80;color:var(--ink) }
+#slots { display:flex; gap:5px; overflow-x:auto; padding:3px 2px 4px }
+#slots button { width:70px;flex:none; min-width:0;height:64px; background:linear-gradient(#fff8df,#f8e4b9);color:var(--ink); border:1px solid #132d2c;box-shadow:inset 0 -3px 0 #ba854f55,0 2px 0 #0e2827; border-radius:10px;justify-content:end;padding:3px 0 5px; }
+#slots button:hover { background:#fffbea }
+#slots button.active-tool { transform:none; background:linear-gradient(#ffe995,#ffbd42);outline:2px solid #ffe4a0;outline-offset:0 }
+#slots button img {width:32px;height:32px;object-fit:contain}
+#slots button span:last-child { font-size:11px; line-height:14px; color:var(--ink) }
+#slots button span.absolute {font-size:10px;color:#805929;top:1px}
+#slots button span.right-1 {font-size:9px}
+#slots [data-cat=seeds] img,#slots [data-tool=sprinkler] img {width:29px;height:29px}
+#foldBelt { height:46px;justify-content:center;width:26px; flex:none }
+.folded #slots,.folded #categories,.folded #activeToolHint,body.no-hints #activeToolHint {display:none}
+.folded #foldBelt { width:auto;height:24px; font-size:13px;font-weight:700;gap:5px;padding:0 8px }
+.folded #foldBelt::before {content:attr(data-label)}
+.folded #foldBelt svg {transform:rotate(180deg)}
+#activeToolHint { margin:0 auto 9px; width:max-content;max-width:100%;text-align:center; padding:5px 14px;border-radius:12px; font-size:12px;font-weight:600;pointer-events:none;box-shadow:0 2px 6px #08272d33; }
+#btnExitZen,#touchControls {display:none}
+body.pad #touchControls {display:flex;bottom:145px}
+#cancelPlacement { position:fixed;bottom:25px;left:50%;transform:translateX(-50%);z-index:25 }
+body:has(#cancelPlacement:not(.hidden)) #farmingHotbar,body.zen-hud :is(#hudTopContainer,#farmingHotbar,#touchControls,#engineDock,#remotionDock,#cancelPlacement,.world-float-text,.flying-particle) { display:none!important }
+.pixel-card { border:2px solid var(--rim); background:#fff8e6; border-radius:15px; box-shadow:var(--shade) }
+.pixel-btn { border-color:#705539; box-shadow:0 2px 0 #745438 }
+.menu-tab-btn.active-tab { background:var(--pine);color:var(--paper);border-color:var(--gold) }
+[id$=Modal] {background:#08252e94}
+@media(max-width:1110px) {
+  #activeCamLabel,#camChevron,#btnOpenGameMenu span {display:none}
+  #hudTopContainer {padding:10px}
+  #resources > * {padding:0 6px}
+}
+@media(max-width:910px) {
+  #hudTopContainer header { flex-wrap:wrap;gap:8px }
+  #resources { order:3; height:35px }
+  #resources img {width:20px;height:20px}
+  #resources span {font-size:12px}
+  #camBarPanel {right:10px}
+  #btnNextDay span {display:none}
+  #profile {min-height:48px}
+  #hudCrestCanvas {width:36px;height:36px}
+  #slots button {width:59px}
+  #actions {gap:5px}
+  #actions button,#actions #btnToggleAudio,#actions #hideHud {width:38px;height:38px;padding:0;justify-content:center}
+}
+@media(max-width:760px) {
+  #hudTopContainer {padding:8px;gap:7px}
+  #hudTopContainer header {display:grid;grid-template-columns:minmax(0,1fr) auto}
+  #profile {padding:4px 8px 4px 4px; gap:6px; width:max-content; max-width:100%; min-width:0}
+  #profile > div {min-width:0}
+  #hudFarmName {font-size:16px;max-width:105px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+  #calendar {font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #btnWeather {display:none}
+  #resources {grid-column:1 / -1; width:max-content}
+  #camBarPanel {top:57px}
+  #farmingHotbar {bottom:max(10px,env(safe-area-inset-bottom));max-width:calc(100% - 12px)}
+  #belt {padding:4px;gap:3px}
+  #categories button {padding:5px;font-size:11px}
+  #slots button {width:55px;height:56px}
+  #slots button img {width:26px;height:26px}
+  #slots button span:last-child {font-size:10px}
+  #activeToolHint {font-size:11px;padding:4px 9px}
+  #foldBelt {width:23px}
+  #questCardWrap {padding:0 6px}
+  #questCardWrap button {height:30px}
+  #questBodyContent,#trackedQuest:not([hidden]) {width:160px}
+  [data-track] {font-size:11px;padding:4px 6px}
+  #toastContainer {position:fixed;right:8px;top:68px}
+  #toastContainer .pixel-card {font-size:10px;line-height:1.25;padding:5px}
+  #questCardWrap img {width:19px;height:19px}
+}
+@media(max-width:380px) {
+  #hudTopContainer {padding:6px}
+  #hudTopContainer header {gap:4px}
+  #profile {padding:4px 6px 4px 4px;gap:5px}
+  #actions button,#actions #btnToggleAudio,#actions #hideHud {width:32px;height:35px}
+  #hudCrestCanvas {width:28px;height:28px}
+  #hudFarmName {font-size:14px;max-width:100%}
+  #actions {gap:3px}
+}
+#mapPins { position:fixed; inset:0; pointer-events:none }
+#mapPins button { position:absolute; transform:translate(-50%,-50%); padding:6px 10px; font-size:12px; white-space:nowrap }
+#mapPins button:is(:hover,:focus-visible) { background:var(--gold) }
+@media(max-width:600px) { #mapPins button {padding:6px;font-size:11px} }
+#helpModal>.pixel-card { max-height:92dvh;overflow-y:auto }
+#engineDock,#remotionDock { max-height:72dvh; overflow-y:auto }
+#touchControls {touch-action:none}
+#reelIn {
+  width:min(290px,90vw); min-height:48px; padding:8px 12px; margin:0 auto 10px;
+  color:var(--ink); font-size:14px; font-weight:800; pointer-events:auto;
+}
+#reelIn:not([hidden]) {display:block}
+#reelIn:enabled { background:var(--gold); transform:translateY(-4px) }
+#reelIn:enabled::after {
+  content:''; display:block; height:4px; border-radius:2px; background:var(--pine);
+  transform-origin:left; transform:scaleX(var(--time-left));
+}
+#reelIn:not([hidden]) ~ #activeToolHint {display:none}

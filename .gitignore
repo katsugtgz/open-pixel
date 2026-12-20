@@ -1,23 +1,18 @@
 node_modules/
-dist/
-build/
+test-results/
+.DS_Store
+
+# Linked local checkouts and private project settings
+/.worktrees/
 .env
 .env.*
 !.env.example
-.DS_Store
+.vercel/
 *.log
-.vite/
-coverage/
-.vercel
-
-# Local tool artifacts (not part of the app)
+/data/
+/artifacts/
 .claude/
-.venv-ai-game-e2e/
+.agents/
+*.sarif
 
-# QA / debug artifacts
-artifacts/
-skills-lock.json
-
-# Root-level QA screenshots (debug captures, diag dumps, etc.)
-# Scoped to repo root so legitimate PNGs under apps/, assets/, docs/ are unaffected.
-/*.png
+/dist/

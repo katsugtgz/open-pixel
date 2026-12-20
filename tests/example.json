@@ -1,0 +1,21 @@
+[
+  ["state"],
+  ["camera","farm"],
+  ["tool","seed_carrot"],
+  ["hit","plot:20"],
+  ["expect","field.20.status","planted"],
+  ["key","3"],
+  ["hit","plot:20"],
+  ["hit","plot:20"],
+  ["expect","field.20.status","ripe"],
+  ["key","4"],
+  ["hit","plot:20"],
+  ["expect","village.bag.carrot",1],
+  ["expect","orderDone",false],
+  ["key","v"],
+  ["click","[data-page=orders]"],
+  ["click","[data-action=order][data-key='0']"],
+  ["expect","village.bag.carrot",0],
+  ["expect","orderDone",true],
+  ["screen","delivery"]
+]

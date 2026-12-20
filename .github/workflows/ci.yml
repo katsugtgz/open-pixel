@@ -12,6 +12,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
         with:
@@ -21,8 +22,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run format:check
-      - run: npm test
-      - run: npm run build
-      - name: React Doctor
-        run: npx react-doctor@0.5.2 ./apps/web --no-score --blocking none --yes
+      - run: npx playwright install --with-deps chromium
+      - name: Play the campaign and run regression and stress tests
+        run: npm run test:all
+      - name: Check that the offline copy matches the source
+        run: git diff --exit-code -- public/index.html src/utilities.css

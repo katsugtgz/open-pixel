@@ -1,54 +1,51 @@
-# Roadmap
+# From a first crop to a neighbourhood
 
-## Current Correction — Docs And Direction
+[Play](https://katsugtgz.github.io/open-pixel/game/) · [Field guide](PLAYING.md) · [Research notes](DESIGN.md) · [How to test](../TESTING.md)
 
-- Treat AI Guide plus three Pixel Shards/village nodes as legacy/current implementation, not target product.
-- Align docs, agent guidance, QA prompts, submission copy, and roadmap around **Cozy Resource-Village Loop**.
-- Keep wallet safety language explicit: guest-first, no token, no gas, no approvals, optional readable `personal_sign` only.
+The goal is a farm worth visiting after the last letter. A feature counts as playable when a new player can find it, use it, leave, and return to the right state. Each milestone below has a concrete playtest.
 
-## v0.1 — Playable Resource-Village Slice
+## Available now
 
-- RPG-JS farm/resource hub first viewport.
-- Farm plot action.
-- Tree or wood action.
-- Mine, rock, or crystal action.
-- Inventory or resource counter.
-- Task board, order board, or workstation request.
-- Fulfillment completion moment.
-- Game Completion Receipt.
-- Guest Badge claim.
-- Optional wallet signature proof.
-- Supabase leaderboard/proof storage.
-- Evidence pack: screenshots, command outputs, and smoke report.
+- [x] Nine crops, including a regrowing Pop Berry. Eat a harvest, sell it, store it or spend it on a recipe or an order.
+- [x] Three villagers, nine letters, daily orders and a festival. Track one exact quest or clear the HUD. A new day retires the old order.
+- [x] Cast from either pier, watch the float and time a strike. A trout can become supper for Pip.
+- [x] Ride the ferry to two 3D wharfs. Gather a daily gift, make Pop Berry Wine and unlock Starlight Reserve.
+- [x] Run a private LAN session. Invite a neighbour to water one bed and finish a beacon with another farmer.
 
-## v0.2 — Better Prototype
+### 1 · More reasons to come home
 
-- More resource actions and recipes.
-- Crafting or drink preparation.
-- Persistent player profile.
-- Better map art and object grammar.
-- Claim certificate page.
-- Server-side proof verification.
+- [x] Walk into the cottage kitchen and cellar. Make a batch, leave, reload and collect it exactly once across the stove, barrel and workshop.
+- [x] Sell a bottle, deliver to Pip, or age it across dawn. Check the visiting cook and festival prices before committing.
+- [x] Rotate four seasons with a bonus row and a seed pouch. Recover from zero energy and gold, farm for seven dawns without a purchase, and sell after the season changes.
+- [x] Change catches by pier, light and weather. Verify automatic and timed catches and a night scene in rain at phone width.
+- [x] Find recipes by ingredient, star goods and pin a field clock. Plant six plots in succession and reconcile gold and seeds.
 
-## v0.3 — Social World
+## Milestones in progress
 
-- 1-10 player live room.
-- Chat or emotes.
-- Daily village orders.
-- More resource nodes.
-- Cosmetic badges.
+### 2 · A neighbourhood with memory
 
-## Later, Only After Validation
+- [x] Walk around a 3D cottage, two workshops, two wharfs and two scenic trails, star a stop and take a return ticket. Exercise keyboard, emulated touch and simulated gamepad input.
+- [x] Choose a permanent gift for Nell and Sol. Check the new dialogue and scenery. Deliver the first letter to open both trails.
+- [x] Invite two helpers to water one dry bed each. Check simultaneous requests, retries, revocation, a lost connection and a host restart.
+- [x] Preview one bottle against three consecutive batches. Check costs, supplies, brewing time and XP without spending anything.
+- [x] Record optional feedback in a [separate farm](https://katsugtgz.github.io/open-pixel/game/?playtest). Offer prompts for the garden, other farmers, the wine quest and timing a sale.
+- [ ] Observe a full week with a first-time player. Record expectations for seeds, timers and aging. Leave unanswered questions open.
+- [ ] Try the same route with a physical controller and touch device. Check if the harvest clock helps the player leave the farm without worrying about missing a crop.
+- [x] Show daily ferry demand, seven days of quotes and production costs. [Compare six strategies across four seasons](DESIGN.md#economy-experiment).
+- [ ] Check whether the gold advantage of aging every night encourages players to skip days. Observe when they choose to sell, serve the cook or keep the bottle.
+- [ ] Test a return visit with friends on a LAN. Record who chose to stay or come back, and why. A simulated room cannot answer that question.
 
-- Real LLM quest generation.
-- On-chain attestation.
-- Cosmetic NFT badge.
-- Stronger anti-bot design.
+### 3 · Public worlds, only after the private host is ready
 
-## Explicitly Not Planned
+- [ ] Separate online characters from editable offline saves. The server should own movement limits, inventory, timers, prices, guest permissions and rewards.
+- [ ] Add private invitations, world discovery, reconnects, blocking and moderation. Repeat the LAN checks on a public server with authenticated players, including a full room, multiple rooms, host restart and removal of an invitation.
+- [ ] Make trades transactional. Cancel or interrupt every step of a two-player exchange and reconcile both inventories, including retries.
+- [ ] Put the public service behind HTTPS and managed network protection. Apply admission limits, per-action budgets and verified challenges to suspicious joins. Keep them off ordinary movement. See [hosting boundaries](../SECURITY.md).
+- [ ] Measure latency, memory, save recovery and accessible controls on real phones and a low-end laptop. Publish reproducible hardware details and results before claiming a supported concurrency level.
 
-- Token launch.
-- Staking.
-- Land sale.
-- Marketplace.
-- Real-money rewards.
+## Release checklist
+
+- [ ] New-player session without instructions. Can someone explain the next goal and the cost of each action in the first minute?
+- [ ] Continue an old save, export and import it, fill a bag, disconnect mid-visit and repeat a reward click.
+- [ ] Run the full local suite and the landing page test. Verify the deployed HTML matches the tested standalone file.
+- [ ] Resolve the required GitHub build before merging. Recheck the production domain, both routes, offline download and the source links.

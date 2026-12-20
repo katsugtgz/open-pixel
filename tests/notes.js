@@ -1,0 +1,67 @@
+const {session}=require('./play');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+
+session(async ({page,act,shot})=>{
+  const normal=page.url();
+  const ready=()=>page.waitForFunction(()=>document.body.dataset.ready && renderer.info.render.calls);
+  assert.equal(await page.locator('#noteMoment').count(),0);
+  await act(['click','#btnNextDay']);
+  const primary=()=>page.evaluate(()=>localStorage.getItem('skyhaven_save_v2'));
+  const original=await primary();
+  await page.goto(normal+'?playtest');
+  await ready();
+  assert.equal((await act(['state'])).day,1);
+  await act(['click','#btnNextDay']);
+  await act(['click','#btnNextDay']);
+  await act(['key','v']);
+  await act(['click','[data-page=make]']);
+  await page.keyboard.press('F8');
+  for (const [key,word] of Object.entries({farm:'panen',social:'ketemu',trade:'jual',wine:'botol'})) {
+    await page.selectOption('#momentTopic',key);
+    assert((await page.innerText('#momentPrompt')).includes(word));
+  }
+  await page.fill('#momentText','test only');
+  await shot('note');
+  await page.click('#momentTags button:first-child');
+  await page.waitForSelector('#momentModal',{state:'hidden'});
+  assert(await page.isVisible('#villageModal'));
+  assert.equal((await act(['reload'])).day,3);
+  await act(['resize',360,735]);
+  await page.click('#noteMoment');
+  const [download]=await Promise.all([page.waitForEvent('download'),page.click('#momentExport')]);
+  const notes=JSON.parse(fs.readFileSync(await download.path(),'utf8'));
+  assert.equal(notes.length,1);
+  assert.equal(notes[0].day,3);
+  assert.equal(notes[0].area,'Village / make');
+  assert.equal(notes[0].note,'test only');
+  assert.equal(notes[0].topic,'wine');
+  assert.match(notes[0].prompt,/botol/);
+  await page.click('#momentClear');
+  await page.click('#momentClear');
+  await act(['resize',320,578]);
+  await act(['key','v']);
+  await act(['click','[data-page=travel]']);
+  const check=async selector=>assert(await page.evaluate(selector=>{
+    const note=byId('noteMoment').getBoundingClientRect();
+    const box=document.querySelector(selector).getBoundingClientRect();
+    return note.top>=box.bottom && note.bottom<=innerHeight;
+  },selector),selector+' blocked by playtest notes');
+  await check('#marketBook');
+  await act(['click','[data-action=travel][data-key=bramble]']);
+  await check('#visitModal');
+  await page.keyboard.press('F8');
+  await page.fill('#momentText','No unintentional movement');
+  await page.keyboard.press('Escape');
+  assert(await page.isVisible('#visitModal'));
+  await act(['click','#visitHome']);
+  await act(['key','v']);
+  await act(['click','[data-page=travel]']);
+  await check('#marketBook');
+  await shot('return-ticket');
+  assert.equal(await primary(),original);
+  await page.goto(normal);await ready();
+  assert.equal((await act(['state'])).day,2);
+  assert.equal(await page.locator('#noteMoment').count(),0);
+  console.log('Isolated playtest, note from Make, reload, local export and clear with untouched main farm OK');
+}).catch(e=>{console.error(e);process.exitCode=1});
