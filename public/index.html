@@ -2847,7 +2847,7 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
   </nav>
 
   <!-- COZY 4-TAB IN-GAME PAUSE & NAVIGATION MENU (☰ Menu / Esc) -->
-  <div id="gameMenuModal" class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs hidden items-center justify-center p-2.5 sm:p-4">
+  <div id="gameMenuModal" role="dialog" aria-modal="true" aria-label="Skyhaven menu" class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs hidden items-center justify-center p-2.5 sm:p-4">
     <div class="pixel-card max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
       <!-- Top Title Bar -->
       <div class="px-4 py-2.5 bg-amber-100/90 border-b-2 border-amber-900/25 flex items-center justify-between">
@@ -8713,24 +8713,61 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       });
     }
 
+    // Menu and full Market have many controls. Keep the world out of their tab sequence.
+    // NPC conversations keep their existing stop/focus behavior and are not managed here.
+    const menuFocus = new Map();
+    const menuCloseButton = {gameMenuModal:"btnCloseGameMenu",villageModal:"closeMarket"};
+    function managedMenu(m) {
+      return Boolean(menuCloseButton[m.id]) && !m.dataset.speaker;
+    }
+    function canFocusMenuItem(el) {
+      return el instanceof HTMLElement && el.isConnected && !el.matches(":disabled")
+        && !el.closest("[hidden],[inert],[aria-hidden=true]") && el.getClientRects().length > 0
+        && getComputedStyle(el).visibility === "visible";
+    }
+    function trapMenuTab(e) {
+      if(e.key!=="Tab" || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey)return;
+      const top=[...document.querySelectorAll('[id$="Modal"]:not(.hidden),#ferryBoard[open]')].at(-1);
+      if(!top || !managedMenu(top))return;
+      const items=[...top.querySelectorAll('button,input,select,textarea,summary,a[href],[tabindex],[contenteditable=true]')]
+        .filter(el=>el.tabIndex>=0 && canFocusMenuItem(el));
+      const active=document.activeElement, first=items[0], last=items.at(-1);
+      if(!first || !items.includes(active) || (e.shiftKey?active===first:active===last)){
+        e.preventDefault();
+        (e.shiftKey?last:first)?.focus({preventScroll:true});
+      }
+    }
+
     function openModal(id) {
       pendingPlots.length = 0;
       const m = document.getElementById(id);
       if (!m) return;
       clearMovement();
+      const focusManaged=managedMenu(m) && m.classList.contains("hidden");
+      if(focusManaged){
+        const source=document.activeElement;
+        // A pointer or keyboard launcher remains the logical return point. World shortcuts
+        // may begin on BODY; restore the canvas rather than dropping focus into browser chrome.
+        menuFocus.set(id,source!==document.body && !m.contains(source) && canFocusMenuItem(source)?source:byId("webglCanvas"));
+      }
       m.classList.remove("hidden");
       m.classList.add("flex");
+      if(focusManaged)byId(menuCloseButton[id]).focus({preventScroll:true});
     }
 
     function closeModal(id) {
       if(id==="villageModal")endNpcDialogue();
       const m = document.getElementById(id);
       if (!m) return;
+      const returnTo=menuFocus.get(id);
+      menuFocus.delete(id);
       m.classList.add("hidden");
       m.classList.remove("flex");
+      if(returnTo)(canFocusMenuItem(returnTo)?returnTo:byId("webglCanvas")).focus({preventScroll:true});
     }
 
     function wireUiAndInput() {
+      document.addEventListener("keydown", trapMenuTab);
       window.addEventListener("resize", handleResize);
       window.addEventListener("pointerdown", (ev) => {
         initFoleyEngine();
