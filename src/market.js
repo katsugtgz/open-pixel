@@ -260,6 +260,7 @@ function storyPage(v) {
     location
   );
 }
+const drinkItems = new Set(['wine', 'reserve', 'juice', 'nectar']);
 let viewingChest = false,
   bagFilter = '';
 function filterInventory() {
@@ -282,7 +283,7 @@ function inventoryPage(v) {
             ? actionButton(
                 'eat',
                 k,
-                (['wine', 'reserve', 'juice', 'nectar'].includes(k) ? 'Drink +' : 'Eat +') + (item.food + (v.story.pip >= 2 ? 5 : 0)),
+                (drinkItems.has(k) ? 'Drink +' : 'Eat +') + (item.food + (v.story.pip >= 2 ? 5 : 0)),
                 v.energy < economy.maxEnergy(v),
               )
             : '') + actionButton('store', k, 'Store', true, 0, 'subtle');
@@ -889,7 +890,7 @@ function initMarket() {
           ? 'kitchen'
           : 'craft'
         : action === 'eat'
-          ? 'pet'
+          ? (drinkItems.has(key) ? 'drink' : 'eat')
           : ['sell', 'buy','ship'].includes(action)
             ? 'trade'
             : action === 'story'

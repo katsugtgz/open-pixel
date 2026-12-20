@@ -49,7 +49,7 @@ Run `node tests/play.js tests/example.json` for a full delivery. Pass a JSON act
 
 ## Checks
 
-* `npm test` rebuilds and runs the farming, interface, sound and island suites. The sound suite measures the audio signal and checks that swing and impact events happen while the tool and arm are visible.
+* `npm test` rebuilds and runs the farming, interface, sound and island suites. The sound suite checks impacts and measures distinct bite/sip cues through the gameplay audio bus with real Bag clicks; full energy and mute do not produce the consumption sound.
 * `npm run test:stress` drives 12 rounds of five row sweeps. Set ROUNDS to change the duration. It checks state invariants, WebGL availability, harvest progression and geometry and texture growth after warm-up. Counts are sampled in stress.json. This is a regression check, not a full memory profiler.
 * `npm run test:server` uses a temporary localhost port for the source page, packed page, health and manifest checks. It also checks export validation. No world database writes are made.
 * In the game, open **Menu → Settings → Toggle QA HUD** for live frame rate, draw counts and read-only world checks. Those checks leave the active save alone.
