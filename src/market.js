@@ -709,9 +709,9 @@ function renderMarket(note = '', keepScroll = false) {
       farm: 'Use J for the building catalog and guild quests.',
     }[marketTab];
 }
-function endNpcDialogue(){
+function endNpcDialogue(fromPointer){
   if(!localSpeaker)return;
-  npcSpeech.stop();
+  npcDialogue.restore(fromPointer);
   localSpeaker=null;
   const modal=byId('villageModal');
   delete modal.dataset.speaker;
@@ -719,10 +719,12 @@ function endNpcDialogue(){
   byId('marketHeader').querySelector('h2').textContent='Lantern Market';
   byId('marketHeader').querySelector('img').src=ASSETS.lantern;
   byId('closeMarket').setAttribute('aria-label','Close market');
-  byId('webglCanvas').focus({preventScroll:true});
 }
 function talkToNpc(id){
   if(hasDialog() || !Object.hasOwn(economy.people,id))return;
+  npcDialogue.begin(id,()=>openLocalNpcOptions(id));
+}
+function openLocalNpcOptions(id){
   const person=economy.people[id],modal=byId('villageModal');
   lastStoryDelivery=null;
   localSpeaker=marketPerson=id;marketTab='stories';
@@ -732,7 +734,6 @@ function talkToNpc(id){
   byId('marketHeader').querySelector('img').src=villagerPortrait(id);
   byId('closeMarket').setAttribute('aria-label','Say goodbye to '+person.name);
   openModal('villageModal'); renderMarket(); byId('closeMarket').focus({preventScroll:true});
-  npcSpeech.play(id);
 }
 function openVillage(tab = 'stories', person = marketPerson) {
   if (hasDialog()) return;
@@ -788,6 +789,7 @@ function displayPin() {
   }
 }
 function initMarket() {
+  npcDialogue.init();
   byId('fieldHud').onclick = () => openVillage('farm');
   byId('landNow').onclick = landMailFlight;
   byId('batchHud').onclick = byId('recipePin').onclick = () => openVillage('make');
@@ -796,20 +798,22 @@ function initMarket() {
     .join('');
   byId('villageButton').onclick = () => openVillage(readyJobs ? 'make' : 'stories');
   byId('harvestHudBox').onclick = () => openVillage('bag');
-  byId('closeMarket').onclick = () => closeModal('villageModal');
+  byId('closeMarket').onclick = e => closeModal('villageModal',e.detail>0);
   byId('villageModal').addEventListener('keydown',e=>{
-    if(!localSpeaker || e.key!=='Tab')return;
-    const buttons=[...byId('marketBook').querySelectorAll('button:enabled,input:enabled')].filter(el=>el.offsetWidth);
+    if(!localSpeaker)return;
+    if(e.repeat && (e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();return;}
+    if(e.key!=='Tab')return;
+    const buttons=[...byId('marketBook').querySelectorAll('button:enabled,input:enabled')].filter(canFocusMenuItem);
     if(buttons.length && (e.shiftKey?document.activeElement===buttons[0]:document.activeElement===buttons.at(-1))){
       e.preventDefault();(e.shiftKey?buttons.at(-1):buttons[0]).focus();
     }
   });
   byId('villageModal').onclick = (e) => {
-    if (e.target === byId('villageModal')) closeModal('villageModal');
+    if (e.target === byId('villageModal')) closeModal('villageModal',e.detail>0);
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
     const { page, person, action, key, ref } = b.dataset;
-    if (localSpeaker && (page || person)) return;
+    if (localSpeaker && (page || person || !npcDialogue.allowsAction())) return;
     if (page || action === 'tab') {
       if(localSpeaker){
         if(!['stories',localSpeaker==='mira'?'trade':'make'].includes(key))return;

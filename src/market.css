@@ -774,3 +774,50 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
 #gardenTools select {background:#ffedbe;color:#352c27;border-radius:4px;padding:2px;max-width:11em}
 #gardenTools summary {cursor:pointer;text-decoration:underline}
 #bedState{min-width:9em}
+
+/* Keep the shot in the actual world. Native modal input prevents any click
+   or keyboard focus on the world while the speaking panel is active. */
+body[data-npc-cinematic] :is(#hudTopContainer,#farmingHotbar,#touchControls,#resourceFocus,#btnExitZen,#reserveNav,#boardCloudroot) {
+  visibility:hidden;
+}
+body[data-npc-cinematic]::before, body[data-npc-cinematic]::after {
+  content:""; position:fixed; inset-inline:0; z-index:49; pointer-events:none; background:#100d15;
+}
+body[data-npc-cinematic]::before { inset-block-start:0; height:clamp(42px,8.5dvh,94px); }
+body[data-npc-cinematic]::after { inset-block-end:0; height:clamp(74px,15dvh,155px); }
+#npcDialogueModal[open] {
+  position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none;
+  border:0; background:transparent; padding:0; color:#fff2d2; overflow:hidden;
+}
+#npcDialogueModal::backdrop { background:rgba(23,15,26,.15); }
+#npcDialogueBox {
+  position:absolute; inset-inline:0; inset-block-end:max(17px,env(safe-area-inset-bottom));
+  width:min(calc(100% - 28px),710px); margin-inline:auto; padding:14px 17px 12px;
+  background:#231e2b; border:2px solid #f4ca82; outline:3px solid #100d15; border-radius:12px;
+  box-shadow:0 8px 0 #100d15a8; cursor:pointer;
+}
+#npcDialogueBox header { display:flex; align-items:center; gap:9px; }
+#npcDialoguePortrait {
+  width:37px; height:37px; object-fit:contain; image-rendering:pixelated; border-radius:7px; background:#433247;
+}
+#npcDialogueName { margin:0; color:#ffdf9c; font-weight:900; font-size:clamp(18px,4vw,24px); }
+#npcDialogueRole { color:#eaccaa; font-weight:700; font-size:13px; }
+#npcDialogueClose {
+  margin-left:auto; min-width:44px; min-height:44px; font-size:23px; line-height:1;
+  border:1px solid #846c8a; border-radius:7px; color:#fff4df; background:#45374d;
+}
+#npcDialogueLine {
+  margin:6px 0; min-height:3.15em; overflow-wrap:anywhere;
+  font-size:clamp(16px,3.2vw,20px); line-height:1.44; font-weight:750;
+}
+#npcDialogueBox footer { display:flex; justify-content:space-between; align-items:center; gap:9px; }
+#npcDialogueHelp { color:#efc999; font-size:clamp(11px,2.5vw,13px); font-weight:750; }
+#npcDialogueNext {
+  min-height:44px; min-width:88px; padding:7px 12px; background:#ffce73; color:#322415;
+  font-weight:900; border:2px solid #edac53; border-radius:7px; white-space:nowrap;
+}
+#npcDialogueBox button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+@media(max-height:500px) {
+  #npcDialogueBox { inset-block-end:9px; padding-block:5px; }
+  #npcDialogueLine { min-height:1.5em; margin:3px 0; }
+}
