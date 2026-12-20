@@ -9,21 +9,24 @@ const outerBridges = [
   { x: 13.2, z: 1, length: 5.6, y: .5, east: true },
   { x: 22, z: 8.5, length: 5, y: .5 }
 ];
+const allBridges=[...outerBridges,...cloudroot.bridges];
+const allIsles=[...outerIsles,...cloudroot.isles];
 function outerBridgeAt(x,z) {
-  return outerBridges.find(b => {
+  return allBridges.find(b => {
     const dx = Math.abs(x-b.x), dz = Math.abs(z-b.z);
     return (b.east ? dx : dz) <= b.length/2 + .45 && (b.east ? dz : dx) <= .62;
   });
 }
 function outerIsleAt(x,z) {
-  return outerIsles.find(i => {
+  return allIsles.find(i => {
     const dx = Math.abs(x-i.x), dz = Math.abs(z-i.z);
     return dx <= 5.76 && dz <= 5.76 && (dx <= 4.25 || dz <= 4.25);
   });
 }
 function outerSurface(x,z) {
   if (outerBridgeAt(x,z) || (x>=19.98 && x<=20.98 && z>=18.58 && z<=20.85)) return 'wood';
-  if (outerIsleAt(x,z)?.key === 'quarry') return 'stone';
+  const key=outerIsleAt(x,z)?.key;
+  if (key==='quarry' || key==='ridge') return 'stone';
   return null;
 }
 
@@ -39,10 +42,10 @@ const walkRects = [
   [-13.35,-10,-1.5,-.5], [-17.6,-13.3,-4.2,2.2],
   [-2.95,-1.65,6.1,8.35], [-5.1,-1.35,-8.65,-6.1]
 ];
-for (const {x,z} of outerIsles) {
+for (const {x,z} of allIsles) {
   walkRects.push([x-5.76,x+5.76,z-4.25,z+4.25],[x-4.25,x+4.25,z-5.76,z+5.76]);
 }
-for (const {x,z,east,length} of outerBridges) {
+for (const {x,z,east,length} of allBridges) {
   const w = east ? length/2+.45 : .62, d = east ? .62 : length/2+.45;
   walkRects.push([x-w,x+w,z-d,z+d]);
 }
@@ -51,7 +54,7 @@ for (const {x,z,east,length} of outerBridges) {
 // are all at least one cell wide. Skip intermediate cells only with clear sight.
 let routeGrid;
 function makeRouteGrid() {
-  const width = 224, height = 192, n = width * height;
+  const width = 400, height = 192, n = width * height;
   const xOf = i => (i % width) / 4 - 24;
   const zOf = i => Math.floor(i / width) / 4 - 22;
   const land = new Uint8Array(n);
@@ -134,6 +137,7 @@ function clearLine(x,z,u,v) {
   return true;
 }
 function routeAcrossIsles(x,z,u,v) {
+  if (cloudroot.inWorld(x)!==cloudroot.inWorld(u))return [];
   if (clearLine(x,z,u,v)) return [{x:u, z:v}];
   if (!routeGrid) routeGrid = makeRouteGrid();
   return routeGrid(x,z,u,v);
@@ -193,7 +197,7 @@ function buildOuterIsles({addWorldProp, addOreBoulder, addVoxelTree}) {
     }
   }
 
-  for (const b of outerBridges) {
+  for (const b of allBridges) {
     origin = b;
     const along = (u,v,h,w,d,t,color) => b.east ? box(u,h,v,w,t,d,color) : box(v,h,u,d,t,w,color);
     ground(0,0,b.east?b.length:1.5,b.east?1.5:b.length);
@@ -380,6 +384,7 @@ function buildOuterIsles({addWorldProp, addOreBoulder, addVoxelTree}) {
   ]) {
     addWorldProp(icon,x,z,1.16,1.16,{type:'relic',label,badgeTex:'questScroll',icon});
   }
+  cloudroot.build({islet,box,plant,group,solid,addWorldProp,addOreBoulder,addVoxelTree});
   // One color-instanced batch for all static scenery and the three bridges.
   const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial(),blocks.length);
   const transform = new THREE.Object3D(), tint = new THREE.Color();

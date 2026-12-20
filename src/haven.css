@@ -164,3 +164,11 @@ body:has(#cancelPlacement:not(.hidden)) #farmingHotbar,body.zen-hud :is(#hudTopC
   transform-origin:left; transform:scaleX(var(--time-left));
 }
 #reelIn:not([hidden]) ~ #activeToolHint {display:none}
+/* A small, explicit path chooser; every direction walks the normal world route. */
+#reserveNav{position:fixed;right:12px;bottom:116px;z-index:15;max-width:210px;padding:6px 10px;border:2px solid #59442d;border-radius:12px;background:#fff1ce;color:#254a40;box-shadow:0 3px 0 #56463055;font:700 12px/1.3 Nunito,system-ui,sans-serif}
+#reserveNav[hidden],.zen-hud #reserveNav,body:has([id$="Modal"]:not(.hidden)) #reserveNav{display:none}
+#reserveNav summary{cursor:pointer;min-height:26px;align-content:center}
+#reserveNav nav{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#reserveNav button{padding:5px 3px;min-height:36px;background:#375d50;border-radius:6px;color:#fff1cd}
+#reserveNav small{display:block;margin-top:4px;font-size:10px}
+@media(max-width:650px){#reserveNav{bottom:144px;right:6px;max-width:174px;padding:4px 8px}#reserveNav button{min-height:44px}}

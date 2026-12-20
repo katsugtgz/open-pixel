@@ -52,7 +52,7 @@ function initHaven() {
   function updateSelection(){
     const active=document.querySelector('[data-tool="'+state.selectedTool+'"]');
     byId('foldBelt').dataset.label=active.lastElementChild.textContent;
-    if(state.selectedTool==='auto') byId('activeToolHint').dataset.base=byId('activeToolHint').textContent=(state.village.rep===0?'Meet Mira · Click Village to start her story':'Auto · Click or drag over the field to farm');
+    if(state.selectedTool==='auto') byId('activeToolHint').dataset.base=byId('activeToolHint').textContent=(cloudroot.inside()?'Cloudroot · Tap an oak, vein, hive, moon cap or fishing pier':state.village.rep===0?'Meet Mira · Click Village to start her story':'Auto · Click or drag over the field to farm');
   }
   tools.forEach(b=>b.addEventListener('click',updateSelection));
   window.addEventListener('keydown',updateSelection);
@@ -163,8 +163,9 @@ function farmSnapshot() {
     orderDone: !!state.orderDone,
     brambleBeds:brambleGarden.beds,
     field:plots.map(({status,cropType,stage,watered,hasSprinkler,growAt})=>({status,cropType,stage,watered,hasSprinkler,growAt})),
-    trees:choppableTrees.map(t=>t.hp),
-    rocks:oreNodes.map(o=>o.hp),
+    trees:choppableTrees.filter(t=>!t.reserveId).map(t=>t.hp),
+    rocks:oreNodes.filter(o=>!o.reserveId).map(o=>o.hp),
+    reserve:cloudroot.save(),
     depleted:worldNodes.filter(n=>!n.ready).map(nodeKey),
     resourceCooldowns:resourceDeadlines()
   };
@@ -189,16 +190,18 @@ function restoreFarm(saved) {
   function savedHp(value, max) {
     return Number.isInteger(value) && value >= 0 && value <= max ? value : max;
   }
-  choppableTrees.forEach((t,i)=>{
-    t.hp=savedHp(saved.trees?.[i],t.maxHp);
+  let treeIndex=0,oreIndex=0;
+  for (const t of choppableTrees) {
+    t.hp=savedHp(t.reserveId?saved.reserve?.hp?.[t.reserveId]:saved.trees?.[treeIndex++],t.maxHp);
     t.felled=t.hp===0;
     restoreResourceDeadline(t,saved.resourceCooldowns,now);
-  });
-  oreNodes.forEach((o,i)=>{
-    o.hp=savedHp(saved.rocks?.[i],o.maxHp);
+  }
+  for (const o of oreNodes) {
+    o.hp=savedHp(o.reserveId?saved.reserve?.hp?.[o.reserveId]:saved.rocks?.[oreIndex++],o.maxHp);
     o.mined=o.hp===0;
     restoreResourceDeadline(o,saved.resourceCooldowns,now);
-  });
+  }
+  cloudroot.restore(saved.reserve);
   worldNodes.forEach(n=>{
     if(!saved.depleted?.includes(nodeKey(n))) return;
     n.ready=false;
@@ -208,7 +211,9 @@ function restoreFarm(saved) {
   });
 }
 
-function canTarget({node,ore,tree}) {
+function canTarget({node,ore,tree,plot,animal}) {
+  const target=node||ore||tree||plot||animal;
+  if(target&&cloudroot.inWorld(target.x)!==cloudroot.inside())return false;
   return (!ore || !!ore.group.parent) && (!tree || !!tree.root.parent) && (!node || node.group.visible);
 }
 
@@ -236,7 +241,7 @@ function targetHint(hit) {
     if(!p.hasSprinkler && p.row===season.row && (!c || season.crop===p.cropType))
       label+=(label?' · ':'')+CROPS[season.crop].name+' ×2';
   }
-  const text=label || hint.dataset.base;
+  const text=label || (cloudroot.inside()&&state.selectedTool==='auto' ? 'Cloudroot · Tap an oak, vein, hive, moon cap or fishing pier' : hint.dataset.base);
   if(text && hint.textContent!==text) hint.textContent=text;
 }
 function autoSeed() {
@@ -247,7 +252,7 @@ function autoSeed() {
 }
 
 function openGround(x,z) {
-  return isWalkable(x,z) &&
+  return !cloudroot.inWorld(x) && isWalkable(x,z) &&
     !plots.some(p=>Math.abs(p.x-x)<.83 && Math.abs(p.z-z)<.86) &&
     ![...worldNodes,...oreNodes,...choppableTrees].some(p=>Math.hypot(p.x-x,p.z-z)<.84);
 }
@@ -284,6 +289,7 @@ function validateExport(data) {
     if(!Array.isArray(list) || !list.every(n=>Number.isInteger(n)&&n>=0&&n<=max)) invalid();
   }
   if(!Array.isArray(data.depleted) || !data.depleted.every(key=>typeof key==='string')) invalid();
+  if(data.reserve!==undefined && !cloudroot.valid(data.reserve))invalid();
   if(data.resourceCooldowns!==undefined){
     const clocks=data.resourceCooldowns;
     if(!clocks || typeof clocks !== 'object' || Array.isArray(clocks) ||

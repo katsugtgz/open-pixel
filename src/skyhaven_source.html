@@ -219,6 +219,7 @@
           <button type="button" data-cam="uppersky" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">✦ Upper Sky</button>
           <button type="button" data-cam="sakura" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Sakura Isle</button>
           <button type="button" data-cam="falls" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Falls &amp; Ferry Pier</button>
+          <button type="button" class="cam-preset-btn pixel-btn" data-cam="trailhead">Cloudroot lift</button>
           <button type="button" data-cam="quarry" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Starfall Quarry</button>
           <button type="button" data-cam="orchard" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Amber Orchard</button>
           <button type="button" data-cam="bay" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Tidewatch Bay</button>
@@ -2380,6 +2381,7 @@
     };
 
     const CAM_PRESETS = {
+      trailhead:{azimuth:.18,polar:.92,distance:11.9,targetX:-8.75,targetY:.85,targetZ:1.85},
       quarry: { azimuth: .29, polar: .89, distance: 21, targetX: -16, targetY: 1.4, targetZ: -14 },
       orchard: { azimuth: -.35, polar: .86, distance: 21, targetX: 22, targetY: 1, targetZ: 0 },
       bay: { azimuth: .32, polar: .91, distance: 21, targetX: 22, targetY: 1.5, targetZ: 17 },
@@ -4571,6 +4573,7 @@
       if (Math.abs(side) > 0.03 * distance) f.facing = Math.sign(side);
       f.lastStepX = f.x;
       f.lastStepZ = f.z;
+      if(!keyboardWalking)cloudroot.follow(dx,dz);
       const previous = Math.floor(f.stepDistAcc);
       f.stepDistAcc += distance / length;
       const phase = f.stepDistAcc * Math.PI;
@@ -4897,6 +4900,7 @@
           if (!hasDialog()) talkToNpc(node.villagerId);
           return;
         }
+        if (node.type === "reserveGate") { cloudroot.enter(node); return; }
         if (node.type === "mineDoor") { if(!hasDialog())quarryRoom.enter(); return; }
         if (node.type === "cottage") {
           if (!hasDialog()) cottageRoom.enter();
@@ -5851,7 +5855,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         // A route is not a tool action. Let visible entrances compete with
         // ready trees/ore using the same nearest-distance selection.
         consider(worldNodes, interactWithNode, n =>
-          ["mineDoor", "ferry"].includes(n.type) && n.group.parent && n.group.visible);
+          ["mineDoor", "ferry", "reserveGate"].includes(n.type) && n.group.parent && n.group.visible);
       } else {
         consider(plots, applyPlotAction, () => true);
         consider(animals, interactWithAnimal, a => !a.jumping);
@@ -6634,6 +6638,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
 
       // Camera Presets (Both Sub-HUD Strip & Game Menu Fast-Travel Cards)
       const CAM_NAMES = {
+        trailhead:"Cloudroot lift",
         quarry: "Starfall Quarry", orchard: "Amber Orchard", bay: "Tidewatch Bay", atlas: "Map",
         iso: "Overview", farm: "5×5 Farm", cottage: "Cottage",
         pasture: "Windmill", mountain: "Mountain", uppersky: "Upper Sky",
@@ -6693,6 +6698,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       const camBtns = document.querySelectorAll(".cam-preset-btn");
       function flyToCameraPreset(camKey) {
         if (state.remotionOpen) return;
+        if(cloudroot.inside()){focusFarmer();showToast("In Cloudroot: use the trail map or take the lift home.", "farmerWalk",true);return;}
         camBtns.forEach((b) => {
           if (b.dataset.cam === camKey) b.classList.add("active-tool");
           else b.classList.remove("active-tool");
@@ -7337,6 +7343,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
   <script src="haven.js"></script>
   <script src="resources.js"></script>
   <script src="playtest.js"></script>
+  <script src="reserve.js"></script>
   <script src="islands.js"></script>
   <script src="fishing.js"></script>
   <script src="economy.js"></script>

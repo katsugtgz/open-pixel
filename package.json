@@ -42,10 +42,11 @@
     "test:district": "node tests/district.js",
     "test:room": "node tests/room.js",
     "test:coop": "node tests/cooperative.js",
-    "test:all": "npm test && npm run test:district && npm run test:cellar-depth && npm run test:npc && npm run test:smith && npm run test:starfall && npm run test:bramble-face && npm run test:wharf-garden && npm run test:ferry-tools && npm run test:outing && npm run test:week && npm run test:stress",
+    "test:all": "npm test && npm run test:district && npm run test:cellar-depth && npm run test:npc && npm run test:smith && npm run test:starfall && npm run test:bramble-face && npm run test:wharf-garden && npm run test:ferry-tools && npm run test:outing && npm run test:week && npm run test:stress && npm run test:cloudroot",
     "test:saves": "node tests/saves.js",
     "build": "npm run bundle",
-    "site": "npm run bundle && node scripts/site.js"
+    "site": "npm run bundle && node scripts/site.js",
+    "test:cloudroot": "node tests/reserve.js && node tests/reserve-legacy.js"
   },
   "dependencies": {
     "express": "^4.21.2"

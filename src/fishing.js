@@ -91,8 +91,9 @@ function buildFishingRig() {
 function approachPier(node) {
   if (activeCast) { reelIn(); return; }
   // Stand on the planks and cast into the river above the falls or the lagoon.
-  const water = node.lagoon ? new THREE.Vector3(22.95,.68,20.16) : new THREE.Vector3(.33,.4,4.94);
-  walkFarmerSmart(node.x, node.z + (node.lagoon ? .85 : -.55), 'farmerIdle', () => {
+  const water = node.castWater ? new THREE.Vector3(...node.castWater) : node.lagoon ? new THREE.Vector3(22.95,.68,20.16) : new THREE.Vector3(.33,.4,4.94);
+  const [sx,sz] = node.castStand || [node.x,node.z + (node.lagoon ? .85 : -.55)];
+  walkFarmerSmart(sx, sz, 'farmerIdle', () => {
     if (!work(4, 'farm', 3)) return;
     if (!fishingRig) fishingRig = buildFishingRig();
     const f = farmerObj;
