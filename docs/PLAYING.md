@@ -102,3 +102,7 @@ Choose **Track** beside a Guild quest, story letter, daily order or the vintage 
 ## Visiting a friend
 
 On a private LAN host, join the same Co-op room. The owner turns on **Allow garden invitations** and chooses **Invite** beside a connected farmer. The guest selects **Visit** and taps a blue bed to water one dry growing crop. This gives the same one-time dry-bed boost for free, with no XP. The last stage still takes time. Harvest and inventory stay with the owner. Each invitation allows one watering. Choose **Revoke** to close the view. After a connection loss, invite again. Public and offline solo games do not offer LAN visits.
+
+## Chopping, mining and repeatable materials
+
+At the node, the hit pips and label show what remains. Use Auto or the matching tool: Axe for three tree hits, Pickaxe for two vein hits. Unfinished hits stay marked. A stump regrows in 75 real seconds, a depleted vein in 90, a local beehive in 90 and a picked world mushroom in 60. The remaining time is shown on hover, tap or nearby interaction and still elapses when you leave the game. Sleeping advances the farm day but cannot skip those clocks. Daily chests, relics, visitors' harvests and quests keep their own rules.

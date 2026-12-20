@@ -87,8 +87,10 @@ session(async({act,shot,page})=>{
   assert.equal(s.trees[1],0);
   assert.equal(s.rocks[0],0);
   s=await click('#btnNextDay');
-  assert.equal(s.trees[1],3);
-  assert.equal(s.rocks[0],2);
+  assert.equal(s.trees[1],0);
+  assert.equal(s.rocks[0],0);
+  await page.evaluate(()=>{const real=Date.now.bind(Date);Date.now=()=>real()+91000;});
+  await page.waitForFunction(()=>choppableTrees[1].hp===3 && oreNodes[0].hp===2);
   await key('j');
   await click('[data-qc-tab=craft]');
   await click('#qcPane_craft button');

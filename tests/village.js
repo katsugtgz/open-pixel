@@ -1,5 +1,5 @@
-// A complete solo campaign with pointer and keyboard input. No seed save,
-// simulated clock or direct calls into the game's production / quest functions.
+// A complete solo campaign with pointer and keyboard input and no seeded save.
+// After all nine letters, advance only the clock to revisit depleted resources.
 const { session } = require('./play');
 const assert = require('node:assert/strict');
 session(async ({ page, act, snapshot, shot }) => {
@@ -142,6 +142,9 @@ session(async ({ page, act, snapshot, shot }) => {
   await give('flint', 9);
   await key('Escape');
   await click('#btnNextDay');
+  // Calendar dawn does not refill the independent local resource clocks.
+  await page.evaluate(()=>{const real=Date.now.bind(Date);Date.now=()=>real()+91000;});
+  await page.waitForFunction(()=>choppableTrees[1].hp===3 && oreNodes[0].hp===2);
   await key('v');
   await tab('orders');
   assert(await page.isVisible(selector('order', 3)));
@@ -185,6 +188,8 @@ session(async ({ page, act, snapshot, shot }) => {
   }
   await act(['resize', 1200, 800]);
   await key('Escape');
+  await page.evaluate(()=>{const real=Date.now.bind(Date);Date.now=()=>real()+91000;});
+  await page.waitForFunction(()=>oreNodes[0].hp===2);
   await cam('iso');
   await key('x');
   for (let i = 0; i < 3; i++) await hit('tree:0');

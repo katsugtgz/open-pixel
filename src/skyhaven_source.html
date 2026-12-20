@@ -161,6 +161,7 @@
     <canvas id="remotionOverlayCanvas" class="absolute inset-0 w-full h-full hidden"></canvas>
   </div>
 
+  <div id="resourceFocus" hidden><strong id="resourceName"></strong><span id="resourcePips" aria-hidden="true"></span><span id="resourceDetails"></span></div>
   <button id="btnExitZen" class="hidden fixed top-3 right-3 z-50" title="Show controls (H)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0"/></svg> Show HUD</button>
   <div id="hudTopContainer" class="fixed inset-x-0 top-0 z-20 flex flex-col pointer-events-none">
     <header>
@@ -3529,6 +3530,7 @@
             node.badge = bSpr;
           }
           hit.userData = { kind: "node", node };
+          node.hitbox = hit;
           built.group.add(hit);
           interactables.push(hit);
           worldNodes.push(node);
@@ -3546,7 +3548,7 @@
       addWorldProp("barrel", -2.5, -4.4, 0.95, 0.95);
       addWorldProp("sakura", 4.7, -2.1, 1.15, 1.15);
 
-      // 2 Honey Beehives on Cottage Terrace (Collectable Golden Honey every day!)
+      // Two beehives on the cottage terrace with a real-time refill.
       addWorldProp("beehive", 8.8, -2.2, 1.2, 1.2, { type: "beehive", label: "Apiary Beehive", reward: 40, ready: true, badgeTex: "honey" });
       addWorldProp("beehive", 8.8, -3.6, 1.2, 1.2, { type: "beehive", label: "Royal Beehive", reward: 40, ready: true, badgeTex: "honey" });
 
@@ -3584,9 +3586,11 @@
           x: ox,
           z: oz,
           hp: 2,
+          maxHp: 2,
           mined: false,
           group: built.group,
           sprite: built.sprite,
+          resourceArt: { map: built.mat.map, x: 1.18, y: 1.18 },
           hitbox: hit,
           isCustom,
           customId
@@ -3620,6 +3624,7 @@
         const built = addWorldProp(spec.tex, px, pz, spec.sz, spec.sz, spec.info ? { ...spec.info } : { type: "decor", label: prefabId });
         const lastHit = interactables[interactables.length - 1];
         lastHit.userData.customId = customId;
+        if (isResource(lastHit.userData.node)) lastHit.userData.node.customId = customId;
         spawnedCustomGroups.push({ id: customId, group: built.group, hit: lastHit });
         return built;
       };
@@ -4394,19 +4399,16 @@
 
     function interactWithTree(tree, screenX, screenY) {
       ensureAudio();
-      if (tree.felled) {
-        playSfx("hoe");
-        gsap.fromTo(tree.stumpGroup.scale, { x: 1.18, y: 0.82 }, { x: 1, y: 1, duration: 0.25, ease: "back.out(2)" });
-        showToast("Cut tree stump — saplings regrow fresh timber tomorrow ☀!", "stump");
-        return;
-      }
+      focusResource(tree);
+      if (tree.felled || !resourceToolReady(tree)) return;
       approachResource(tree, 1.16, () => {
-        if (tree.felled || !tree.root.parent) return;
+        if (tree.felled || !tree.root.parent || !resourceToolReady(tree)) return;
         swingFarmerTool("axe", tree.x, tree.z, 0xfef08a, "cleave", () => {
-          if (tree.felled || !tree.root.parent) return;
+          if (tree.felled || !tree.root.parent || !resourceToolReady(tree)) return;
           if(!work(3,"wood",5)) return;
           playSfx("chop");
           tree.hp -= 1;
+          focusResource(tree);
           tree.crownGroup.userData.struck = true;
           const ty = getTerrainHeight(tree.x, tree.z);
           const away = tree.x >= farmerObj.x ? 1 : -1;
@@ -4430,14 +4432,12 @@
               { x: 1.12, y: 0.90, z: 1.12 },
               { x: 1, y: 1, z: 1, duration: 0.3 }
             );
-            spawnFloatingWorldText(`CHOP! (${3 - tree.hp}/3)`, tree.x, ty + 1.9, tree.z, "#fde047");
           } else {
             // Realistic Two-Stage Timber Fall: Slow creaking tip -> accelerating crash + bouncing 3D Logs!
-            tree.felled = true;
+            startResourceCooldown(tree,{falling:true});
             tree.crownGroup.userData.lean = 0;
             const finishFall = () => { tree.crownGroup.userData.struck = false; };
             playSfx("tree_fall");
-            tree.stumpGroup.visible = true;
             gsap.to(tree.crownGroup.rotation, {
               onInterrupt: finishFall,
               z: -away * 0.38,
@@ -4481,14 +4481,16 @@
 
     function interactWithOre(ore, screenX, screenY) {
       ensureAudio();
-      if (ore.mined) return;
+      focusResource(ore);
+      if (ore.mined || !resourceToolReady(ore)) return;
       approachResource(ore, 0.95, () => {
-        if (ore.mined || !ore.group.parent) return;
+        if (ore.mined || !ore.group.parent || !resourceToolReady(ore)) return;
         swingFarmerTool("pickaxe", ore.x, ore.z, 0x38bdf8, "cleave", () => {
-          if (ore.mined || !ore.group.parent) return;
+          if (ore.mined || !ore.group.parent || !resourceToolReady(ore)) return;
           if(!work(state.village.story.flint>=2?2:4,"ore",8)) return;
           playSfx("mine");
           ore.hp -= 1;
+          focusResource(ore);
           const oy = getTerrainHeight(ore.x, ore.z);
           triggerCameraImpulse(0.14);
           // Bright cyan crystal sparks + grey stone chips!
@@ -4504,12 +4506,8 @@
               { x: 1.06, y: 0.98, duration: 0.34, ease: "elastic.out(1.3, 0.35)" }
             );
             ore.sprite.material.rotation = 0.14;
-            spawnFloatingWorldText("CLANG! Cracked (1/2)", ore.x, oy + 1.45, ore.z, "#7dd3fc");
           } else {
-            ore.mined = true;
-            ore.sprite.material.rotation = 0;
-            ore.sprite.scale.set(1.18, 1.18, 1);
-            ore.group.visible = false;
+            startResourceCooldown(ore);
             playSfx("ore_break");
             triggerCameraImpulse(0.18);
             spawnPooledBurst(ore.x, oy + 0.6, ore.z, 0x7dd3fc, 16);
@@ -4862,6 +4860,10 @@
 
     function interactWithNode(node, screenX, screenY) {
       ensureAudio();
+      if (isResource(node)) {
+        focusResource(node);
+        if (!node.ready) return;
+      }
       if (node.type === "relic" && !node.ready) return;
       if (node.type === "fishing") {
         approachPier(node);
@@ -4883,13 +4885,8 @@
         if (node.type === "mailbox") {
           openVillage("orders");
         } else if (node.type === "beehive") {
-          if (!node.ready) {
-            showToast("Bees are making fresh honey! Check back tomorrow ☀️", "beehive");
-            return;
-          }
-          if(!work(2,"farm",3)) return;
-          node.ready = false;
-          if (node.badge) node.badge.visible = false;
+          if (!node.ready || !work(2,"farm",3)) return;
+          startResourceCooldown(node);
           const destination=economy.change(state,"honey",1);
           state.harvested += 1;
           playSfx("beehive");
@@ -4900,13 +4897,8 @@
           showToast("Wild honey added to your "+destination, "honey");
           addCozyXp(22);
         } else if (node.type === "mushroom") {
-          if (!node.ready) {
-            showToast("Crystal spores regrow at dawn ☀️", "mushroom");
-            return;
-          }
-          if(!work(2,"farm",3)) return;
-          node.ready = false;
-          node.group.visible = false;
+          if (!node.ready || !work(2,"farm",3)) return;
+          startResourceCooldown(node);
           const destination=economy.change(state,"mushroom",1);
           state.harvested += 1;
           playSfx("harvest");
@@ -4991,42 +4983,19 @@
         }
       });
 
-      // 3. Regrow Felled Timber Trees, Crystal Ore Boulders, Beehives & Mushrooms!
-      choppableTrees.forEach((tr) => {
-        if (tr.felled) {
-          tr.felled = false;
-          tr.hp = tr.maxHp;
-          tr.stumpGroup.visible = false;
-          tr.crownGroup.visible = true;
-          gsap.killTweensOf(tr.crownGroup.rotation);
-          tr.crownGroup.userData.struck = false;
-          tr.crownGroup.rotation.z = 0;
-          gsap.fromTo(tr.crownGroup.scale, { x: 0.4, y: 0.4, z: 0.4 }, { x: 1, y: 1, z: 1, duration: 0.55, ease: "back.out(2)" });
-        }
-      });
-      oreNodes.forEach((or) => {
-        if (or.mined) {
-          or.mined = false;
-          or.hp = 2;
-          or.group.visible = true;
-        }
-      });
+      // Daily chest and island treasures stay distinct from real-time resources.
       worldNodes.forEach((nd) => {
-        if (nd.type === "beehive" || nd.type === "chest") {
-          nd.ready = true;
-          if (nd.badge) nd.badge.visible = true;
-        } else if (nd.type === "mushroom" || nd.type === "relic") {
-          nd.ready = true;
-          if (nd.badge) nd.badge.visible = true;
-          nd.group.visible = true;
-        }
+        if (nd.type !== "chest" && nd.type !== "relic") return;
+        nd.ready = true;
+        if (nd.badge) nd.badge.visible = true;
+        nd.group.visible = true;
       });
 
       gsap.fromTo(islandGroup.position, { y: -0.2 }, { y: 0, duration: 0.7, ease: "elastic.out(1, 0.5)" });
       showToast(
         maturedCount > 0
-          ? `Day ${state.day} dawned! ${maturedCount} crops matured + fresh Honey & Crystals!`
-          : `Good morning, Day ${state.day}! Honey, Chest & Crystals refreshed.`,
+          ? `Day ${state.day} dawned! ${maturedCount} crops matured.`
+          : `Good morning, Day ${state.day}! Daily chest and treasures refreshed.`,
         "sprout"
       );
       updateHud();
@@ -5855,7 +5824,16 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       if (!["axe", "pickaxe"].includes(state.selectedTool)) {
         consider(plots, applyPlotAction, () => true);
         consider(animals, interactWithAnimal, a => !a.jumping);
-        consider(worldNodes, interactWithNode, n => n.group.parent && n.group.visible && n.type !== "decor");
+        consider(worldNodes, interactWithNode, n => n.group.parent && n.group.visible && n.type !== "decor" && (!isResource(n) || n.ready));
+      }
+      // A spent node can be inspected, but must not steal the nearest ready action.
+      if (!best) {
+        if (state.selectedTool === "axe" || state.selectedTool === "auto")
+          consider(choppableTrees, interactWithTree, t => t.felled && t.root.parent);
+        if (state.selectedTool === "pickaxe" || state.selectedTool === "auto")
+          consider(oreNodes, interactWithOre, o => o.mined && o.group.parent);
+        if (!["axe", "pickaxe"].includes(state.selectedTool))
+          consider(worldNodes, interactWithNode, n => isResource(n) && !n.ready && n.group.parent);
       }
       if (best) best();
       else showToast("Move closer to a target for this tool.", "farmerWalk");
@@ -5872,6 +5850,8 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       const dt = Math.min(0.05, elapsed);
       lastTime = now;
       const tSec = now * 0.001;
+      tickResourceTimers(tSec);
+      drawResourceFeedback();
 
       if (cottageRoom.active) {
         tickMarket(tSec);
@@ -7323,6 +7303,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
   </script>
   <script src="scenery.js"></script>
   <script src="haven.js"></script>
+  <script src="resources.js"></script>
   <script src="playtest.js"></script>
   <script src="islands.js"></script>
   <script src="fishing.js"></script>
