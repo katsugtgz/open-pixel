@@ -4257,9 +4257,11 @@
       tool.renderOrder = 2;
       material.depthWrite = false;
       material.map = orientedArt(toolTexKey, pour ? dir > 0 : dir < 0);
-      const arm = toolArm(f);
+      const twoHands = isAxe ? axeGripRig(f) : null;
+      const arm = twoHands ? null : toolArm(f);
       if (arm) arm.visible = true;
-      f.spriteMat.map = arm ? orientedArt("farmerTorso", dir < 0) : SPRITE_TEX.farmerIdle;
+      f.spriteMat.map = twoHands ? orientedArt("farmerAxeTorso", dir < 0)
+        : arm ? orientedArt("farmerTorso", dir < 0) : SPRITE_TEX.farmerIdle;
       const clock = { time: 0 };
       let struck = false, swung = false;
       const clamp = x => Math.min(1, Math.max(0, x));
@@ -4291,12 +4293,15 @@
         const hand = sx + length * Math.sin(turn);
         const height = sy - length * Math.cos(turn);
 
-        if (arm) {
-          anchor(arm, sx, sy, 0.045);
-          arm.material.rotation = turn;
-          arm.scale.set(0.14, length * 1.17, 1);
+        if (twoHands) poseAxeGrip(twoHands, tool, anchor, dir, lean, bend, wind, drive);
+        else {
+          if (arm) {
+            anchor(arm, sx, sy, 0.045);
+            arm.material.rotation = turn;
+            arm.scale.set(0.14, length * 1.17, 1);
+          }
+          anchor(tool, hand, height, 0.035);
         }
-        anchor(tool, hand, height, 0.035);
         if (!swung && heavy && t >= impact * 0.56) {
           swung = true;
           playSfx("swing");
@@ -4329,6 +4334,7 @@
       const f = farmerObj;
       f.toolSprite.visible = false;
       if (f.arm) f.arm.visible = false;
+      hideAxeGrip(f.axeGrip);
       f.acting = false;
       f.spriteMat.rotation = 0;
       f.spriteMat.map = SPRITE_TEX.farmerIdle;
@@ -7422,6 +7428,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
   <script src="haven.js"></script>
   <script src="handgather.js"></script>
   <script src="resources.js"></script>
+  <script src="axegrip.js"></script>
   <script src="playtest.js"></script>
   <script src="reserveart.js"></script>
   <script src="reserve.js"></script>
