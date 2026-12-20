@@ -10646,9 +10646,9 @@ const cloudroot = (() => {
   const destination=(key)=>({grove:'Timber Grove',glade:'Honeycap Glade',ridge:'Prism Ridge',dock:'Skyhaven lift'})[key];
   let nav, accessibleBoard, homePort;
   function offerBoard(offer){if(accessibleBoard)accessibleBoard.hidden=!offer||inside();}
-  const focus=(x,z,dist=11.9)=>{
+  const focus=(x,z,dist=11.9,azimuth=.18)=>{
     gsap.killTweensOf(camState);
-    Object.assign(camState,{targetX:x,targetY:.85,targetZ:z,azimuth:.18,polar:.92,distance:dist});
+    Object.assign(camState,{targetX:x,targetY:.85,targetZ:z,azimuth,polar:.92,distance:dist});
     updateCameraFromState();
   };
   function view(){
@@ -10669,7 +10669,8 @@ const cloudroot = (() => {
     const [x,z]=outward?[50.8,4.45]:[home[0]-.86,home[1]+1.09];
     pendingPlots.length=0; queuedWalk=null; clearMovement();resourceHover=resourceFocus=null;
     walkFarmerSmart(x,z,'farmerIdle',()=>{
-      view();focus(x,z);targetHint(null);playSfx('chest');updateHud();
+      // Look across the lift platform on return, not through the oak canopy.
+      view();focus(x,z,11.9,outward ? .18 : -1.25);targetHint(null);playSfx('chest');updateHud();
       showToast(outward?'Cloudroot Reserve · Timber west, ore east. Follow the signposts.':'Home again · Your gathered materials are in your inventory.',outward?'woodLog':'crestEmblem');
     },true);
   }
@@ -12327,10 +12328,10 @@ function storyPage(v) {
     quest = economy.stories[id][stage];
   const message =
     v.rep >= 9
-      ? 'All nine stories complete · The sky lanes are open'
+      ? 'All nine stories complete · Thank you for delivering every letter!'
       : v.rep >= 6
-        ? 'The Skywhale is home! · ' + v.rep + '/9 stories'
-        : v.rep + '/6 letters · Bring the Skywhale home';
+        ? 'The Skywhale is home! · ' + v.rep + '/9 stories · ' + (9-v.rep) + (v.rep===8?' letter left':' letters left')
+        : v.rep + '/6 letters to bring the Skywhale home · ' + v.rep + '/9 stories';
   const intro =
     '<div id="skyIllustration"><canvas width="216" height="36"></canvas><div><small>THE LOST AIRSHIP</small><h3>' +
     message +
@@ -13111,7 +13112,7 @@ function initMarket() {
       closeModal('villageModal');
       document.querySelector('[data-cam="iso"]').click();
       applyTimeOfDay(2, true);
-      showToast('The Skywhale is home! Fly from Village → Stories.', 'lantern');
+      showToast('Skywhale flights unlocked! Fly from Village → Stories. 3 letters left.', 'lantern');
       showToast(msg, 'questScroll');
     }
   };
@@ -14937,7 +14938,7 @@ const district = (() => {
     const world=new THREE.Scene(), view=new THREE.OrthographicCamera(-8,8,5,-5,.1,100);
     const root=new THREE.Group(), materials=new Set(),geometries=new Set(),ticks=[],targets=[];
     const cache=new Map(),cube=new THREE.BoxGeometry();
-    const a=active={kind,indoor,world,view,root,materials,geometries,targets,ticks,action,
+    const a=active={kind,indoor,brambleYard:kind==='yard'&&!options.copper,world,view,root,materials,geometries,targets,ticks,action,
       yaw:indoor?.16:.11,zoom:1,time:0,focus:0,pulse:0,first:true};
     document.body.classList.add('away');
     world.background=new THREE.Color(indoor?(kind==='forge'?0x302339:0x263540):options.copper?0xffbe89:0x8dddef);
@@ -15091,7 +15092,10 @@ const district = (() => {
     view.left=-half;view.right=half;view.top=half/ratio;view.bottom=-view.top;
     view.updateProjectionMatrix();
     const follow=Math.max(0,6.8-half);
-    const aim=THREE.MathUtils.clamp(x*.87,-follow-.35,follow+.35);
+    // On a portrait screen the dock and six beds sit on opposite sides of the view.
+    // Lead left from the wharf entrance; walking to another target eases back to actor follow.
+    const bedLead=a.brambleYard ? 1.5*THREE.MathUtils.clamp((.85-ratio)/.25,0,1)*Math.max(0,1-Math.abs(x)/4) : 0;
+    const aim=THREE.MathUtils.clamp(x*.87-bedLead,-follow-.35,follow+.35);
     const amount=a.first?1:1-Math.exp(-5*dt);
     a.focus+=(aim-a.focus)*amount;
     a.first=false;

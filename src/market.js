@@ -150,10 +150,10 @@ function storyPage(v) {
     quest = economy.stories[id][stage];
   const message =
     v.rep >= 9
-      ? 'All nine stories complete · The sky lanes are open'
+      ? 'All nine stories complete · Thank you for delivering every letter!'
       : v.rep >= 6
-        ? 'The Skywhale is home! · ' + v.rep + '/9 stories'
-        : v.rep + '/6 letters · Bring the Skywhale home';
+        ? 'The Skywhale is home! · ' + v.rep + '/9 stories · ' + (9-v.rep) + (v.rep===8?' letter left':' letters left')
+        : v.rep + '/6 letters to bring the Skywhale home · ' + v.rep + '/9 stories';
   const intro =
     '<div id="skyIllustration"><canvas width="216" height="36"></canvas><div><small>THE LOST AIRSHIP</small><h3>' +
     message +
@@ -934,7 +934,7 @@ function initMarket() {
       closeModal('villageModal');
       document.querySelector('[data-cam="iso"]').click();
       applyTimeOfDay(2, true);
-      showToast('The Skywhale is home! Fly from Village → Stories.', 'lantern');
+      showToast('Skywhale flights unlocked! Fly from Village → Stories. 3 letters left.', 'lantern');
       showToast(msg, 'questScroll');
     }
   };

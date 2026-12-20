@@ -63,7 +63,7 @@ const district = (() => {
     const world=new THREE.Scene(), view=new THREE.OrthographicCamera(-8,8,5,-5,.1,100);
     const root=new THREE.Group(), materials=new Set(),geometries=new Set(),ticks=[],targets=[];
     const cache=new Map(),cube=new THREE.BoxGeometry();
-    const a=active={kind,indoor,world,view,root,materials,geometries,targets,ticks,action,
+    const a=active={kind,indoor,brambleYard:kind==='yard'&&!options.copper,world,view,root,materials,geometries,targets,ticks,action,
       yaw:indoor?.16:.11,zoom:1,time:0,focus:0,pulse:0,first:true};
     document.body.classList.add('away');
     world.background=new THREE.Color(indoor?(kind==='forge'?0x302339:0x263540):options.copper?0xffbe89:0x8dddef);
@@ -217,7 +217,10 @@ const district = (() => {
     view.left=-half;view.right=half;view.top=half/ratio;view.bottom=-view.top;
     view.updateProjectionMatrix();
     const follow=Math.max(0,6.8-half);
-    const aim=THREE.MathUtils.clamp(x*.87,-follow-.35,follow+.35);
+    // On a portrait screen the dock and six beds sit on opposite sides of the view.
+    // Lead left from the wharf entrance; walking to another target eases back to actor follow.
+    const bedLead=a.brambleYard ? 1.5*THREE.MathUtils.clamp((.85-ratio)/.25,0,1)*Math.max(0,1-Math.abs(x)/4) : 0;
+    const aim=THREE.MathUtils.clamp(x*.87-bedLead,-follow-.35,follow+.35);
     const amount=a.first?1:1-Math.exp(-5*dt);
     a.focus+=(aim-a.focus)*amount;
     a.first=false;

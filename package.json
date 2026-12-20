@@ -44,12 +44,13 @@
     "test:coop": "node tests/cooperative.js",
     "test:menu-focus": "node tests/menu-focus.js",
     "test:story-input": "node tests/story-input.js && LETTER_FULL=1 node tests/story-input.js && LETTER_INPUT=keyboard node tests/story-input.js && LETTER_INPUT=touch node tests/story-input.js",
-    "test:all": "npm test && npm run test:story-input && npm run test:menu-focus && npm run test:district && npm run test:cellar-depth && npm run test:npc && npm run test:smith && npm run test:starfall && npm run test:bramble-face && npm run test:wharf-garden && npm run test:ferry-tools && npm run test:outing && npm run test:week && npm run test:stress && npm run test:cloudroot",
+    "test:all": "npm test && npm run test:story-input && npm run test:menu-focus && npm run test:district && npm run test:cellar-depth && npm run test:npc && npm run test:smith && npm run test:starfall && npm run test:bramble-face && npm run test:wharf-garden && npm run test:ferry-tools && npm run test:outing && npm run test:week && npm run test:stress && npm run test:cloudroot && npm run test:team-three-clarity",
     "test:saves": "node tests/saves.js",
     "build": "npm run bundle",
     "site": "npm run bundle && node scripts/site.js",
     "test:cloudroot": "node tests/reserve.js && node tests/reserve-legacy.js && node tests/resource-face.js && npm run test:cloudroot-art",
-    "test:cloudroot-art": "node tests/reserve-scenery.js"
+    "test:cloudroot-art": "node tests/reserve-scenery.js",
+    "test:team-three-clarity": "node tests/team-three-clarity.js story && node tests/team-three-clarity.js landing && node tests/team-three-clarity.js garden"
   },
   "dependencies": {
     "express": "^4.21.2"

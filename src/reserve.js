@@ -16,9 +16,9 @@ const cloudroot = (() => {
   const destination=(key)=>({grove:'Timber Grove',glade:'Honeycap Glade',ridge:'Prism Ridge',dock:'Skyhaven lift'})[key];
   let nav, accessibleBoard, homePort;
   function offerBoard(offer){if(accessibleBoard)accessibleBoard.hidden=!offer||inside();}
-  const focus=(x,z,dist=11.9)=>{
+  const focus=(x,z,dist=11.9,azimuth=.18)=>{
     gsap.killTweensOf(camState);
-    Object.assign(camState,{targetX:x,targetY:.85,targetZ:z,azimuth:.18,polar:.92,distance:dist});
+    Object.assign(camState,{targetX:x,targetY:.85,targetZ:z,azimuth,polar:.92,distance:dist});
     updateCameraFromState();
   };
   function view(){
@@ -39,7 +39,8 @@ const cloudroot = (() => {
     const [x,z]=outward?[50.8,4.45]:[home[0]-.86,home[1]+1.09];
     pendingPlots.length=0; queuedWalk=null; clearMovement();resourceHover=resourceFocus=null;
     walkFarmerSmart(x,z,'farmerIdle',()=>{
-      view();focus(x,z);targetHint(null);playSfx('chest');updateHud();
+      // Look across the lift platform on return, not through the oak canopy.
+      view();focus(x,z,11.9,outward ? .18 : -1.25);targetHint(null);playSfx('chest');updateHud();
       showToast(outward?'Cloudroot Reserve · Timber west, ore east. Follow the signposts.':'Home again · Your gathered materials are in your inventory.',outward?'woodLog':'crestEmblem');
     },true);
   }
