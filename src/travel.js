@@ -292,9 +292,9 @@ const journey = (() => {
     const tx=Math.min(320-limit,Math.max(limit,px));
     let low=116,high=175;
     if(scene==='yard'){
-      // Bramblebank has a projecting gable. Stop on its extended front tread,
-      // not inside the doorway; selecting the door still crosses into the studio.
-      low=Math.abs(tx-160)<20?(key==='bramble'?105:95):113;
+      // Stop on the outer tread at both projecting gables. The door action
+      // still opens the workshop; WASD/touch walking cannot tuck into the wall.
+      low=Math.abs(tx-160)<20?105:113;
       high=Math.abs(tx-160)<30?180:150;
       // Stop beside the actual addressed row; do not walk through the cottage.
       if(key==='bramble'&&tx>=30&&tx<=109)low=87;
