@@ -50,7 +50,7 @@
     "site": "npm run bundle && node scripts/site.js",
     "test:cloudroot": "node tests/reserve.js && node tests/reserve-legacy.js && node tests/resource-face.js && npm run test:cloudroot-art",
     "test:cloudroot-art": "node tests/reserve-scenery.js",
-    "test:team-three-clarity": "node tests/team-three-clarity.js story && node tests/team-three-clarity.js landing && node tests/team-three-clarity.js garden"
+    "test:team-three-clarity": "node tests/team-three-clarity.js story && node tests/team-three-clarity.js landing && node tests/team-three-clarity.js garden && node tests/team-three-clarity.js field"
   },
   "dependencies": {
     "express": "^4.21.2"

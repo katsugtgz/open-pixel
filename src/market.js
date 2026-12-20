@@ -153,7 +153,7 @@ function storyPage(v) {
       ? 'All nine stories complete · Thank you for delivering every letter!'
       : v.rep >= 6
         ? 'The Skywhale is home! · ' + v.rep + '/9 stories · ' + (9-v.rep) + (v.rep===8?' letter left':' letters left')
-        : v.rep + '/6 letters to bring the Skywhale home · ' + v.rep + '/9 stories';
+        : v.rep + '/6 letters · Bring the Skywhale home · ' + v.rep + '/9 stories';
   const intro =
     '<div id="skyIllustration"><canvas width="216" height="36"></canvas><div><small>THE LOST AIRSHIP</small><h3>' +
     message +

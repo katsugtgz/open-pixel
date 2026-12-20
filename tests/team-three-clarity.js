@@ -49,5 +49,23 @@ async function garden({page,act,shot}){
   await page.touchscreen.tap(points[0].x,points[0].y);
   await page.waitForFunction(()=>brambleGarden.beds[0].status==='planted');
 }
-session(({story,landing,garden})[task],task==='garden'?{hasTouch:true,viewport:{width:390,height:844}}:{})
+async function field({page,act,shot}){
+  await act(['tool','seed_carrot']);await act(['camera','farm']);
+  const samples=await page.evaluate(()=>{
+    const p=plots[20],ray=new THREE.Raycaster(),cameraSpace=new THREE.Vector2(),point=new THREE.Vector3();
+    const out=[]; for(const dx of [-.4,0,.4])for(const dz of [-.4,0,.4]){
+      point.set(p.x+dx,.59,p.z+dz).project(camera);
+      const x=Math.round((1+point.x)*innerWidth/2),y=Math.round((1-point.y)*innerHeight/2);
+      ray.setFromCamera(cameraSpace.set(2*x/innerWidth-1,1-2*y/innerHeight),camera);
+      const hit=ray.intersectObjects(interactables,false).find(o=>canTarget(o.object.userData))?.object.userData;
+      out.push({x,y,id:hit?.node?.type||hit?.kind,plot:hit?.plot?.index,canvas:document.elementFromPoint(x,y)===byId('webglCanvas')});
+    }return out;
+  });
+  console.log(JSON.stringify(samples));await shot('farm-and-lift');
+  assert(samples.every(q=>q.id==='plot' && q.plot===20 && q.canvas),'Bed 20 must win clicks at its centre and corners in the Farm view');
+  await page.mouse.click(samples[4].x,samples[4].y);
+  await page.waitForFunction(()=>plots[20].cropType==='carrot');
+  assert.equal((await act(['state'])).gold,154,'Exactly one carrot was planted, not a lift trip');
+}
+session(({story,landing,garden,field})[task],task==='garden'?{hasTouch:true,viewport:{width:390,height:844}}:{})
   .then(()=>console.log('PASS '+task)).catch(e=>{console.error(e);process.exitCode=1});

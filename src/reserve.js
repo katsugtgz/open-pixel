@@ -9,7 +9,10 @@ const cloudroot = (() => {
   ];
   const bridges=[{x:45,z:0,length:2.8,east:true,y:.5},{x:59,z:0,length:2.8,east:true,y:.5}];
   const stops={grove:[38,1.45],glade:[51.7,.75],ridge:[66,1.45],dock:[50.8,4.25]};
-  const home=[-8.75,1.85], dock=[52,3.8];
+  // Keep the lift beyond the farm's near-left corner: neither its sign nor hitbox
+  // should steal a tap intended for the soil when seen from the Farm camera.
+  const home=[-9.35,2.7], dock=[52,3.8];
+  const homeLanding=[-9.61,3.58];
   const inWorld=x=>x>=31&&x<=73;
   const inside=()=>inWorld(farmerObj.x);
   const title='Cloudroot Reserve';
@@ -36,7 +39,7 @@ const cloudroot = (() => {
   function enter(node){
     if(hasDialog()||activeCast||mailFlight||state.pendingPlacement||inWorld(node.x)!==inside())return;
     const outward=!inside();
-    const [x,z]=outward?[50.8,4.45]:[home[0]-.86,home[1]+1.09];
+    const [x,z]=outward?[50.8,4.45]:homeLanding;
     pendingPlots.length=0; queuedWalk=null; clearMovement();resourceHover=resourceFocus=null;
     walkFarmerSmart(x,z,'farmerIdle',()=>{
       // Look across the lift platform on return, not through the oak canopy.
