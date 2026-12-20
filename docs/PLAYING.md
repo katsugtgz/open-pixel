@@ -102,3 +102,9 @@ Choose **Track** beside a Guild quest, story letter, daily order or the vintage 
 ## Visiting a friend
 
 On a private LAN host, join the same Co-op room. The owner turns on **Allow garden invitations** and chooses **Invite** beside a connected farmer. The guest selects **Visit** and taps a blue bed to water one dry growing crop. This gives the same one-time dry-bed boost for free, with no XP. The last stage still takes time. Harvest and inventory stay with the owner. Each invitation allows one watering. Choose **Revoke** to close the view. After a connection loss, invite again. Public and offline solo games do not offer LAN visits.
+
+### The ferry pier and Bramblebank beds
+
+At **Falls & Ferry Pier**, tap the FERRY sign beside (not on) the fishing rod. Choose **Bramblebank** or **Copperwick**. Both rides are free, without a ticket or story requirement. **Home** returns you to the homestead. Only the lookout trails require the first story letter; the Travel page and return ticket still work.
+
+Bramblebank’s six prepared beds are personal to your save. Pick a seed and tap a bed: watch the farmer approach and scatter seeds. In Auto, a second visit waters a dry sprout and a ripe crop can be picked. Watering an already-wet crop does not accelerate it or spend energy. For precise actions, choose Plant, Water or Harvest; **Choose a bed** provides a keyboard-friendly alternative to tapping the ground. Use the bed’s countdown, explore, and return: crops use the home growth clock, seed supply, energy, bag and overflow chest. **Mira’s daily basket** still grants its separate once-a-day forage; neither it nor Copperwick’s hives are seed beds. LAN guests still help only on the 25 homestead plots.

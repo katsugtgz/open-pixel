@@ -16,6 +16,7 @@ const journey = (() => {
     honey:['Wax candles','The lights smell like honey. Even the bees follow them home.']
   };
   let key, scene, time, x, y, goal, lastStep, note, facing, speaking;
+  let selectedBed=null, tending=null, bedMessage='';
   let favourite=preference('ferryStar',null), ticket=preference('ferryTicket',null);
   const validStop = id => typeof id==='string' && Object.hasOwn(stops,id);
   if(!validStop(favourite)) favourite=null;
@@ -38,7 +39,12 @@ const journey = (() => {
         <button data-zone="yard">Wharf</button><button data-zone="house"></button><button data-zone="lookout"></button>
       </nav>
       <div class="roomDock">
-        <div id="visitLine" role="status"></div><div id="visitGifts" hidden></div>
+        <div id="visitLine" role="status"></div>
+        <div id="gardenTools" hidden><span>Garden · tap a bed</span>
+          <label>Tool <select id="gardenTool"><option value="auto">Auto</option><option value="seed">Plant</option><option value="water">Water</option><option value="harvest">Harvest</option></select></label>
+          <label>Seed <select id="gardenSeed"></select></label>
+          <details><summary>Choose a bed</summary><div id="bedButtons"></div></details>
+          <small id="bedState"></small></div><div id="visitGifts" hidden></div>
         <button id="visitLater" hidden>Maybe later</button>
         <footer><div id="visitBag"></div><button id="visitGather"></button><button id="visitTalk"></button>
           <button id="visitOther"></button><button id="visitMake">Workshop</button></footer>
@@ -48,6 +54,29 @@ const journey = (() => {
   document.body.append(modal);
   district.bind(byId('visitScene'));
   bindRoomFold(modal);
+  for(const [seed,crop] of Object.entries(CROPS)){
+    byId('gardenSeed').add(new Option(crop.name+' · '+crop.cost+'G',seed));
+  }
+  byId('gardenSeed').value='popberry';
+  for(let i=0;i<brambleGarden.count;i++){
+    const button=document.createElement('button');
+    button.textContent='Bed '+(i+1);button.onclick=()=>approachBed(i);
+    byId('bedButtons').append(button);
+  }
+  function approachBed(i){
+    if(key!=='bramble'||scene!=='yard'||tending||!Number.isInteger(i)||i<0||i>=brambleGarden.count)return;
+    const [bx,bz]=brambleGarden.pos(i);selectedBed=i;bedMessage='';
+    const action=brambleGarden.intent(i,byId('gardenTool').value,byId('gardenSeed').value);
+    // Capture intent at input. A double-tap can't turn a seed action into a water action in flight.
+    walk((bx-.06)*25+160,(bz+.63)*16+130,action?'bed/'+i+'/'+action:'inspectBed');
+    updateBedLine();
+  }
+  function updateBedLine(){
+    if(selectedBed==null)return;
+    const line=brambleGarden.label(selectedBed);
+    byId('bedState').textContent=(bedMessage?bedMessage+' ':'')+line;
+    for(const [i,b] of [...byId('bedButtons').children].entries())b.setAttribute('aria-label',brambleGarden.label(i));
+  }
   const done = id => !!state.village.visits?.[id];
   const keepsake = () => state.village.keepsakes?.[key];
   const pier = document.createElement('dialog');
@@ -107,6 +136,7 @@ const journey = (() => {
       {copper,gift:keepsake(),picked:done(key)},interact);
   }
   function interact(hit){
+    if(hit.id?.startsWith('bed:'))return approachBed(Number(hit.id.slice(4)));
     switch(hit.id){
       case 'exit':return scene==='yard'?walk(160,177,'home'):route('yard');
       case 'door':return route('house');
@@ -132,9 +162,10 @@ const journey = (() => {
       b.textContent=(zone==='lookout' && !state.village.rep?'🔒 ':'')+(stop[zone] || 'Wharf');
       b.setAttribute('aria-current',scene===zone);
     }
+    byId('gardenTools').hidden=!yard||key!=='bramble';
     byId('visitGather').hidden=!yard;
     byId('visitGather').disabled=done(key);
-    byId('visitGather').textContent=done(key)?'Picked today':stop.verb+' · 2⚡';
+    byId('visitGather').textContent=done(key)?'Picked today':(key==='bramble'?'Mira’s daily basket':stop.verb)+' · 2⚡';
     byId('visitName').textContent=yard?stop.name:stop[scene];
     byId('visitTalk').textContent=house?'Talk to '+stop.resident:!yard?'Ring bell':
       key==='copper' && owned('wine') && !done('cellar')?'Give wine · 165G':'Talk to '+stop.host;
@@ -157,7 +188,7 @@ const journey = (() => {
     }
     if(scene==='lookout')return s.lookout+' · '+(gift?s.resident+' brought your '+designs[gift][0].toLowerCase()+' up here.':'Ring the bell over the valley. Visit '+s.resident+' to decorate the trail.');
     if(gift)return s.host+' · '+s.resident+' showed me your '+designs[gift][0].toLowerCase()+'. You should see the trail!';
-    return key==='bramble'?'Mira · “Help yourself to a basket. Pip keeps bees across the water.”':
+    return key==='bramble'?'Mira · “These six beds are yours. Tap one to plant. My daily basket is beside them.”':
       'Pip · “I’ll pay 165G for one bottle of Pop Berry Wine each day.”';
   }
   function enter(zone){
@@ -166,7 +197,7 @@ const journey = (() => {
       refresh();
       return;
     }
-    scene=zone;
+    scene=zone;selectedBed=tending=null;bedMessage='';byId('bedState').textContent='';
     x=zone==='lookout'?31:160; y=zone==='lookout'?143:169;
     time=lastStep=0; speaking=false;
     showRoomHud(modal);
@@ -194,7 +225,7 @@ const journey = (() => {
   function home(tab){
     ticket={id:key,scene};
     savePreference('ferryTicket',ticket);
-    key=scene=goal=null;held.clear();
+    key=scene=goal=selectedBed=tending=null;held.clear();
     district.dispose();
     putClockBack();
     closeModal('visitModal');
@@ -206,7 +237,13 @@ const journey = (() => {
     else enter('yard');
   }
   function arrive(action){
-    if(!action)return;
+    if(!action || action==='inspectBed')return;
+    if(action.startsWith('bed/')){
+      const [,id,verb]=action.split('/');
+      tending={i:Number(id),verb,elapsed:0,applied:false};
+      district.react(verb.split(':')[0]+':'+id);
+      return;
+    }
     if(['yard','house','lookout'].includes(action))return enter(action);
     if(action==='home')return home();
     let result;
@@ -257,12 +294,15 @@ const journey = (() => {
     if(scene==='yard'){
       low=Math.abs(tx-160)<20?95:113;
       high=Math.abs(tx-160)<30?180:150;
+      // Stop beside the actual addressed row; do not walk through the cottage.
+      if(key==='bramble'&&tx>=30&&tx<=109)low=87;
     }else if(scene==='lookout'){
       low=125;high=149;
     }
     return [tx,Math.min(high,Math.max(low,py))];
   }
   function walk(px,py,action){
+    if(tending)return;
     if(speaking && !action?.startsWith('gift:')){speaking=false;note=welcome();refresh();}
     const [tx,ty]=bound(px,py);
     const cross=scene==='yard' && (y<109 || y>150 || ty<109 || ty>150);
@@ -293,7 +333,16 @@ const journey = (() => {
     const dx=down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')+pad[0];
     const dy=down('ArrowDown','KeyS')-down('ArrowUp','KeyW')+pad[1];
     const step=dt*115, manual=dx || dy;
-    if(manual){
+    if(tending){
+      tending.elapsed+=dt;
+      if(!tending.applied&&tending.elapsed>=.32){
+        tending.applied=true;
+        bedMessage=brambleGarden.perform(tending.i,tending.verb,Date.now());
+        if(bedMessage)updateHud();
+        refresh();updateBedLine();
+      }
+      if(tending.elapsed>=.78)tending=null;
+    }else if(manual){
       goal=null;
       move(dx,dy,step);
     }else if(goal){
@@ -307,13 +356,14 @@ const journey = (() => {
         }
       }else move(tx-x,ty-y,step);
     }
+    if(Math.floor(time)!==Math.floor(prev))updateBedLine();
     if(Math.floor(time)!==Math.floor(prev))byId('visitStats').textContent=state.gold+'G · '+state.village.energy+' energy';
     district.step(dt,...local(x,y),facing,!!(goal||manual),goal&&local(goal.tx,goal.ty));
   }
   byId('visitHome').onclick=()=>home();
   byId('visitMake').onclick=()=>home('make');
   byId('visitOther').onclick=()=>start(stops[key].other);
-  byId('visitGather').onclick=()=>walk(70,128,'gather');
+  byId('visitGather').onclick=()=>walk(key==='bramble'?30:70,128,'gather');
   byId('visitTalk').onclick=()=>{
     if(scene==='house'){showRoomHud(modal);walk(145,124,'talk');}
     else if(scene==='lookout')walk(257,138,'bell');
@@ -360,6 +410,14 @@ const journey = (() => {
     if(scene==='house' && key==='copper' && x<137)return walk(98,127,'anvil');
     if(scene==='lookout' && x<70)return route('yard');
     if(scene!=='yard')return byId('visitTalk').click();
+    if(key==='bramble'&&x>=30&&x<110&&y<115){
+      let nearest=0,dist=Infinity;
+      for(let i=0;i<6;i++){
+        const [bx,bz]=brambleGarden.pos(i),d=Math.hypot(bx*25+160-x,(bz+.63)*16+130-y);
+        if(d<dist){nearest=i;dist=d;}
+      }
+      return approachBed(nearest);
+    }
     if(x<113)return byId('visitGather').click();
     if(x>272)return route('lookout');
     if(x>204)return byId('visitTalk').click();
@@ -408,6 +466,7 @@ const journey = (() => {
   }
   window.addEventListener('keydown',e=>{
     if(!key)return;
+    if(e.target.matches('select') && e.key!=='Escape')return;
     e.stopImmediatePropagation();
     if(e.code==='KeyH'&&!e.repeat)modal.querySelector('.foldRoom').click();
     else if(e.key==='Escape'){
@@ -431,6 +490,6 @@ const journey = (() => {
   window.addEventListener('keyup',e=>held.delete(e.code));
   window.addEventListener('blur',()=>held.clear());
   return {page,start,tick,sign,board,boardingPad:()=>padInput(true),get active(){return key;},
-    get walking(){return !!goal;}, get position(){return [x,y];}, get scene(){return scene;},
+    get walking(){return !!goal||!!tending;}, get position(){return [x,y];}, get scene(){return scene;},
     get favourite(){return favourite;}};
 })();

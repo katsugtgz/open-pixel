@@ -747,7 +747,7 @@ function tickMarket(t) {
   const v = state.village,
     now = Date.now();
   const changed = economy.recover(v, now);
-  let grown = false;
+  let grown = brambleGarden.advance(now);
   for (const p of plots) {
     if (economy.grow(p, now)) {
       refreshPlotVisual(p, true);

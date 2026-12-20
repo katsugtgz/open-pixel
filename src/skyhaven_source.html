@@ -5000,6 +5000,8 @@
         }
       });
 
+      brambleGarden.dawn(Date.now());
+
       // 3. Regrow Felled Timber Trees, Crystal Ore Boulders, Beehives & Mushrooms!
       choppableTrees.forEach((tr) => {
         if (tr.felled) {
@@ -6634,7 +6636,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         quarry: "Starfall Quarry", orchard: "Amber Orchard", bay: "Tidewatch Bay", atlas: "Map",
         iso: "Overview", farm: "5×5 Farm", cottage: "Cottage",
         pasture: "Windmill", mountain: "Mountain", uppersky: "Upper Sky",
-        sakura: "Sakura Isle", falls: "Falls & Pier"
+        sakura: "Sakura Isle", falls: "Falls & Ferry Pier"
       };
 
       function toggleWasdControlMode() {
@@ -7340,6 +7342,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
   <script src="market.js"></script>
   <script src="villagers.js"></script>
   <script src="cooperative.js"></script>
+  <script src="bramble.js"></script>
   <script src="wharfs.js"></script>
   <script src="interiors.js"></script>
   <script src="district.js"></script>
