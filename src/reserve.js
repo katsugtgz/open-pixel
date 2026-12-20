@@ -14,7 +14,8 @@ const cloudroot = (() => {
   const inside=()=>inWorld(farmerObj.x);
   const title='Cloudroot Reserve';
   const destination=(key)=>({grove:'Timber Grove',glade:'Honeycap Glade',ridge:'Prism Ridge',dock:'Skyhaven lift'})[key];
-  let nav;
+  let nav, accessibleBoard, homePort;
+  function offerBoard(offer){if(accessibleBoard)accessibleBoard.hidden=!offer||inside();}
   const focus=(x,z,dist=11.9)=>{
     gsap.killTweensOf(camState);
     Object.assign(camState,{targetX:x,targetY:.85,targetZ:z,azimuth:.18,polar:.92,distance:dist});
@@ -22,7 +23,7 @@ const cloudroot = (() => {
   };
   function view(){
     if (!nav)return;
-    nav.hidden=!inside();
+    nav.hidden=!inside();offerBoard(false);
     if (!inside())nav.open=false;
     byId('activeCamLabel').textContent=inside()?title:'Trailhead';
     for(const b of document.querySelectorAll('.cam-preset-btn'))b.classList.remove('active-tool');
@@ -48,6 +49,11 @@ const cloudroot = (() => {
       Object.keys(stops).map(key=>'<button type="button" data-reserve-way="'+key+'">'+destination(key)+'</button>').join('')+
       '</nav><small>Walk to a clearing. Tap its resources to gather. Use the lift at the landing to return.</small>';
     document.body.appendChild(nav);
+    accessibleBoard=document.createElement('button');
+    accessibleBoard.id='boardCloudroot';accessibleBoard.hidden=true;accessibleBoard.type='button';
+    accessibleBoard.textContent='Walk to lift & board';
+    accessibleBoard.onclick=()=>{if(homePort&&!inside()&&!hasDialog()&&!state.pendingPlacement&&!activeCast)interactWithNode(homePort);};
+    document.body.appendChild(accessibleBoard);
     nav.addEventListener('click',e=>{
       const key=e.target.closest('button')?.dataset.reserveWay;if(!Object.hasOwn(stops,key)||!inside()||hasDialog())return;
       nav.open=false;
@@ -103,6 +109,7 @@ const cloudroot = (() => {
     const hit=new THREE.Mesh(new THREE.BoxGeometry(1.78,2.2,1.1),new THREE.MeshBasicMaterial({visible:false}));
     hit.position.set(x,y+1.1,z);group.add(hit);
     const node={x,z,type:'reserveGate',label:atHome?'Cloudroot Reserve · board trail lift':'Skyhaven · return home',ready:true,group};
+    if(atHome)homePort=node;
     hit.userData={kind:'node',node};worldNodes.push(node);interactables.push(hit);
   }
   function build({islet,box,plant,group,solid,addWorldProp,addOreBoulder,addVoxelTree}){
@@ -189,5 +196,5 @@ const cloudroot = (() => {
     }
     port(group,...home,true);port(group,...dock,false);ui();
   }
-  return {isles,bridges,inWorld,inside,save,valid,restore,follow,enter,build};
+  return {isles,bridges,inWorld,inside,save,valid,restore,follow,enter,build,offerBoard};
 })();

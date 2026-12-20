@@ -46,7 +46,7 @@
     "test:saves": "node tests/saves.js",
     "build": "npm run bundle",
     "site": "npm run bundle && node scripts/site.js",
-    "test:cloudroot": "node tests/reserve.js && node tests/reserve-legacy.js"
+    "test:cloudroot": "node tests/reserve.js && node tests/reserve-legacy.js && node tests/resource-face.js"
   },
   "dependencies": {
     "express": "^4.21.2"

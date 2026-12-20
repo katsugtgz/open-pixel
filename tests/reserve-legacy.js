@@ -21,7 +21,10 @@ session(async({page,act,snapshot})=>{
   const v=await values();
   assert.equal(v.oldTree,1);assert.equal(v.oldOre,0);assert.equal(v.oldClock,deadline);assert.deepEqual(v.trees,[3,3,3]);assert.deepEqual(v.ore,[2,2,2]);
   assert.equal(v.homes,v.save.trees.length);assert.equal(v.save.trees.length,save.trees.length);assert.equal(v.save.rocks.length,save.rocks.length);assert.equal(v.save.reserve.position,null);
-  await act(['camera','trailhead']);await act(['hit','reserveGate:0']);
+  await act(['camera','trailhead']);
+  // The custom oak overlaps the lift in this older layout. The accessible action
+  // still walks to the same physical platform without moving/deleting that oak.
+  await act(['click','#boardCloudroot']);
   await page.locator('#reserveNav summary').click();await act(['click','[data-reserve-way=grove]']);
   const got=await snapshot();
   const id=Object.keys(got.targets).find(k=>k.startsWith('tree:')&&got.targets[k].x===37);

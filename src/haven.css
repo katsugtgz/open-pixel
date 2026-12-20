@@ -172,3 +172,5 @@ body:has(#cancelPlacement:not(.hidden)) #farmingHotbar,body.zen-hud :is(#hudTopC
 #reserveNav button{padding:5px 3px;min-height:36px;background:#375d50;border-radius:6px;color:#fff1cd}
 #reserveNav small{display:block;margin-top:4px;font-size:10px}
 @media(max-width:650px){#reserveNav{bottom:144px;right:6px;max-width:174px;padding:4px 8px}#reserveNav button{min-height:44px}}
+#boardCloudroot{position:fixed;right:8px;bottom:145px;z-index:15;max-width:168px;min-height:44px;padding:6px 10px;border:2px solid #59442d;border-radius:10px;color:#fff1ce;background:#35564b;font:bold 12px Nunito,system-ui,sans-serif}
+#boardCloudroot[hidden],.zen-hud #boardCloudroot,body:has([id$="Modal"]:not(.hidden),#ferryBoard[open]) #boardCloudroot{display:none}

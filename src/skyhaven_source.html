@@ -6687,6 +6687,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       });
       function focusFarmer(){
         if (state.remotionOpen) return;
+        cloudroot.offerBoard(false);
         gsap.killTweensOf(camState);
         gsap.to(camState,{targetX:farmerObj.x,targetZ:farmerObj.z,targetY:getTerrainHeight(farmerObj.x,farmerObj.z)+.85,
           distance:8.6,...farmerView(),duration:.65,ease:"power2.inOut",onUpdate:updateCameraFromState});
@@ -6698,6 +6699,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       const camBtns = document.querySelectorAll(".cam-preset-btn");
       function flyToCameraPreset(camKey) {
         if (state.remotionOpen) return;
+        cloudroot.offerBoard(camKey==="trailhead");
         if(cloudroot.inside()){focusFarmer();showToast("In Cloudroot: use the trail map or take the lift home.", "farmerWalk",true);return;}
         camBtns.forEach((b) => {
           if (b.dataset.cam === camKey) b.classList.add("active-tool");

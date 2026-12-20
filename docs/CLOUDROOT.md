@@ -1,6 +1,6 @@
 # Cloudroot Reserve
 
-From the home farm, look for the **Cloudroot lift** on the western edge. The camera shortcut shows the boarding platform; it does not transport you. Walk up and interact or tap the platform to board. The trip is free, including on day one. The **Home lift** returns you to the same trailhead.
+From the home farm, look for the **Cloudroot lift** on the western edge. The camera shortcut shows the boarding platform; it does not transport you. Walk up and interact or tap the platform to board. If trees from an old save cover the platform, choose its camera view and use **Walk to lift & board**; the farmer still walks the same route. The trip is free, including on day one. The **Home lift** returns you to the same trailhead.
 
 Three walking trails connect Timber Grove, Honeycap Glade and Prism Ridge. Tap an object in the world or approach it and interact. The trail map walks the farmer across the actual bridges; it never collects items.
 

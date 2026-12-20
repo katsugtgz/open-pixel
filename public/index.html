@@ -1752,6 +1752,8 @@ body:has(#cancelPlacement:not(.hidden)) #farmingHotbar,body.zen-hud :is(#hudTopC
 #reserveNav button{padding:5px 3px;min-height:36px;background:#375d50;border-radius:6px;color:#fff1cd}
 #reserveNav small{display:block;margin-top:4px;font-size:10px}
 @media(max-width:650px){#reserveNav{bottom:144px;right:6px;max-width:174px;padding:4px 8px}#reserveNav button{min-height:44px}}
+#boardCloudroot{position:fixed;right:8px;bottom:145px;z-index:15;max-width:168px;min-height:44px;padding:6px 10px;border:2px solid #59442d;border-radius:10px;color:#fff1ce;background:#35564b;font:bold 12px Nunito,system-ui,sans-serif}
+#boardCloudroot[hidden],.zen-hud #boardCloudroot,body:has([id$="Modal"]:not(.hidden),#ferryBoard[open]) #boardCloudroot{display:none}
 </style>
   <style>#villageButton {
   position: relative;
@@ -9133,6 +9135,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       });
       function focusFarmer(){
         if (state.remotionOpen) return;
+        cloudroot.offerBoard(false);
         gsap.killTweensOf(camState);
         gsap.to(camState,{targetX:farmerObj.x,targetZ:farmerObj.z,targetY:getTerrainHeight(farmerObj.x,farmerObj.z)+.85,
           distance:8.6,...farmerView(),duration:.65,ease:"power2.inOut",onUpdate:updateCameraFromState});
@@ -9144,6 +9147,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       const camBtns = document.querySelectorAll(".cam-preset-btn");
       function flyToCameraPreset(camKey) {
         if (state.remotionOpen) return;
+        cloudroot.offerBoard(camKey==="trailhead");
         if(cloudroot.inside()){focusFarmer();showToast("In Cloudroot: use the trail map or take the lift home.", "farmerWalk",true);return;}
         camBtns.forEach((b) => {
           if (b.dataset.cam === camKey) b.classList.add("active-tool");
@@ -10223,7 +10227,13 @@ const resourceSpecs = {
 };
 const depletedArt = {};
 let resourceHover, resourceFocus, resourceFocusUntil = 0, resourceScanAt = 0;
-const resourcePoint = new THREE.Vector3();
+const resourcePoint = new THREE.Vector3(), resourcePlayer = new THREE.Vector3();
+let resourceBadgeSize={width:180,height:65};
+const resourceBadgeResize=new ResizeObserver(entries=>{
+  const box=entries[0]?.borderBoxSize?.[0];
+  if(box?.inlineSize>0 && box.blockSize>0)resourceBadgeSize={width:box.inlineSize,height:box.blockSize};
+});
+resourceBadgeResize.observe(document.getElementById('resourceFocus'));
 const resourceType = (target) => target.crownGroup ? 'tree' : target.maxHp === 2 ? 'ore' : target.type;
 const isResource = (target) => !!target && Object.hasOwn(resourceSpecs, resourceType(target));
 const resourceKey = (target) => [resourceType(target), ...(target.customId ? ['custom',target.customId] : [target.x,target.z])].join('/');
@@ -10392,8 +10402,25 @@ function drawResourceFeedback() {
   const fill = spent || !target.maxHp ? '' : '■'.repeat(target.hp) + '□'.repeat(target.maxHp - target.hp);
   if (pips.textContent !== fill) pips.textContent = fill;
   panel.classList.toggle('spent',!!spent);
-  panel.style.left = Math.min(innerWidth-94,Math.max(94,(resourcePoint.x+1)*innerWidth*.5))+'px';
-  panel.style.top = Math.min(innerHeight-118,Math.max(86,(1-resourcePoint.y)*innerHeight*.5))+'px';
+  const edge=6, half=resourceBadgeSize.width/2, hh=resourceBadgeSize.height;
+  const boundX=x=>Math.min(innerWidth-half-edge,Math.max(half+edge,x));
+  let x=boundX((resourcePoint.x+1)*innerWidth*.5), y=Math.min(innerHeight-118,Math.max(86,(1-resourcePoint.y)*innerHeight*.5));
+  // A screen-facing sprite's head is upright in *camera space*, even in top-down
+  // view. Keep its full hat/face clear of the tooltip at every viewport size.
+  farmerObj.sprite.getWorldPosition(resourcePlayer).applyMatrix4(camera.matrixWorldInverse);
+  if(resourcePlayer.z<-.1){
+    const pixels=innerHeight*camera.projectionMatrix.elements[5]/(-2*resourcePlayer.z);
+    const fx=innerWidth*.5+resourcePlayer.x*pixels, fy=innerHeight*.5-resourcePlayer.y*pixels;
+    const faceLeft=fx-.49*pixels-edge,faceRight=fx+.49*pixels+edge;
+    const faceTop=fy-1.42*pixels-edge,faceBottom=fy-.55*pixels+edge;
+    if(x+half>faceLeft && x-half<faceRight && y>faceTop && y-hh<faceBottom){
+      if(faceTop>=hh+edge)y=faceTop-edge;
+      else if(faceLeft>=2*half+edge)x=boundX(faceLeft-half-edge);
+      else if(innerWidth-faceRight>=2*half+edge)x=boundX(faceRight+half+edge);
+      else y=Math.min(innerHeight-edge,faceBottom+hh+edge);
+    }
+  }
+  panel.style.left=x+'px';panel.style.top=y+'px';
   panel.hidden = false;
 }
 
@@ -10536,7 +10563,8 @@ const cloudroot = (() => {
   const inside=()=>inWorld(farmerObj.x);
   const title='Cloudroot Reserve';
   const destination=(key)=>({grove:'Timber Grove',glade:'Honeycap Glade',ridge:'Prism Ridge',dock:'Skyhaven lift'})[key];
-  let nav;
+  let nav, accessibleBoard, homePort;
+  function offerBoard(offer){if(accessibleBoard)accessibleBoard.hidden=!offer||inside();}
   const focus=(x,z,dist=11.9)=>{
     gsap.killTweensOf(camState);
     Object.assign(camState,{targetX:x,targetY:.85,targetZ:z,azimuth:.18,polar:.92,distance:dist});
@@ -10544,7 +10572,7 @@ const cloudroot = (() => {
   };
   function view(){
     if (!nav)return;
-    nav.hidden=!inside();
+    nav.hidden=!inside();offerBoard(false);
     if (!inside())nav.open=false;
     byId('activeCamLabel').textContent=inside()?title:'Trailhead';
     for(const b of document.querySelectorAll('.cam-preset-btn'))b.classList.remove('active-tool');
@@ -10570,6 +10598,11 @@ const cloudroot = (() => {
       Object.keys(stops).map(key=>'<button type="button" data-reserve-way="'+key+'">'+destination(key)+'</button>').join('')+
       '</nav><small>Walk to a clearing. Tap its resources to gather. Use the lift at the landing to return.</small>';
     document.body.appendChild(nav);
+    accessibleBoard=document.createElement('button');
+    accessibleBoard.id='boardCloudroot';accessibleBoard.hidden=true;accessibleBoard.type='button';
+    accessibleBoard.textContent='Walk to lift & board';
+    accessibleBoard.onclick=()=>{if(homePort&&!inside()&&!hasDialog()&&!state.pendingPlacement&&!activeCast)interactWithNode(homePort);};
+    document.body.appendChild(accessibleBoard);
     nav.addEventListener('click',e=>{
       const key=e.target.closest('button')?.dataset.reserveWay;if(!Object.hasOwn(stops,key)||!inside()||hasDialog())return;
       nav.open=false;
@@ -10625,6 +10658,7 @@ const cloudroot = (() => {
     const hit=new THREE.Mesh(new THREE.BoxGeometry(1.78,2.2,1.1),new THREE.MeshBasicMaterial({visible:false}));
     hit.position.set(x,y+1.1,z);group.add(hit);
     const node={x,z,type:'reserveGate',label:atHome?'Cloudroot Reserve · board trail lift':'Skyhaven · return home',ready:true,group};
+    if(atHome)homePort=node;
     hit.userData={kind:'node',node};worldNodes.push(node);interactables.push(hit);
   }
   function build({islet,box,plant,group,solid,addWorldProp,addOreBoulder,addVoxelTree}){
@@ -10711,7 +10745,7 @@ const cloudroot = (() => {
     }
     port(group,...home,true);port(group,...dock,false);ui();
   }
-  return {isles,bridges,inWorld,inside,save,valid,restore,follow,enter,build};
+  return {isles,bridges,inWorld,inside,save,valid,restore,follow,enter,build,offerBoard};
 })();
 
 </script>

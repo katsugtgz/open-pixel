@@ -8,7 +8,13 @@ const resourceSpecs = {
 };
 const depletedArt = {};
 let resourceHover, resourceFocus, resourceFocusUntil = 0, resourceScanAt = 0;
-const resourcePoint = new THREE.Vector3();
+const resourcePoint = new THREE.Vector3(), resourcePlayer = new THREE.Vector3();
+let resourceBadgeSize={width:180,height:65};
+const resourceBadgeResize=new ResizeObserver(entries=>{
+  const box=entries[0]?.borderBoxSize?.[0];
+  if(box?.inlineSize>0 && box.blockSize>0)resourceBadgeSize={width:box.inlineSize,height:box.blockSize};
+});
+resourceBadgeResize.observe(document.getElementById('resourceFocus'));
 const resourceType = (target) => target.crownGroup ? 'tree' : target.maxHp === 2 ? 'ore' : target.type;
 const isResource = (target) => !!target && Object.hasOwn(resourceSpecs, resourceType(target));
 const resourceKey = (target) => [resourceType(target), ...(target.customId ? ['custom',target.customId] : [target.x,target.z])].join('/');
@@ -177,7 +183,24 @@ function drawResourceFeedback() {
   const fill = spent || !target.maxHp ? '' : '■'.repeat(target.hp) + '□'.repeat(target.maxHp - target.hp);
   if (pips.textContent !== fill) pips.textContent = fill;
   panel.classList.toggle('spent',!!spent);
-  panel.style.left = Math.min(innerWidth-94,Math.max(94,(resourcePoint.x+1)*innerWidth*.5))+'px';
-  panel.style.top = Math.min(innerHeight-118,Math.max(86,(1-resourcePoint.y)*innerHeight*.5))+'px';
+  const edge=6, half=resourceBadgeSize.width/2, hh=resourceBadgeSize.height;
+  const boundX=x=>Math.min(innerWidth-half-edge,Math.max(half+edge,x));
+  let x=boundX((resourcePoint.x+1)*innerWidth*.5), y=Math.min(innerHeight-118,Math.max(86,(1-resourcePoint.y)*innerHeight*.5));
+  // A screen-facing sprite's head is upright in *camera space*, even in top-down
+  // view. Keep its full hat/face clear of the tooltip at every viewport size.
+  farmerObj.sprite.getWorldPosition(resourcePlayer).applyMatrix4(camera.matrixWorldInverse);
+  if(resourcePlayer.z<-.1){
+    const pixels=innerHeight*camera.projectionMatrix.elements[5]/(-2*resourcePlayer.z);
+    const fx=innerWidth*.5+resourcePlayer.x*pixels, fy=innerHeight*.5-resourcePlayer.y*pixels;
+    const faceLeft=fx-.49*pixels-edge,faceRight=fx+.49*pixels+edge;
+    const faceTop=fy-1.42*pixels-edge,faceBottom=fy-.55*pixels+edge;
+    if(x+half>faceLeft && x-half<faceRight && y>faceTop && y-hh<faceBottom){
+      if(faceTop>=hh+edge)y=faceTop-edge;
+      else if(faceLeft>=2*half+edge)x=boundX(faceLeft-half-edge);
+      else if(innerWidth-faceRight>=2*half+edge)x=boundX(faceRight+half+edge);
+      else y=Math.min(innerHeight-edge,faceBottom+hh+edge);
+    }
+  }
+  panel.style.left=x+'px';panel.style.top=y+'px';
   panel.hidden = false;
 }
