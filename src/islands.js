@@ -1,6 +1,6 @@
 // The outer ring. Every coordinate is relative to the same bobbing islandGroup.
 const outerIsles = [
-  { key: 'quarry', x: -16, z: -14, y: .75, grass: 0x547498, stone: 0x354564, path: 0x8290ae },
+  { key: 'quarry', x: -16, z: -14, y: .75, grass: 0x615a51, stone: 0x49413c, path: 0x847761 },
   { key: 'orchard', x: 22, z: 0, y: .5, grass: 0x7c923d, stone: 0x814639, path: 0xcd9852 },
   { key: 'bay', x: 22, z: 17, y: .5, grass: 0xd6a762, stone: 0xa96146, path: 0xd79c63 }
 ];
@@ -212,40 +212,88 @@ function buildOuterIsles({addWorldProp, addOreBoulder, addVoxelTree}) {
     }
   }
 
-  // Starfall Quarry. A ruined observatory with quartz spires and a gold astrolabe.
+  // Starfall: the timber portal and cartway read first; the four actual ore
+  // nodes are the only freestanding bright crystals. Reuse collision bounds.
   islet(outerIsles[0]);
-  const slate = 0x526388, marble = 0xa3acd5;
-  box(0,.02,1.2,1.55,.04,9.55,origin.path);
-  for (let j=0;j<8;j++) box(0,.05,5.5-j,1.2,.03,.65,marble);
-  for (const side of [-1,1]) {
-    const x = side*1.8;
-    solid(x,-2.75,1.1,1.1);
-    box(x-.28,.025,-2.29,1.24,.046,1.9,0x455878);
-    box(x,.25,-2.75,1.2,.5,1.2,slate);
-    box(x,1.57,-2.75,.72,2.14,.72,marble);
-    box(x,2.72,-2.75,1,.23,1,0xdea553);
-    box(x,1.52,-2.38,.22,1.75,.08,slate);
-    for (let j=0;j<4;j++) {
-      const y = 2.96+j*.29;
-      box(x-side*j*.45,y,-2.75,1,.32,.95, j%2 ? marble : 0x808cb3);
-    }
-    for (let j=0;j<8;j++) {
-      const angle = j*Math.PI/8;
-      box(Math.cos(angle)*.89*side,2.12+Math.sin(angle)*.89*side,-2.75,.13,.39,.16,0xebae41,0,angle);
-    }
+  const charcoal=0x393635, shale=0x655e55, rust=0xaa6848, sleeper=0x755139, iron=0x474b48;
+  box(0,.025,1.15,1.64,.05,9.75,origin.path);
+  for(let j=0;j<18;j++){
+    const z=5.32-j*.51;
+    box(0,.064,z,1.20,.075,.155,j%3?sleeper:0x90694c,0,j%2?.012:-.012);
+    for(const side of [-1,1])box(side*.44,.112,z,.065,.054,.51,iron);
   }
-  box(0,2.12,-2.75,.63,.63,.63,0x86ddff,.25,.785);
-  for (const [x,z,h] of [[-4,-3,2.2],[3.9,-3.4,2.85],[-4.8,1.8,1.6],[4.7,1.7,1.15]]) {
+  // Helved posts, battered steel shoes and a timber cap, not a magic ring.
+  for(const side of [-1,1]){
+    const x=side*1.8;solid(x,-2.75,1.1,1.1);
+    box(x,.30,-2.75,.94,.59,1.11,charcoal);
+    box(x,1.54,-2.75,.64,2.32,.76,sleeper);
+    box(x+.08,1.61,-2.35,.105,2.04,.034,0xa87a4d);
+    box(x,.66,-2.75,.73,.16,.83,iron);
+    box(x,2.62,-2.75,.81,.23,.85,iron);
+    box(side*1.44,2.36,-2.72,.26,1.18,.46,sleeper,0,-side*.68);
+    box(side*1.76,2.64,-2.21,.13,.13,.075,0xe4ab69);
+    // Receding cut-rock shoulders frame a physically dark opening.
+    for(let j=0;j<3;j++)box(side*(2.31+j*.44),.38+j*.20,-3.08,.88,.78+j*.4,1.43,[shale,0x746051,charcoal][j]);
+  }
+  box(0,1.41,-3.40,3.20,2.78,.12,0x292623);
+  solid(0,-3.51,3.05,.25);
+  box(0,2.94,-2.75,4.32,.50,.94,sleeper);
+  box(0,3.24,-2.75,4.45,.15,1.03,0xb4895e);
+  box(0,2.98,-2.22,1.48,.29,.1,charcoal);
+  for(let j=0;j<3;j++)box((j-1)*.31,2.99,-2.155,.12,.14,.03,0xd9be7f);
+  function pitLamp(x,y,z){
+    box(x,y+.32,z,.12,.45,.12,iron);box(x,y+.10,z,.36,.09,.35,charcoal);
+    box(x,y-.07,z,.24,.28,.23,0xffc164);box(x,y-.23,z,.34,.08,.32,iron);
+    for(const q of [-1,1])box(x+q*.113,y-.07,z+.11,.026,.25,.024,rust);
+  }
+  pitLamp(-1.52,2.19,-2.10); pitLamp(1.52,2.19,-2.10);
+  // Rock faces show sediment and sparse copper/quartz veins. Nothing on these
+  // sections sparkles like a resource; the harvestable boulders stay unchanged.
+  for(const [x,z,h] of [[-4,-3,1.65],[3.9,-3.4,1.52],[-4.8,1.8,1.02],[4.7,1.7,.82]]){
     solid(x,z,1.75,1.6);
-    box(x,.35,z,2,.7,1.65,slate);
-    box(x,.79,z,1.6,.26,1.36,0x8393bd);
-    for (let j=-1;j<=1;j++) {
-      const ht = h*(j?.6:1), u = x+j*.51;
-      box(u,.91+ht/2,z,.58,ht,.58,j ? 0x8171e0 : 0x52cbf9,.7,-.11*j);
-      box(u+.08*j,.92+ht,z,.42,.42,.42,j ? 0xe397fa : 0xb4f9ff,0,.785);
-      box(u,.9+ht*.56,z+.39,.06,ht*.74,.05,0xb2f6ff,0,-.11*j);
+    for(let j=0;j<3;j++){
+      const w=2.04-j*.28,y=.12+(j+.5)*(h/3),off=(j%2?.12:-.09);
+      box(x+off,y,z,w,h/3-.02,1.63-j*.19,[charcoal,shale,0x948573][j],.045*(j-1));
+      box(x+off,y+.11,z+.82-j*.094,w*.67,.04,.035,j===1?rust:0xb19d83);
     }
+    for(let j=0;j<3;j++)box(x+(j-1)*.23,.28+j*.12,z+.842,.24,.065,.065,j%2?0xadc0b5:0xbf886a,0,.36);
   }
+  // Split the four faces into weathered benches; ballast and dusty work pads
+  // give the player a material trail without adding fake interactive nodes.
+  for(const [x,z,h] of [[-4,-3,1.65],[3.9,-3.4,1.52],[-4.8,1.8,1.02],[4.7,1.7,.82]]){
+    for(let j=0;j<8;j++){
+      const v=(j%4)*.35, q=j<4?-1:1;
+      box(x+q*(.46+v*.47),.13+j%3*.07,z+.53+Math.sin(j*3)*.26,.36+v*.15,.20+j%3*.13,.32,[shale,charcoal,0x897f6d][j%3],j*.42);
+    }
+    for(let j=0;j<3;j++)box(x-.34+j*.30,h-.07-j*.10,z-.04,.12,.18,.28,shale,.46);
+  }
+  // Three descending coal bands across the rear cut, behind the gallery,
+  // with small breaks so their silhouette doesn't read as another solid wall.
+  for(let j=0;j<8;j++){
+    const q=j-3.5,h=.78+.21*(j%3);
+    box(q*.90,h/2,-3.82,.95,h,.91,[shale,charcoal,0x806e5b][j%3]);
+    box(q*.90,h+.13,-3.89,.82,.28,.72,[0x958673,shale][j%2]);
+  }
+  for(let j=0;j<23;j++){
+    const side=j%2?-1:1, z=4.83-(j%12)*.66, x=side*(.70+.13*((j*7)%5));
+    box(x,.054,z,.16+(j%3)*.07,.12,.17,[shale,0x786e5f,0x9b8873][j%3],j*.66);
+  }
+  // Battered tool rack beside the siding: two spare picks and a coil of rope.
+  for(const x of [-3.96,-3.17])box(x,.43,-.76,.09,.86,.12,sleeper);
+  box(-3.57,.67,-.76,.99,.091,.13,iron);
+  for(let j=0;j<2;j++){
+    box(-3.78+j*.39,.45,-.67,.065,.69,.069,0xa57d4f,0,.12);
+    box(-3.82+j*.39,.77,-.66,.31,.077,.11,iron,0,.06);
+  }
+  // A loaded low-sided minecart on the west siding, out of the planting/ore route.
+  for(const side of [-1,1])box(-3.2+side*.39,.085,-1.95,.07,.06,2.35,iron);
+  for(let j=0;j<4;j++)box(-3.2,.048,-2.75+j*.47,.98,.06,.14,sleeper);
+  for(const dx of [-.37,.37])for(const dz of [-.38,.38])box(-3.2+dx,.21,-2.13+dz,.2,.32,.32,iron);
+  box(-3.2,.44,-2.13,1.1,.37,1.29,rust);
+  for(const side of [-1,1])box(-3.2+side*.5,.73,-2.13,.13,.39,1.32,charcoal);
+  for(let j=0;j<3;j++)box(-3.42+j*.19,.70,-2.12,.30,.31-j*.05,.72,shale,.23*j);
+  solid(-3.2,-2.13,1.08,1.25);
+  quarryRoom.markDoor(group,origin.x,origin.y,origin.z-2.28);
   for (const [x,z] of [[-3,2.8],[-2,-.7],[2.3,.4],[3.1,3.35]]) addOreBoulder(origin.x+x,origin.z+z);
   addWorldProp('mushroom',-19,-14.1,.95,.95,{type:'mushroom',label:'Mooncap',reward:35});
 

@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict');
+const {session}=require('./play');
+session(async({act,page,shot,snapshot})=>{
+  await act(['camera','quarry']);
+  const before=await snapshot();
+  assert(before.targets['mineDoor:0']?.click,'Quarry headframe is interactive');
+  await act(['hit','mineDoor:0']);
+  const inside=()=>page.locator('#quarryModal:visible').count();
+  assert.equal(await inside(),1);
+  const pos=await page.evaluate(()=>[farmerObj.x,farmerObj.z]);
+  assert(await page.isVisible('#quarryExit'));
+  await act(['click','[data-mining=seam]']);
+  await page.waitForFunction(()=>document.querySelector('#quarryNote').textContent.includes('Iron'));
+  await act(['approach','board']);
+  await page.waitForFunction(()=>document.querySelector('#quarryNote').textContent.includes('boulders remaining'));
+  await shot('assay-drift');
+  await act(['click','#quarryExit']);assert.equal(await inside(),0);
+  assert.deepEqual((await snapshot()).player,pos);
+  // A miner returning to the threshold should not have to put down a pick.
+  await act(['key','z']);if((await snapshot()).controls!=='farmer')await act(['key','c']);
+  await act(['key','e']);assert.equal(await inside(),1,'E with pickaxe held must open the mine');
+  await act(['key','Escape']);assert.equal(await inside(),0);
+  await act(['key','Space']);assert.equal(await inside(),1,'Space with pickaxe must also enter');
+  await act(['approach','exit']);await page.waitForFunction(()=>!quarryRoom.active);
+  await act(['key','1']);
+  const end=await snapshot();
+  assert.equal(end.ore,before.ore);assert.equal(end.gold,before.gold);assert.equal(end.village.rep,before.village.rep);
+  assert(end.targets['villager:2']?.click,'Flint remains reachable');
+  await act(['hit','villager:2']);assert.equal(await page.getAttribute('#villageModal','data-speaker'),'flint');
+  await act(['key','Escape']);await act(['camera','quarry']);await shot('exterior-clear');
+  console.log('Headframe pointer, two stations, no free ore, safe return to same feet, keyboard and Flint OK');
+}).catch(e=>{console.error(e);process.exitCode=1});

@@ -9,6 +9,10 @@
 3. Press **V**, choose Mira and **Deliver**. The carrot leaves your bag. You earn gold, a letter and flowers at the stalls. Save your next two carrots for Pip’s juice.
 4. Visit Pip in Amber Orchard and Flint in Starfall Quarry. You can also send goods through Stories from anywhere. Six letters reopen the Skywhale mail routes. All nine letters unlock the full set of friendship rewards.
 
+## Starfall Quarry
+
+Follow the sleepers from the bridge to the timber headframe marked **MINE**. Click or tap the entrance, or stand near it in Farmer mode and press **E** (or **Space**). Inside, tap the sample seam to hear the hammer or read the shift board to check the actual remaining outdoor boulders. Walk with arrows/WASD, tap the lit threshold, choose **Return to quarry**, or press **Esc**. Inspection costs nothing and gives no ore: mine the four outdoor boulders as before. The Moonstone and Flint's letters stay outside; this is not a ferry to Copperwick.
+
 ## Talking to neighbours
 
 Tap Mira, Pip or Flint in the world to speak to that person. Track or deliver their current letter, or ask to visit their own stall, kitchen or forge. Escape or **Say goodbye** returns to the field. The short voice sounds use the game's sound setting; the full text is always visible. For the entire village directory, press **V** or use **Village**.

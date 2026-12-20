@@ -4876,6 +4876,7 @@
           if (!hasDialog()) talkToNpc(node.villagerId);
           return;
         }
+        if (node.type === "mineDoor") { if(!hasDialog())quarryRoom.enter(); return; }
         if (node.type === "cottage") {
           if (!hasDialog()) cottageRoom.enter();
           return;
@@ -5852,7 +5853,11 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         consider(choppableTrees, interactWithTree, t => !t.felled && t.root.parent);
       if (state.selectedTool === "pickaxe" || state.selectedTool === "auto")
         consider(oreNodes, interactWithOre, o => !o.mined && o.group.parent);
-      if (!["axe", "pickaxe"].includes(state.selectedTool)) {
+      if (["axe","pickaxe"].includes(state.selectedTool)) {
+        // The mine entrance remains a door while the miner holds a tool.
+        // Keep nearest-target priority so an adjacent boulder still wins.
+        consider(worldNodes, interactWithNode, n=>n.type==="mineDoor" && n.group.parent && n.group.visible);
+      } else {
         consider(plots, applyPlotAction, () => true);
         consider(animals, interactWithAnimal, a => !a.jumping);
         consider(worldNodes, interactWithNode, n => n.group.parent && n.group.visible && n.type !== "decor");
@@ -5873,6 +5878,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       lastTime = now;
       const tSec = now * 0.001;
 
+      if (quarryRoom.active) { tickMarket(tSec); quarryRoom.tick(dt); return; }
       if (cottageRoom.active) {
         tickMarket(tSec);
         cottageRoom.tick(dt);
@@ -7336,5 +7342,6 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
   <script src="district.js"></script>
   <script src="travel.js"></script>
   <script src="cottage.js"></script>
+  <script src="quarry.js"></script>
 </body>
 </html>

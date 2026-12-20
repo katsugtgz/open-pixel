@@ -59,7 +59,7 @@ const district = (() => {
   }
   function enter(kind, options, action) {
     dispose();
-    const indoor=['cottage','forge','studio'].includes(kind);
+    const indoor=['cottage','forge','studio','drift'].includes(kind);
     const world=new THREE.Scene(), view=new THREE.OrthographicCamera(-8,8,5,-5,.1,100);
     const root=new THREE.Group(), materials=new Set(),geometries=new Set(),ticks=[],targets=[];
     const cache=new Map(),cube=new THREE.BoxGeometry();
@@ -117,7 +117,8 @@ const district = (() => {
     }
     const kit={root,box,cyl,group,sprite,animate,target,shadow};
     const {copper,gift,picked}=options;
-    if(indoor) buildInterior(kit,kind,gift);
+    if(kind==='drift') quarryRoom.buildScene(kit);
+    else if(indoor) buildInterior(kit,kind,gift);
     else buildWharf(kit,copper,kind==='lookout',gift,picked);
     if (kind==='yard') {
       target('door',0,1.04,-2.68,2.4,2.3,1);
@@ -128,7 +129,7 @@ const district = (() => {
       target('talk',3.92,1,-1,1.7,2.5,1.6);
       target('exit',-5.2,.12,.45,1.45,.7,2.1);
     }
-    if(kind!=='cottage' && kind!=='lookout'){
+    if(kind!=='cottage' && kind!=='lookout' && kind!=='drift'){
       const id=indoor?(copper?'sol':'nell'):(copper?'pip':'mira');
       const x=indoor?0:3.52, z=indoor?-1.73:-1.6;
       const npc=sprite(id+'Idle',x,.055,z,1.83);
@@ -153,7 +154,7 @@ const district = (() => {
     const actor=group(0,0,0);
     a.actor=actor;
     actor.userData.dynamic=true;
-    if (kind==='cottage') {
+    if (kind==='cottage' || kind==='drift') {
       // A camera-facing Sprite puts the hat at the same camera depth as the
       // boots. At this downward angle, a barrel behind the player can then
       // cover the face. An upright, foot-anchored cutout has actual height;

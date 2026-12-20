@@ -564,7 +564,7 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
 
 /* Leave the farm canvas in place. Only the world and its controls change. */
 body.away :is(#hudTopContainer,#farmingHotbar,#touchControls,#engineDock,#btnExitZen,#toastContainer,.world-float-text,.flying-particle) {display:none!important}
-:is(#visitModal,#cottageModal) {
+:is(#visitModal,#cottageModal,#quarryModal) {
   position:fixed; inset:0; z-index:80; background:transparent;
   color:var(--paper); font:700 14px/1.4 system-ui,sans-serif;
 }
@@ -731,20 +731,20 @@ body.away :is(#hudTopContainer,#farmingHotbar,#touchControls,#engineDock,#btnExi
 #momentModal footer { margin-top: 12px; font-size: 12px; }
 
 /* In playtest mode keep the note control outside the book and ferry canvas. */
-body:has(#noteMoment) :is(#villageModal,#visitModal,#cottageModal) {
+body:has(#noteMoment) :is(#villageModal,#visitModal,#cottageModal,#quarryModal) {
   bottom: 48px;
 }
 body:has(#noteMoment) #marketBook { max-height: calc(100dvh - 68px); }
-body:has(:is(#villageModal,#visitModal,#cottageModal):not(.hidden)) #noteMoment {
+body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden)) #noteMoment {
   top: auto; bottom: 5px;
 }
 
-:is(#visitModal,#cottageModal) section .outingClock {
+:is(#visitModal,#cottageModal,#quarryModal) section .outingClock {
   display:block; margin:0 auto; padding:5px 12px; min-height:34px;
   color:#d9faf0; background:#27494a; border:1px solid #81aba2;
   font:700 13px/1.4 system-ui; font-variant-numeric:tabular-nums;
 }
-:is(#visitModal,#cottageModal) section .outingClock:is(.ready,:hover) {
+:is(#visitModal,#cottageModal,#quarryModal) section .outingClock:is(.ready,:hover) {
   background:#baf3bc; color:#193733; border-color:#76ae87;
 }
 #momentTopic { width:100%; background:#f4e4bd; padding:7px; border-radius:8px; }
@@ -760,3 +760,5 @@ body:has(:is(#villageModal,#visitModal,#cottageModal):not(.hidden)) #noteMoment 
   #visitLine {margin-bottom:4px}
   #visitModal section .outingClock {font-size:11px; min-height:28px; padding:3px 7px}
 }
+
+#quarryModal .roomDock {background:#342b26;border-color:#a38460;color:#ffe9c2;}
