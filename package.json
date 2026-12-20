@@ -39,7 +39,7 @@
     "test:smith": "node tests/smith-visibility.js",
     "test:ferry-tools": "node tests/ferry-tools.js && FERRY_TOUCH=1 node tests/ferry-tools.js",
     "test:wharf-garden": "node tests/wharf-garden.js",
-    "test:npc": "node tests/npc-dialogue.js",
+    "test:npc": "node tests/npc-dialogue.js && node tests/npc-cinematic.js && NPC_TOUCH=1 node tests/npc-cinematic.js",
     "test:cellar-depth": "node tests/cellar-depth.js",
     "test:district": "node tests/district.js",
     "test:room": "node tests/room.js",

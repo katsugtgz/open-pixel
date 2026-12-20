@@ -548,6 +548,16 @@ video {
   .container {
     max-width: 1536px;
   }
+} .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
 } .pointer-events-none {
   pointer-events: none;
 } .pointer-events-auto {
@@ -2534,6 +2544,53 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
 #gardenTools select {background:#ffedbe;color:#352c27;border-radius:4px;padding:2px;max-width:11em}
 #gardenTools summary {cursor:pointer;text-decoration:underline}
 #bedState{min-width:9em}
+
+/* Keep the shot in the actual world. Native modal input prevents any click
+   or keyboard focus on the world while the speaking panel is active. */
+body[data-npc-cinematic] :is(#hudTopContainer,#farmingHotbar,#touchControls,#resourceFocus,#btnExitZen,#reserveNav,#boardCloudroot) {
+  visibility:hidden;
+}
+body[data-npc-cinematic]::before, body[data-npc-cinematic]::after {
+  content:""; position:fixed; inset-inline:0; z-index:49; pointer-events:none; background:#100d15;
+}
+body[data-npc-cinematic]::before { inset-block-start:0; height:clamp(42px,8.5dvh,94px); }
+body[data-npc-cinematic]::after { inset-block-end:0; height:clamp(74px,15dvh,155px); }
+#npcDialogueModal[open] {
+  position:fixed; inset:0; margin:0; width:100%; height:100%; max-width:none; max-height:none;
+  border:0; background:transparent; padding:0; color:#fff2d2; overflow:hidden;
+}
+#npcDialogueModal::backdrop { background:rgba(23,15,26,.15); }
+#npcDialogueBox {
+  position:absolute; inset-inline:0; inset-block-end:max(17px,env(safe-area-inset-bottom));
+  width:min(calc(100% - 28px),710px); margin-inline:auto; padding:14px 17px 12px;
+  background:#231e2b; border:2px solid #f4ca82; outline:3px solid #100d15; border-radius:12px;
+  box-shadow:0 8px 0 #100d15a8; cursor:pointer;
+}
+#npcDialogueBox header { display:flex; align-items:center; gap:9px; }
+#npcDialoguePortrait {
+  width:37px; height:37px; object-fit:contain; image-rendering:pixelated; border-radius:7px; background:#433247;
+}
+#npcDialogueName { margin:0; color:#ffdf9c; font-weight:900; font-size:clamp(18px,4vw,24px); }
+#npcDialogueRole { color:#eaccaa; font-weight:700; font-size:13px; }
+#npcDialogueClose {
+  margin-left:auto; min-width:44px; min-height:44px; font-size:23px; line-height:1;
+  border:1px solid #846c8a; border-radius:7px; color:#fff4df; background:#45374d;
+}
+#npcDialogueLine {
+  margin:6px 0; min-height:3.15em; overflow-wrap:anywhere;
+  font-size:clamp(16px,3.2vw,20px); line-height:1.44; font-weight:750;
+}
+#npcDialogueBox footer { display:flex; justify-content:space-between; align-items:center; gap:9px; }
+#npcDialogueHelp { color:#efc999; font-size:clamp(11px,2.5vw,13px); font-weight:750; }
+#npcDialogueNext {
+  min-height:44px; min-width:88px; padding:7px 12px; background:#ffce73; color:#322415;
+  font-weight:900; border:2px solid #edac53; border-radius:7px; white-space:nowrap;
+}
+#npcDialogueBox button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+@media(max-height:500px) {
+  #npcDialogueBox { inset-block-end:9px; padding-block:5px; }
+  #npcDialogueLine { min-height:1.5em; margin:3px 0; }
+}
 </style>
   <style>#coopModal { position:fixed; inset:0; z-index:65; align-items:center; justify-content:center; padding:12px; color:var(--ink); font-size:14px }
 #coopModal > section { width:min(410px,100%); max-height:calc(100dvh - 24px); overflow:auto }
@@ -2593,6 +2650,21 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
   <div id="flightModal" class="fixed inset-0 hidden" role="dialog" aria-label="Skywhale flight">
     <span id="flightName"></span><button id="landNow" class="marketAction">Land now</button>
   </div>
+  <dialog id="npcDialogueModal" class="hidden" aria-labelledby="npcDialogueName" aria-describedby="npcDialogueHelp">
+    <section id="npcDialogueBox">
+      <header>
+        <img id="npcDialoguePortrait" alt="">
+        <h2 id="npcDialogueName"></h2><small id="npcDialogueRole"></small>
+        <button type="button" id="npcDialogueClose" aria-label="End conversation">×</button>
+      </header>
+      <p id="npcDialogueLine" aria-hidden="true"></p>
+      <span id="npcDialogueAnnouncement" class="sr-only" aria-live="polite" aria-atomic="true"></span>
+      <footer>
+        <span id="npcDialogueHelp">Click to continue <span aria-hidden="true">·</span> <span id="npcDialogueCount"></span></span>
+        <button type="button" id="npcDialogueNext" autofocus>Next</button>
+      </footer>
+    </section>
+  </dialog>
   <div id="villageModal" class="fixed inset-0 z-50 hidden items-center justify-center" role="dialog" aria-modal="true" aria-label="Lantern Market">
     <div id="marketBook">
       <div id="marketHeader">
@@ -8778,8 +8850,8 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       if(focusManaged)byId(menuCloseButton[id]).focus({preventScroll:true});
     }
 
-    function closeModal(id) {
-      if(id==="villageModal")endNpcDialogue();
+    function closeModal(id,fromPointer=false) {
+      if(id==="villageModal")endNpcDialogue(fromPointer);
       const m = document.getElementById(id);
       if (!m) return;
       const returnTo=menuFocus.get(id);
@@ -13081,9 +13153,9 @@ function renderMarket(note = '', keepScroll = false) {
       farm: 'Use J for the building catalog and guild quests.',
     }[marketTab];
 }
-function endNpcDialogue(){
+function endNpcDialogue(fromPointer){
   if(!localSpeaker)return;
-  npcSpeech.stop();
+  npcDialogue.restore(fromPointer);
   localSpeaker=null;
   const modal=byId('villageModal');
   delete modal.dataset.speaker;
@@ -13091,10 +13163,12 @@ function endNpcDialogue(){
   byId('marketHeader').querySelector('h2').textContent='Lantern Market';
   byId('marketHeader').querySelector('img').src=ASSETS.lantern;
   byId('closeMarket').setAttribute('aria-label','Close market');
-  byId('webglCanvas').focus({preventScroll:true});
 }
 function talkToNpc(id){
   if(hasDialog() || !Object.hasOwn(economy.people,id))return;
+  npcDialogue.begin(id,()=>openLocalNpcOptions(id));
+}
+function openLocalNpcOptions(id){
   const person=economy.people[id],modal=byId('villageModal');
   lastStoryDelivery=null;
   localSpeaker=marketPerson=id;marketTab='stories';
@@ -13104,7 +13178,6 @@ function talkToNpc(id){
   byId('marketHeader').querySelector('img').src=villagerPortrait(id);
   byId('closeMarket').setAttribute('aria-label','Say goodbye to '+person.name);
   openModal('villageModal'); renderMarket(); byId('closeMarket').focus({preventScroll:true});
-  npcSpeech.play(id);
 }
 function openVillage(tab = 'stories', person = marketPerson) {
   if (hasDialog()) return;
@@ -13160,6 +13233,7 @@ function displayPin() {
   }
 }
 function initMarket() {
+  npcDialogue.init();
   byId('fieldHud').onclick = () => openVillage('farm');
   byId('landNow').onclick = landMailFlight;
   byId('batchHud').onclick = byId('recipePin').onclick = () => openVillage('make');
@@ -13168,20 +13242,22 @@ function initMarket() {
     .join('');
   byId('villageButton').onclick = () => openVillage(readyJobs ? 'make' : 'stories');
   byId('harvestHudBox').onclick = () => openVillage('bag');
-  byId('closeMarket').onclick = () => closeModal('villageModal');
+  byId('closeMarket').onclick = e => closeModal('villageModal',e.detail>0);
   byId('villageModal').addEventListener('keydown',e=>{
-    if(!localSpeaker || e.key!=='Tab')return;
-    const buttons=[...byId('marketBook').querySelectorAll('button:enabled,input:enabled')].filter(el=>el.offsetWidth);
+    if(!localSpeaker)return;
+    if(e.repeat && (e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();return;}
+    if(e.key!=='Tab')return;
+    const buttons=[...byId('marketBook').querySelectorAll('button:enabled,input:enabled')].filter(canFocusMenuItem);
     if(buttons.length && (e.shiftKey?document.activeElement===buttons[0]:document.activeElement===buttons.at(-1))){
       e.preventDefault();(e.shiftKey?buttons.at(-1):buttons[0]).focus();
     }
   });
   byId('villageModal').onclick = (e) => {
-    if (e.target === byId('villageModal')) closeModal('villageModal');
+    if (e.target === byId('villageModal')) closeModal('villageModal',e.detail>0);
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
     const { page, person, action, key, ref } = b.dataset;
-    if (localSpeaker && (page || person)) return;
+    if (localSpeaker && (page || person || !npcDialogue.allowsAction())) return;
     if (page || action === 'tab') {
       if(localSpeaker){
         if(!['stories',localSpeaker==='mira'?'trade':'make'].includes(key))return;
@@ -13700,6 +13776,200 @@ function landMailFlight(){
   spawnPooledBurst(x,getTerrainHeight(x,z)+.9,z,0xffcc74,14);
   playSfx('quest_claim');
 }
+
+</script>
+  <script>// World conversations are deliberately separate from the transactional market.
+// One gesture reveals or advances one line; only an explicit last gesture opens choices.
+const npcDialogue=(()=>{
+  const words={
+    mira:[
+      ["Hey, I'm Mira. The Skywhale carried our mail before the fog rolled in.",
+       "If we get the market going again, maybe she'll find her way home.",
+       "Could you grow a Honey Carrot for my first stall?"],
+      ["Did you hear that gust? It sent half my stock straight into the falls.",
+       "A sturdier crate would keep everything here, where it belongs.",
+       "Two oak planks should do it. Can you make them at the workshop?"],
+      ["I've almost got the mail packed. It's going a long way.",
+       "A little jar of jam makes a long journey feel a bit more like home.",
+       "Do you have some Orchard jam I could tuck in?"],
+      ["The market feels like itself again.", "Thanks for helping me get every letter sent.", "Come see what I've got on the stall today."]
+    ],
+    pip:[
+      ["Hello! I'm Pip. It's been quiet since the other cooks left.",
+       "I could use a little help getting breakfast started.",
+       "Press two Honey Carrots into a Sunrise juice. I'll trade you my best soup recipe."],
+      ["Brr. It gets cold up at the lookout.",
+       "A Sky trout from the pier and a moon cap make a proper warm meal.",
+       "Bring Fisher's stew and nobody has to stand watch on an empty stomach."],
+      ["We used to watch for the Skywhale's shadow while the loaves cooled.",
+       "I think it's time to set out a picnic again.",
+       "A Cloud loaf and Comet cordial would be just right."],
+      ["All the mail is ready, and so is the kitchen.", "Thanks for coming back to see me.", "Would you like to cook something?"]
+    ],
+    flint:[
+      ["Flint. Mind the hot side of the forge.",
+       "The lighthouse needs a new lens before anyone can see through the fog.",
+       "Mine a crystal vein, then polish two crystals into a Prism lens."],
+      ["Good lens. Now it needs a steady frame.",
+       "Oak and crystal together can hold a light through the thickest fog.",
+       "Make a Star lantern and we'll guide our pilot in."],
+      ["Hear that rattle? It's the landing rail.",
+       "We need solid timber there; cut the wood, not corners.",
+       "Bring two oak planks and three crystals and I'll finish the rail."],
+      ["The light is steady and the rail has stopped rattling.", "All my letters are sent. Good work.", "Need the forge again? It's yours to use."]
+    ]
+  };
+  let current=null, timeout, unlockTimer, modal, worldInputAfter=0;
+  const motion=()=>!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const before=()=>byId('npcDialogueLine');
+  const next=()=>byId('npcDialogueNext');
+  const disconnect=()=>{clearTimeout(timeout);npcSpeech.stop();};
+  function cut(){
+    if(!current)return;
+    const p=current.actor.node.group.getWorldPosition(new THREE.Vector3());
+    return {targetX:p.x,targetY:p.y+.87,targetZ:p.z,
+      azimuth:{mira:-.45,pip:-.16,flint:-.08}[current.id],polar:1.39,
+      distance:innerWidth<600?3.72:3.25};
+  }
+  function showWhole(){
+    clearTimeout(timeout);
+    npcSpeech.stop();
+    if(!current || current.phase!=='lines')return;
+    before().textContent=current.lines[current.index];
+    modal.dataset.typing='false';
+  }
+  function showLine(){
+    const scene=current, line=scene.lines[scene.index], letters=Array.from(line);
+    modal.dataset.line=String(scene.index);
+    modal.dataset.typing=motion()?'true':'false';
+    byId('npcDialogueAnnouncement').textContent=line;
+    byId('npcDialogueCount').textContent=(scene.index+1)+' / '+scene.lines.length;
+    next().textContent=scene.index===scene.lines.length-1?'Show choices':'Next';
+    npcSpeech.play(scene.id);
+    if(!motion()){before().textContent=line;return;}
+    let index=1;
+    before().textContent=letters[0];
+    const tick=()=>{
+      if(current!==scene || scene.phase!=='lines')return;
+      index++;
+      before().textContent=letters.slice(0,index).join('');
+      if(index<letters.length)timeout=setTimeout(tick,26);
+      else modal.dataset.typing='false';
+    };
+    timeout=setTimeout(tick,26);
+  }
+  function focusBack(scene){
+    const el=scene.origin;
+    if(el!==document.body && el!==document.documentElement && canFocusMenuItem(el))el.focus({preventScroll:true});
+    else byId('webglCanvas').focus({preventScroll:true});
+  }
+  function restore(fromPointer=false){
+    if(!current)return;
+    const scene=current;
+    current=null;disconnect();clearTimeout(unlockTimer);clearMovement();
+    worldInputAfter=fromPointer ? performance.now()+175 : 0;
+    byId('marketContent').inert=false;
+    removeIntro();
+    delete document.body.dataset.npcCinematic;
+    scene.actor.marker.visible=scene.markerVisible;
+    farmerObj.group.visible=scene.farmerVisible;
+    gsap.killTweensOf(camState);
+    Object.assign(camState,scene.camera);updateCameraFromState();
+    focusBack(scene);
+  }
+  function removeIntro(){
+    if(modal.open)modal.close();
+    modal.classList.add('hidden');
+    delete modal.dataset.speaker;
+  }
+  function holdChoices(scene){
+    clearTimeout(unlockTimer);
+    scene.blockUntil=performance.now()+360;
+    byId('marketContent').inert=true;
+    unlockTimer=setTimeout(()=>{if(current===scene)byId('marketContent').inert=false;},360);
+  }
+  function showOptions(){
+    const scene=current;
+    scene.phase='options';
+    disconnect();removeIntro();scene.onOptions();
+    // A sequence of quick taps must settle before the new panel accepts transactions.
+    holdChoices(scene);
+  }
+  function advance(){
+    if(!current || current.phase!=='lines')return;
+    if(modal.dataset.typing==='true'){showWhole();return;}
+    if(current.index+1===current.lines.length){showOptions();return;}
+    current.index++;showLine();
+  }
+  function begin(id,onOptions){
+    const actor=villageActors.find(({node})=>node.villagerId===id);
+    if(!actor || current || hasDialog())return;
+    current={actor,id,onOptions,index:0,phase:'lines',camera:{...camState},
+      markerVisible:actor.marker.visible,farmerVisible:farmerObj.group.visible,origin:document.activeElement,
+      lines:words[id][Math.min(state.village.story[id]||0,3)]};
+    gsap.killTweensOf(camState);clearMovement();pendingPlots.length=0;queuedWalk=null;targetHint(null);
+    if(selectionRing)selectionRing.visible=false;
+    actor.marker.visible=false;
+    // The farmer is standing in front of the shot, not moving or disappearing from the world.
+    farmerObj.group.visible=false;
+    document.body.dataset.npcCinematic=id;
+    modal.dataset.speaker=id;
+    byId('npcDialogueName').textContent=economy.people[id].name;
+    byId('npcDialogueRole').textContent=economy.people[id].role;
+    byId('npcDialoguePortrait').src=villagerPortrait(id);
+    modal.classList.remove('hidden');modal.showModal();next().focus({preventScroll:true});
+    const pose=cut();
+    if(motion())gsap.to(camState,{...pose,duration:.44,ease:'power2.inOut',onUpdate:updateCameraFromState});
+    else{Object.assign(camState,pose);updateCameraFromState();}
+    showLine();
+  }
+  function init(){
+    modal=byId('npcDialogueModal');
+    modal.addEventListener('click',e=>{
+      if(e.target.closest('#npcDialogueClose'))restore(e.detail>0);
+      else advance();
+    });
+    modal.addEventListener('cancel',e=>{e.preventDefault();restore();});
+    modal.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){e.stopPropagation();e.preventDefault();restore();return;}
+      if(e.key==='Tab'){
+        const close=byId('npcDialogueClose'),active=document.activeElement;
+        if(e.shiftKey?active===close:active===next()){
+          e.preventDefault();(e.shiftKey?next():close).focus({preventScroll:true});
+        }
+        return;
+      }
+      if((e.key==='Enter'||e.key===' ')&&!e.altKey&&!e.metaKey&&!e.ctrlKey){
+        if(e.repeat){e.preventDefault();e.stopPropagation();return;}
+        if(e.target===byId('npcDialogueClose'))return;
+        e.stopPropagation();e.preventDefault();advance();
+      }
+    });
+    const options=byId('villageModal');
+    options.addEventListener('pointerdown',()=>{
+      if(current?.phase==='options'&&!allowsAction())holdChoices(current);
+    },true);
+    options.addEventListener('click',e=>{
+      // Same-coordinate taps can fall outside the newly placed book, on its
+      // backdrop or Close. The entire pointer surface waits for a fresh gesture.
+      if(e.detail && current?.phase==='options'&&!allowsAction()){
+        e.preventDefault();e.stopImmediatePropagation();
+      }
+    },true);
+    window.addEventListener('pointerdown',e=>{
+      if(e.target===byId('webglCanvas') && performance.now()<worldInputAfter){
+        e.preventDefault();e.stopImmediatePropagation();
+      }
+    },true);
+    window.addEventListener('resize',()=>{
+      if(!current)return;
+      gsap.killTweensOf(camState);
+      Object.assign(camState,cut());updateCameraFromState();
+    });
+  }
+  const allowsAction=()=>!current || current.phase!=='options' || performance.now()>=current.blockUntil;
+  return {init,begin,restore,allowsAction};
+})();
 
 </script>
   <script>// A room shares live farmers and one permanent sky beacon. Crops, tools and

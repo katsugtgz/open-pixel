@@ -142,6 +142,21 @@
   <div id="flightModal" class="fixed inset-0 hidden" role="dialog" aria-label="Skywhale flight">
     <span id="flightName"></span><button id="landNow" class="marketAction">Land now</button>
   </div>
+  <dialog id="npcDialogueModal" class="hidden" aria-labelledby="npcDialogueName" aria-describedby="npcDialogueHelp">
+    <section id="npcDialogueBox">
+      <header>
+        <img id="npcDialoguePortrait" alt="">
+        <h2 id="npcDialogueName"></h2><small id="npcDialogueRole"></small>
+        <button type="button" id="npcDialogueClose" aria-label="End conversation">×</button>
+      </header>
+      <p id="npcDialogueLine" aria-hidden="true"></p>
+      <span id="npcDialogueAnnouncement" class="sr-only" aria-live="polite" aria-atomic="true"></span>
+      <footer>
+        <span id="npcDialogueHelp">Click to continue <span aria-hidden="true">·</span> <span id="npcDialogueCount"></span></span>
+        <button type="button" id="npcDialogueNext" autofocus>Next</button>
+      </footer>
+    </section>
+  </dialog>
   <div id="villageModal" class="fixed inset-0 z-50 hidden items-center justify-center" role="dialog" aria-modal="true" aria-label="Lantern Market">
     <div id="marketBook">
       <div id="marketHeader">
@@ -6327,8 +6342,8 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       if(focusManaged)byId(menuCloseButton[id]).focus({preventScroll:true});
     }
 
-    function closeModal(id) {
-      if(id==="villageModal")endNpcDialogue();
+    function closeModal(id,fromPointer=false) {
+      if(id==="villageModal")endNpcDialogue(fromPointer);
       const m = document.getElementById(id);
       if (!m) return;
       const returnTo=menuFocus.get(id);
@@ -7416,6 +7431,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
   <script src="ledger.js"></script>
   <script src="market.js"></script>
   <script src="villagers.js"></script>
+  <script src="npcdialogue.js"></script>
   <script src="cooperative.js"></script>
   <script src="bramble.js"></script>
   <script src="wharfs.js"></script>
