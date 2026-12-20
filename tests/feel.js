@@ -101,4 +101,4 @@ async function run() {
   }
 }
 
-run().catch(err => { console.error(err); process.exitCode = 1; });
+run().then(require('./food-audio')).catch(err => { console.error(err); process.exitCode = 1; });

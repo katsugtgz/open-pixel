@@ -1512,6 +1512,20 @@
         scatter(4,0,.12,3400,.026);
         return;
       }
+      if (type === "eat" || type === "drink") {
+        // Contact first, then one quiet recovery tone. Keep the same shared
+        // mix and mute controls; these are not trade jingles or animal cues.
+        if (type === "drink") {
+          grit(890, 0.18, 0.106, 0, 355, 0.85);
+          grit(440, 0.13, 0.079, 0.085, 240, 1.1);
+        } else {
+          grit(1800, 0.21, 0.057, 0, 710, 1.15);
+          grit(490, 0.15, 0.079, 0.011, 270, 0.75);
+          grit(1130, 0.15, 0.074, 0.082, 410, 1.0);
+        }
+        playToneTransient(ctx, t + 0.155, 0.126, "sine", 278, 359, 0.043);
+        return;
+      }
       if (type === "kitchen") {
         for(let i=0;i<7;i++) playToneTransient(ctx,t+i*.057,.067,"sine",190+i*55,480+i*48,.055);
         grit(1720,.055,.44,.06,400,.8);
@@ -6256,9 +6270,9 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       window.addEventListener("resize", handleResize);
       window.addEventListener("pointerdown", (ev) => {
         initFoleyEngine();
-        if (ev.target && ev.target.closest && ev.target.closest("button")) {
-          playSfx("ui");
-        }
+        const button = ev.target?.closest?.("button");
+        // Bag food provides its own feedback only after a successful action.
+        if (button && button.dataset.action !== "eat") playSfx("ui");
       }, { passive: true });
       window.addEventListener("keydown", () => { initFoleyEngine(); }, { passive: true });
 
