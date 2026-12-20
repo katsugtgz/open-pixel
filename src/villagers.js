@@ -108,12 +108,17 @@ function buildMarket() {
   for(const [cx,cz,y,r] of [[x,z,.5,1.12],[23.85,-2,.5,1.55],[fx,fz,.75,.82]]) {
     for(const side of [-1,1]){
       const px=cx+side*r;
-      blooms.push([px,y+.2,cz+.39,.41,.4,.43,0xb0523c],
-        [px,y+.4,cz+.39,.48,.1,.48,0xff9764]);
+      // Leave Flint's speaking position clear after the first letter. The
+      // flowers stay at the forge, just behind its left corner instead of
+      // intersecting the smith's billboard as the camera pitches overhead.
+      const bloomX = cx===fx && side<0 ? px-.72 : px;
+      const bloomZ = cx===fx && side<0 ? cz-.12 : cz+.39;
+      blooms.push([bloomX,y+.2,bloomZ,.41,.4,.43,0xb0523c],
+        [bloomX,y+.4,bloomZ,.48,.1,.48,0xff9764]);
       for(let i=-1;i<=1;i++){
         const h=y+.65+.15*Math.cos(i*3);
-        blooms.push([px+.13*i,h-.12,cz+.39,.16,.21,.17,0x29805a],
-          [px+.14*i,h+.02,cz+.39,.18,.18,.18,[0xff6e8e,0xffeb89,0xf76042][i+1]]);
+        blooms.push([bloomX+.13*i,h-.12,bloomZ,.16,.21,.17,0x29805a],
+          [bloomX+.14*i,h+.02,bloomZ,.18,.18,.18,[0xff6e8e,0xffeb89,0xf76042][i+1]]);
       }
       festival.push([px,y+1.95,cz,.07,3.9,.07,cocoa],
         [px,y+3.94,cz,.18,.17,.18,gold],[px,y+3.36,cz,.44,.52,.44,0xff6950],
@@ -199,9 +204,9 @@ function initVillagers() {
     SPRITE_TEX[id]=SPRITE_TEX[id+'Idle'];
     villagePortraits[id]=ASSETS[id+'Idle'];
     const {group,sprite,mat}=makeFootBillboard(id,1.57,1.57);
-    // Mid-body sprite origin stops the countertop occluding Mira's face
-    // when the player zooms into the overhead farm view.
-    if(id==='mira') {
+    // A mid-body depth anchor keeps an overhead view from drawing terrain
+    // or the workstation through the actor. Never disable depth testing.
+    if(id==='mira' || id==='flint') {
       sprite.position.y=.81;
       sprite.center.y=.5;
     }
