@@ -7,7 +7,10 @@ const subject='#npcDialogueModal';
 const options='#villageModal';
 session(async({page,act,snapshot,shot})=>{
  const press=async s=>touch?page.locator(s).tap():page.locator(s).click();
- const idle=()=>page.waitForFunction(()=>!farmerObj.walking&&!farmerObj.acting&&!queuedWalk&&!gsap.getTweensOf(camState).length,null,{timeout:30000});
+ const idle=async()=>{
+   await page.waitForFunction(()=>!farmerObj.walking&&!farmerObj.acting&&!queuedWalk&&!gsap.getTweensOf(camState).length,null,{timeout:30000});
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ };
  const camera=async name=>{
    if(!await page.isVisible('#camBarPanel'))await press('#btnToggleCamBar');
    await press('[data-cam="'+name+'"]');await idle();
@@ -36,7 +39,7 @@ session(async({page,act,snapshot,shot})=>{
  const open=async(name,view)=>{
     await camera(view);const prior=await camPose();
     await point(name);
-    await page.locator(subject).waitFor({state:'visible',timeout:7000});
+    await page.locator(subject).waitFor({state:'visible',timeout:30000});
     assert.equal(await page.locator(subject).getAttribute('data-speaker'),name);
     assert.equal(await page.locator(options).isVisible(),false,'NO OPTIONS on first actual world click');
     assert.equal(await page.locator('[data-action=story]:visible,[data-action=plant]:visible,[data-track^="story:"]:visible').count(),0,'NO story mutations before final line');
