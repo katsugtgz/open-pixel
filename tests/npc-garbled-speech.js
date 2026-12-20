@@ -89,7 +89,7 @@ session(async({page,act,snapshot,dir})=>{
     const trimmed=values.slice(Math.max(0,first-1600),Math.min(values.length,last+5400));
     const peak=trimmed.reduce((p,n)=>Math.max(p,Math.abs(n)),0);
     const rms=Math.sqrt(trimmed.reduce((sum,n)=>sum+n*n,0)/trimmed.length);
-    if(!baseline)fs.writeFileSync(path.join(dir,c[0]+'.wav'),wav(trimmed,meta.rate));
+    fs.writeFileSync(path.join(dir,c[0]+'.wav'),wav(trimmed,meta.rate));
     const recordInfo={id:c[0],duration:(last-first)/meta.rate,peak,rms,firstPhysicalGesture,
       syllables:meta.events.length,uniqueGlyphs:new Set(meta.events.map(x=>x.glyphs)).size,
       maxLookahead:Math.max(0,...meta.events.map(event=>event.ahead)),text:meta.text,events:meta.events};
@@ -156,8 +156,37 @@ session(async({page,act,snapshot,dir})=>{
       const resumeCount=await count();await page.waitForTimeout(240);
       assert.equal(await count(),resumeCount,'natural visibility resume does not replay the canceled line');
     }
-    console.log(JSON.stringify({kind:'cancellation',skipPeak,accentPeak,nativeHiddenTabVerified:native}));
+    if(window)await session.send('Browser.setWindowBounds',{windowId:window.windowId,bounds:{windowState:'normal'}}).catch(()=>{});
     await session.detach();
+    console.log(JSON.stringify({kind:'cancellation',skipPeak,accentPeak,nativeHiddenTabVerified:native}));
   }finally{await front.close();}
-  console.log('PASS actual glyph-paced NPC PCM, skip, Escape, mute and unmute.');
-}).catch(e=>{console.error(e);process.exitCode=1});
+  // This separate test exercises the real event handler through a clearly
+  // simulated visibility event. It is not proof of the OS/tab delivery seam.
+  await page.bringToFront();
+  await page.keyboard.press('Escape');
+  await open(characters[0]);
+  await page.waitForFunction(()=>byId('npcDialogueLine').textContent.length>=4);
+  await page.evaluate(()=>{
+    const simulated=(hidden)=>{
+      if(hidden)Object.defineProperty(document,'hidden',{configurable:true,value:true});
+      else Reflect.deleteProperty(document,'hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    window.__npcPCM.simulateVisibility=simulated;
+    simulated(true);
+  });
+  const cutoff=await count();
+  await record();await page.waitForTimeout(235);
+  assert.equal(await count(),cutoff,'visibility handler stops text-driven voices while hidden');
+  const invisiblePeak=await page.evaluate(()=>{
+    const A=window.__npcPCM;A.record=false;
+    const peak=A.blocks.slice(-10).flatMap(x=>x.data).reduce((p,x)=>Math.max(p,Math.abs(x)),0);
+    A.simulateVisibility(false);
+    return peak;
+  });
+  await page.waitForTimeout(235);
+  assert.equal(await count(),cutoff,'showing the same simulated hidden line does not replay stale voice');
+  assert(invisiblePeak<.00015,'simulated hide silences native speech PCM');
+  console.log(JSON.stringify({kind:'synthetic-only-visibility-handler',invisiblePeak}));
+  console.log('PASS actual glyph-paced NPC PCM, skip, Escape, mute, unmute and synthetic handler cancellation.');
+},{multiPage:true,bundle:process.env.VOICE_BUNDLE}).catch(e=>{console.error(e);process.exitCode=1});

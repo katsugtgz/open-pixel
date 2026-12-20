@@ -68,7 +68,9 @@ async function session(run, options={}) {
   fs.mkdirSync(dir,{recursive:true});
   const viewport=options.viewport || {width:1200,height:800};
   const recordVideo=process.env.RECORD_VIDEO==='1' ? {dir,size:viewport} : undefined;
-  const page=await browser.newPage({hasTouch:!!options.hasTouch,viewport,offline:true,recordVideo});
+  const settings={hasTouch:!!options.hasTouch,viewport,offline:true,recordVideo};
+  const context=options.multiPage?await browser.newContext(settings):null;
+  const page=context?await context.newPage():await browser.newPage(settings);
   const pause=Math.min(2000,Math.max(0,Number(process.env.ACTION_PAUSE_MS)||0));
   const timeline=[];
   const epoch=performance.now();
@@ -173,7 +175,8 @@ async function session(run, options={}) {
     return s;
   }
   try {
-    await page.goto(pathToFileURL(path.resolve(__dirname,'../public/index.html')).href);
+    const bundle=options.bundle || path.resolve(__dirname,'../public/index.html');
+    await page.goto(pathToFileURL(bundle).href);
     await ready();
     await run({act,page,shot,snapshot,dir});
     assert.deepEqual(errors,[]);
