@@ -1,0 +1,72 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {session}=require('./play');
+
+const touch=process.env.PARITY_TOUCH==='1';
+const distance=(a,b)=>Math.hypot(...a.map((n,i)=>n-b[i]));
+session(async({page,act,snapshot,shot})=>{
+  const click=async s=>touch?page.locator(s).tap():page.locator(s).click();
+  const pressAt=async p=>touch?page.touchscreen.tap(...p):page.mouse.click(...p);
+  const frame=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  const idle=async()=>{
+    await page.waitForFunction(()=>!farmerObj.walking&&!farmerObj.acting&&!queuedWalk&&!gsap.getTweensOf(camState).length,null,{timeout:30000});
+    await frame();
+  };
+  const pose=()=>page.evaluate(()=>{
+    const s=new THREE.Vector3(farmerObj.x,farmerObj.group.position.y+.75,farmerObj.z).project(camera);
+    return {actor:[farmerObj.x,farmerObj.z],target:[camState.targetX,camState.targetY,camState.targetZ],
+      angles:[camState.azimuth,camState.polar],zoom:camState.distance,screen:[s.x,s.y],mode:state.wasdMode,
+      region:byId('activeCamLabel').textContent};
+  });
+  const lift=async index=>{
+    const point=(await snapshot()).targets['reserveGate:'+index]?.click;
+    assert(point,'lift is physically visible');
+    await pressAt(point); await idle();
+  };
+  const plainWalk=async label=>{
+    const start=await pose();
+    const point=await page.evaluate(()=>{
+      // Raycast only to select a visible stretch of ground, not to move the farmer.
+      const ray=new THREE.Raycaster(), canvas=byId('webglCanvas');
+      for(let i=0;i<24;i++){
+        const a=i*Math.PI/12, x=farmerObj.x+2*Math.cos(a),z=farmerObj.z+2*Math.sin(a);
+        if(!isWalkable(x,z))continue;
+        if(worldNodes.some(n=>n.type!=='decor'&&Math.hypot(x-n.x,z-n.z)<1.5))continue;
+        const p=new THREE.Vector3(x,getTerrainHeight(x,z),z).project(camera);
+        const X=(p.x+1)*innerWidth/2,Y=(1-p.y)*innerHeight/2;
+        if(document.elementFromPoint(X,Y)!==canvas)continue;
+        const plain=[[0,0],[-4,0],[4,0],[0,4],[0,-4]].every(([dx,dy])=>{
+          ray.setFromCamera(new THREE.Vector2(p.x+2*dx/innerWidth,p.y-2*dy/innerHeight),camera);
+          return !ray.intersectObjects(interactables,false).some(h=>canTarget(h.object.userData));
+        });
+        if(!plain)continue;
+        ray.setFromCamera(new THREE.Vector2(p.x,p.y),camera);
+        const hit=ray.intersectObjects(terrainWalkMeshes,false)[0]?.point;
+        if(hit&&Math.hypot(hit.x-x,hit.z-z)<.30)return [X,Y];
+      }
+      return null;
+    });
+    assert(point,label+' has accessible plain terrain in the camera frame');
+    await shot(label+'-before-walk');
+    await pressAt(point);await idle();
+    const end=await pose(), walking=distance(start.actor,end.actor), drift=distance(start.target,end.target);
+    await shot(label+'-after-walk');
+    assert(walking>1.5 && walking<2.5,label+' genuinely walked about two tiles; '+JSON.stringify({start,end,walking,point}));
+    return {start,end,walking,drift,screenChange:distance(start.screen,end.screen)};
+  };
+  if(touch){
+    await click('#btnToggleCamBar');await click('[data-cam=trailhead]');await idle();
+  }else await act(['camera','trailhead']);
+  await lift(0);await lift(1);
+  const home=await plainWalk('01-Skyhaven');
+  assert(home.drift<.01,'normal Skyhaven ground input does not move Free Cam');
+  await lift(0);
+  assert.equal((await pose()).region,'Cloudroot Reserve');
+  const reserve=await plainWalk('02-Cloudroot');
+  assert.equal(home.start.mode,reserve.start.mode);
+  assert.equal(home.start.zoom,reserve.start.zoom);
+  assert.equal(home.start.angles[1],reserve.start.angles[1]);
+  console.log(JSON.stringify({touch,home,reserve}));
+  assert(reserve.drift<.01,'same Free Cam ground input at Cloudroot preserves the chosen framing');
+  assert(reserve.screenChange>.10,'farmer walks across the image instead of staying pinned');
+},touch?{hasTouch:true,viewport:{width:390,height:844}}:{}).catch(e=>{console.error(e);process.exitCode=1});
