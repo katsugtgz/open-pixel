@@ -2495,6 +2495,13 @@ body:has(:is(#villageModal,#visitModal,#cottageModal):not(.hidden)) #noteMoment 
   #visitLine {margin-bottom:4px}
   #visitModal section .outingClock {font-size:11px; min-height:28px; padding:3px 7px}
 }
+
+#ferryBoard{border:3px solid #ad7a43;border-radius:15px;background:#263d39;color:#fff4d5;padding:18px 22px;max-width:min(92vw,390px);margin:auto;text-align:center;box-shadow:0 12px 48px #1325277a}
+#ferryBoard::backdrop{background:#142a3559}
+#ferryBoard h2{font:bold 22px Georgia,serif}
+#ferryBoard small{display:block;margin:8px auto 10px}
+#ferryBoard button{padding:6px 12px;background:#ffe8a7;color:#403123;border:2px solid #b28a53;border-radius:7px;min-height:38px;margin:3px}
+#ferryBoard button:focus-visible{outline:3px solid #a6f8f3}
 </style>
   <style>#coopModal { position:fixed; inset:0; z-index:65; align-items:center; justify-content:center; padding:12px; color:var(--ink); font-size:14px }
 #coopModal > section { width:min(410px,100%); max-height:calc(100dvh - 24px); overflow:auto }
@@ -2629,7 +2636,7 @@ body:has(:is(#villageModal,#visitModal,#cottageModal):not(.hidden)) #noteMoment 
           <button type="button" data-cam="mountain" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">▲ Mountain</button>
           <button type="button" data-cam="uppersky" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">✦ Upper Sky</button>
           <button type="button" data-cam="sakura" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Sakura Isle</button>
-          <button type="button" data-cam="falls" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Falls &amp; Pier</button>
+          <button type="button" data-cam="falls" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Falls &amp; Ferry Pier</button>
           <button type="button" data-cam="quarry" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Starfall Quarry</button>
           <button type="button" data-cam="orchard" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Amber Orchard</button>
           <button type="button" data-cam="bay" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Tidewatch Bay</button>
@@ -5967,6 +5974,11 @@ body:has(:is(#villageModal,#visitModal,#cottageModal):not(.hidden)) #noteMoment 
       addWorldProp("mushroom", -16.6, 0.3, 1.05, 1.05, { type: "mushroom", label: "Crystal Mushroom", reward: 35, ready: true });
       addWorldProp("mushroom", -14.5, 0.9, 0.95, 0.95, { type: "mushroom", label: "Crystal Mushroom", reward: 35, ready: true });
 
+      // A visible world route, separate from the fishing rod at the far end.
+      const ferryPost = addWorldProp("lantern", -2.04, 6.25, 1.35, 1.65,
+        {type:"ferry", label:"Free ferry · Bramblebank / Copperwick · Return home anytime"});
+      journey.sign(ferryPost.group);
+
       // Cozy Campfire, Daily Treasure Chest & South Fishing Pier Spot
       addWorldProp("campfire", 3.6, 1.4, 1.25, 1.25, { type: "campfire", label: "Cozy Stone Campfire", ready: true });
       const campLight = new THREE.PointLight(0xf97316, 0.4, 7);
@@ -7290,6 +7302,10 @@ body:has(:is(#villageModal,#visitModal,#cottageModal):not(.hidden)) #noteMoment 
         }
         if (node.type === "cottage") {
           if (!hasDialog()) cottageRoom.enter();
+          return;
+        }
+        if (node.type === "ferry") {
+          if(!hasDialog()) journey.board();
           return;
         }
         if (node.type === "mailbox") {
@@ -14476,6 +14492,32 @@ const journey = (() => {
   bindRoomFold(modal);
   const done = id => !!state.village.visits?.[id];
   const keepsake = () => state.village.keepsakes?.[key];
+  const pier = document.createElement('dialog');
+  pier.id='ferryBoard';pier.setAttribute('aria-labelledby','pierTitle');
+  pier.innerHTML='<h2 id="pierTitle">The ferry pier</h2><p>Free crossings · Return home anytime</p><div class="pierRoutes"></div><small></small><button data-close>Stay here</button>';
+  for(const [id,stop] of Object.entries(stops)){
+    const b=document.createElement('button');b.dataset.sail=id;
+    b.textContent=stop.name+' →';b.onclick=()=>{pier.close();start(id)};
+    pier.querySelector('.pierRoutes').append(b);
+  }
+  pier.querySelector('[data-close]').onclick=()=>pier.close();
+  pier.addEventListener('keydown',e=>e.stopPropagation());
+  document.body.append(pier);
+  function board(){
+    if(pier.open || key)return;
+    pier.querySelector('small').textContent=state.village.rep?'Both scenic trails are open.':'Wharfs are open. Deliver your first story letter to unlock the scenic trails.';
+    pier.showModal();pier.querySelector('[data-sail]').focus({preventScroll:true});
+  }
+  function sign(parent){
+    const c=document.createElement('canvas');c.width=256;c.height=100;
+    const pen=c.getContext('2d');
+    pen.fillStyle='#563421';pen.fillRect(0,0,256,100);
+    pen.strokeStyle='#e2b968';pen.lineWidth=6;pen.strokeRect(5,5,246,90);
+    pen.textAlign='center';pen.fillStyle='#fff2c5';pen.font='bold 36px sans-serif';pen.fillText('FERRY',128,43);
+    pen.font='bold 18px sans-serif';pen.fillText('Bramblebank / Copperwick',128,75);
+    const map=new THREE.CanvasTexture(c),m=new THREE.Sprite(new THREE.SpriteMaterial({map}));
+    m.position.y=1.32;m.scale.set(1.83,.72,1);parent.add(m);
+  }
   function page(v) {
     const order = favourite ? [favourite,stops[favourite].other] : Object.keys(stops);
     const route = ticket && (ticket.scene!=='lookout' || v.rep) ? stops[ticket.id] : null;
@@ -14830,7 +14872,7 @@ const journey = (() => {
   },true);
   window.addEventListener('keyup',e=>held.delete(e.code));
   window.addEventListener('blur',()=>held.clear());
-  return {page,start,tick,boardingPad:()=>padInput(true),get active(){return key;},
+  return {page,start,tick,sign,board,boardingPad:()=>padInput(true),get active(){return key;},
     get walking(){return !!goal;}, get position(){return [x,y];}, get scene(){return scene;},
     get favourite(){return favourite;}};
 })();

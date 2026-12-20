@@ -217,7 +217,7 @@
           <button type="button" data-cam="mountain" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">▲ Mountain</button>
           <button type="button" data-cam="uppersky" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">✦ Upper Sky</button>
           <button type="button" data-cam="sakura" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Sakura Isle</button>
-          <button type="button" data-cam="falls" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Falls &amp; Pier</button>
+          <button type="button" data-cam="falls" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Falls &amp; Ferry Pier</button>
           <button type="button" data-cam="quarry" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Starfall Quarry</button>
           <button type="button" data-cam="orchard" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Amber Orchard</button>
           <button type="button" data-cam="bay" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Tidewatch Bay</button>
@@ -3555,6 +3555,11 @@
       addWorldProp("mushroom", -16.6, 0.3, 1.05, 1.05, { type: "mushroom", label: "Crystal Mushroom", reward: 35, ready: true });
       addWorldProp("mushroom", -14.5, 0.9, 0.95, 0.95, { type: "mushroom", label: "Crystal Mushroom", reward: 35, ready: true });
 
+      // A visible world route, separate from the fishing rod at the far end.
+      const ferryPost = addWorldProp("lantern", -2.04, 6.25, 1.35, 1.65,
+        {type:"ferry", label:"Free ferry · Bramblebank / Copperwick · Return home anytime"});
+      journey.sign(ferryPost.group);
+
       // Cozy Campfire, Daily Treasure Chest & South Fishing Pier Spot
       addWorldProp("campfire", 3.6, 1.4, 1.25, 1.25, { type: "campfire", label: "Cozy Stone Campfire", ready: true });
       const campLight = new THREE.PointLight(0xf97316, 0.4, 7);
@@ -4878,6 +4883,10 @@
         }
         if (node.type === "cottage") {
           if (!hasDialog()) cottageRoom.enter();
+          return;
+        }
+        if (node.type === "ferry") {
+          if(!hasDialog()) journey.board();
           return;
         }
         if (node.type === "mailbox") {

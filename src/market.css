@@ -760,3 +760,10 @@ body:has(:is(#villageModal,#visitModal,#cottageModal):not(.hidden)) #noteMoment 
   #visitLine {margin-bottom:4px}
   #visitModal section .outingClock {font-size:11px; min-height:28px; padding:3px 7px}
 }
+
+#ferryBoard{border:3px solid #ad7a43;border-radius:15px;background:#263d39;color:#fff4d5;padding:18px 22px;max-width:min(92vw,390px);margin:auto;text-align:center;box-shadow:0 12px 48px #1325277a}
+#ferryBoard::backdrop{background:#142a3559}
+#ferryBoard h2{font:bold 22px Georgia,serif}
+#ferryBoard small{display:block;margin:8px auto 10px}
+#ferryBoard button{padding:6px 12px;background:#ffe8a7;color:#403123;border:2px solid #b28a53;border-radius:7px;min-height:38px;margin:3px}
+#ferryBoard button:focus-visible{outline:3px solid #a6f8f3}

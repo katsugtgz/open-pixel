@@ -50,6 +50,32 @@ const journey = (() => {
   bindRoomFold(modal);
   const done = id => !!state.village.visits?.[id];
   const keepsake = () => state.village.keepsakes?.[key];
+  const pier = document.createElement('dialog');
+  pier.id='ferryBoard';pier.setAttribute('aria-labelledby','pierTitle');
+  pier.innerHTML='<h2 id="pierTitle">The ferry pier</h2><p>Free crossings · Return home anytime</p><div class="pierRoutes"></div><small></small><button data-close>Stay here</button>';
+  for(const [id,stop] of Object.entries(stops)){
+    const b=document.createElement('button');b.dataset.sail=id;
+    b.textContent=stop.name+' →';b.onclick=()=>{pier.close();start(id)};
+    pier.querySelector('.pierRoutes').append(b);
+  }
+  pier.querySelector('[data-close]').onclick=()=>pier.close();
+  pier.addEventListener('keydown',e=>e.stopPropagation());
+  document.body.append(pier);
+  function board(){
+    if(pier.open || key)return;
+    pier.querySelector('small').textContent=state.village.rep?'Both scenic trails are open.':'Wharfs are open. Deliver your first story letter to unlock the scenic trails.';
+    pier.showModal();pier.querySelector('[data-sail]').focus({preventScroll:true});
+  }
+  function sign(parent){
+    const c=document.createElement('canvas');c.width=256;c.height=100;
+    const pen=c.getContext('2d');
+    pen.fillStyle='#563421';pen.fillRect(0,0,256,100);
+    pen.strokeStyle='#e2b968';pen.lineWidth=6;pen.strokeRect(5,5,246,90);
+    pen.textAlign='center';pen.fillStyle='#fff2c5';pen.font='bold 36px sans-serif';pen.fillText('FERRY',128,43);
+    pen.font='bold 18px sans-serif';pen.fillText('Bramblebank / Copperwick',128,75);
+    const map=new THREE.CanvasTexture(c),m=new THREE.Sprite(new THREE.SpriteMaterial({map}));
+    m.position.y=1.32;m.scale.set(1.83,.72,1);parent.add(m);
+  }
   function page(v) {
     const order = favourite ? [favourite,stops[favourite].other] : Object.keys(stops);
     const route = ticket && (ticket.scene!=='lookout' || v.rep) ? stops[ticket.id] : null;
@@ -404,7 +430,7 @@ const journey = (() => {
   },true);
   window.addEventListener('keyup',e=>held.delete(e.code));
   window.addEventListener('blur',()=>held.clear());
-  return {page,start,tick,boardingPad:()=>padInput(true),get active(){return key;},
+  return {page,start,tick,sign,board,boardingPad:()=>padInput(true),get active(){return key;},
     get walking(){return !!goal;}, get position(){return [x,y];}, get scene(){return scene;},
     get favourite(){return favourite;}};
 })();
