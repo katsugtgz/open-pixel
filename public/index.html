@@ -13555,41 +13555,126 @@ function villageTexture(canvas) {
   tex.minFilter=tex.magFilter=THREE.NearestFilter;
   return tex;
 }
-// Original short, non-verbal greetings (no samples, speech API, or network).
-// Schedule a single, bounded phrase per interaction. Text is visible immediately.
+// Original voiced syllable grains and breath, synthesized while letters appear.
+// No recorded audio, speech APIs, borrowed melodies or lookahead phrase.
 const npcSpeech=(()=>{
   const voices={
-    mira:{wave:'triangle',base:294,notes:[0,4,7,2],beat:.085},
-    pip:{wave:'sine',base:410,notes:[5,2,7,9,4],beat:.064},
-    flint:{wave:'square',base:132,notes:[0,-3,2],beat:.117}
+    // Warm, lilting trader · bright, fast cook · low, clipped smith.
+    mira:{pitch:292,cadence:[3,4,3,5,3,4],span:.075,gain:.138,breath:.20,color:1.0,
+      harmonics:[1,.51,.29,.28,.11,.11,.04],curve:[.98,1.11,.95,1.04,.89,1.07]},
+    pip:{pitch:441,cadence:[2,3,2,4,2,3],span:.052,gain:.122,breath:.14,color:1.27,
+      harmonics:[1,.31,.60,.20,.33,.075,.11],curve:[1.08,.89,1.15,.96,1.03,.85]},
+    flint:{pitch:151,cadence:[4,5,3,6,4,5],span:.086,gain:.151,breath:.30,color:.82,
+      harmonics:[1,.74,.54,.48,.21,.31,.16,.05],curve:[.93,1.01,.88,1.04,.81,.96]}
   };
+  const mouth=[[540,1480],[730,1170],[390,1900],[610,1630],[460,1100],[680,1360]];
+  const waves=new WeakMap();
   let current=null;
+  const letter=/[\p{L}\p{N}]/u;
+  function dispose(phrase){
+    phrase.bus?.disconnect();
+    if(current===phrase)current=null;
+  }
+  function finish(){
+    if(!current)return;
+    current.done=true;
+    if(!current.nodes.size)dispose(current);
+  }
   function stop(){
-    const old=current;current=null;
-    if(!old)return;
-    old.bus.disconnect(); // silence every scheduled note, including future starts
-    for(const osc of old.nodes)try{osc.stop();}catch{}
+    const s=current;current=null;
+    if(!s)return;
+    s.done=true;
+    if(!s.nodes.size){dispose(s);return;}
+    const now=s.ctx.currentTime, cut=document.hidden||!state.soundOn||s.ctx.state!=='running';
+    if(cut)s.bus.disconnect();
+    else {
+      s.bus.gain.setValueAtTime(s.bus.gain.value,now);
+      s.bus.gain.linearRampToValueAtTime(0,now+.008);
+    }
+    for(const src of s.nodes)try{src.stop(now+(cut?0:.008));}catch{}
   }
   function play(id){
     stop();
-    if(!state.soundOn || document.hidden)return;
-    const ctx=initFoleyEngine(),v=voices[id];
-    if(!ctx || !v || ctx.state!=='running')return; // Never queue for unmute.
-    const bus=ctx.createGain(),nodes=new Set(),phrase={bus,nodes};
-    current=phrase;bus.gain.value=v.wave==='square'?.024:.058;bus.connect(foleyMaster);
-    for(const [i,n] of v.notes.entries()){
-      const t=ctx.currentTime+.006+i*v.beat,d=v.beat*.61,hz=v.base*2**(n/12);
-      const osc=ctx.createOscillator(),amp=ctx.createGain();nodes.add(osc);
-      osc.type=v.wave;osc.frequency.setValueAtTime(hz,t);osc.frequency.exponentialRampToValueAtTime(hz*.88,t+d);
-      amp.gain.setValueAtTime(.001,t);amp.gain.exponentialRampToValueAtTime(.8,t+.009);
-      amp.gain.exponentialRampToValueAtTime(.001,t+d);
-      osc.connect(amp).connect(bus);
-      osc.onended=()=>{osc.disconnect();amp.disconnect();nodes.delete(osc);
-        if(!nodes.size){bus.disconnect();if(current===phrase)current=null;}};
-      osc.start(t);osc.stop(t+d+.002);
-    }
+    if(!Object.hasOwn(voices,id)||!state.soundOn||document.hidden)return;
+    const ctx=initFoleyEngine();
+    if(!ctx||!ctx.createPeriodicWave)return;
+    // First user click resumes Web Audio. The next visible syllable can sound,
+    // but a still-suspended context must never queue the skipped ones.
+    current={ctx,voice:voices[id],nodes:new Set(),bus:null,beat:0,left:0,pause:0,clause:0,done:false};
   }
-  return {play,stop};
+  function syllable(s, char, still){
+    const {voice:v,ctx}=s, i=s.beat++, j=(i+s.clause+(char.codePointAt(0)%3))%mouth.length;
+    const [f1,f2]=mouth[j], skew=v.curve[(i+s.clause)%v.curve.length];
+    const duration=still ? .145 : v.span*(.85+(i%4)*.09);
+    const hz=v.pitch*skew;
+    const t=ctx.currentTime+.003, end=t+duration;
+    s.bus??=ctx.createGain();
+    if(!s.nodes.size && !s.connected){s.bus.gain.value=v.gain;s.bus.connect(foleyMaster);s.connected=true;}
+    let wave=waves.get(v);
+    if(!wave){
+      const imag=Float32Array.from([0,...v.harmonics]);
+      wave=ctx.createPeriodicWave(new Float32Array(imag.length),imag);
+      waves.set(v,wave);
+    }
+    const carrier=ctx.createOscillator(), air=ctx.createBufferSource();
+    carrier.setPeriodicWave(wave);
+    carrier.frequency.setValueAtTime(hz*(i%3===1?.94:1.04),t);
+    carrier.frequency.exponentialRampToValueAtTime(hz*(j%2===0?1.10:.91),t+duration*.39);
+    carrier.frequency.exponentialRampToValueAtTime(hz*(j%2===0?.94:.83),end);
+    air.buffer=foleyNoiseBuf;
+    const tone=ctx.createGain(), airGain=ctx.createGain();
+    tone.gain.setValueAtTime(0,t);
+    tone.gain.linearRampToValueAtTime(.87,t+.008);
+    if(still){
+      // A brief two-lobed utterance for instant/reduced-motion text. It has
+      // one start and no pending syllable timer.
+      tone.gain.linearRampToValueAtTime(.16,t+.061);
+      tone.gain.linearRampToValueAtTime(.74,t+.088);
+    } else tone.gain.linearRampToValueAtTime(.64,t+duration*.46);
+    tone.gain.exponentialRampToValueAtTime(.001,end);
+    const breathEnd=t+Math.min(.055,duration*.69);
+    airGain.gain.setValueAtTime(0,t);
+    airGain.gain.linearRampToValueAtTime(v.breath*(j%2?.65:1),t+.004);
+    airGain.gain.exponentialRampToValueAtTime(.001,breathEnd);
+    const channels=[];
+    function color(source,into,type,hz0,q,level,hz1=hz0){
+      const filter=ctx.createBiquadFilter(), mix=ctx.createGain();
+      filter.type=type;filter.Q.value=q;mix.gain.value=level;
+      filter.frequency.setValueAtTime(hz0,t);
+      if(hz1!==hz0)filter.frequency.exponentialRampToValueAtTime(hz1,end);
+      source.connect(filter).connect(mix).connect(into);
+      channels.push(filter,mix);
+    }
+    color(carrier,tone,'lowpass',690*v.color,.52,.59);
+    color(carrier,tone,'bandpass',f1*v.color,1.8,.49,f1*v.color*(j%2?.88:1.14));
+    color(carrier,tone,'bandpass',f2*v.color,2.4,.35,f2*v.color*(j%2?1.10:.89));
+    color(air,airGain,'bandpass',(860+210*j)*v.color,1.6,1);
+    tone.connect(s.bus);airGain.connect(s.bus);
+    for(const src of [carrier,air]){
+      s.nodes.add(src);
+      src.onended=()=>{
+        src.disconnect();s.nodes.delete(src);
+        if(!s.nodes.has(carrier)&&!s.nodes.has(air)){
+          for(const node of [...channels,tone,airGain])node.disconnect();
+        }
+        if(s.done&&!s.nodes.size)dispose(s);
+      };
+    }
+    carrier.start(t);carrier.stop(end+.003);
+    air.start(t,(i*.127+j*.37)%1.7,breathEnd-t+.003);
+  }
+  function glyph(char,still=false){
+    const s=current;
+    if(!s||s.done||!state.soundOn||document.hidden)return;
+    if(/[,.!?:;]/.test(char)){s.left=0;s.pause=char===','?2:3;s.clause++;return;}
+    if(!letter.test(char))return;
+    if(s.pause>0){s.pause--;return;}
+    if(s.left>0){s.left--;return;}
+    if(s.ctx.state!=='running')return;
+    s.left=s.voice.cadence[s.beat%s.voice.cadence.length]-1;
+    syllable(s,char,still);
+  }
+  return {play,glyph,finish,stop};
 })();
 
 // Small world-space speech markers are part of the same clickable hitbox.
@@ -13936,15 +14021,21 @@ const npcDialogue=(()=>{
     byId('npcDialogueCount').textContent=(scene.index+1)+' / '+scene.lines.length;
     next().textContent=scene.index===scene.lines.length-1?'Show choices':'Next';
     npcSpeech.play(scene.id);
-    if(!motion()){before().textContent=line;return;}
+    if(!motion()){
+      before().textContent=line;
+      npcSpeech.glyph(letters[0],true);npcSpeech.finish();
+      return;
+    }
     let index=1;
     before().textContent=letters[0];
+    npcSpeech.glyph(letters[0]);
     const tick=()=>{
       if(current!==scene || scene.phase!=='lines')return;
       index++;
       before().textContent=letters.slice(0,index).join('');
+      npcSpeech.glyph(letters[index-1]);
       if(index<letters.length)timeout=setTimeout(tick,26);
-      else modal.dataset.typing='false';
+      else {modal.dataset.typing='false';npcSpeech.finish();}
     };
     timeout=setTimeout(tick,26);
   }

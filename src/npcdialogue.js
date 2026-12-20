@@ -66,15 +66,21 @@ const npcDialogue=(()=>{
     byId('npcDialogueCount').textContent=(scene.index+1)+' / '+scene.lines.length;
     next().textContent=scene.index===scene.lines.length-1?'Show choices':'Next';
     npcSpeech.play(scene.id);
-    if(!motion()){before().textContent=line;return;}
+    if(!motion()){
+      before().textContent=line;
+      npcSpeech.glyph(letters[0],true);npcSpeech.finish();
+      return;
+    }
     let index=1;
     before().textContent=letters[0];
+    npcSpeech.glyph(letters[0]);
     const tick=()=>{
       if(current!==scene || scene.phase!=='lines')return;
       index++;
       before().textContent=letters.slice(0,index).join('');
+      npcSpeech.glyph(letters[index-1]);
       if(index<letters.length)timeout=setTimeout(tick,26);
-      else modal.dataset.typing='false';
+      else {modal.dataset.typing='false';npcSpeech.finish();}
     };
     timeout=setTimeout(tick,26);
   }
