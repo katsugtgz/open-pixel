@@ -34,11 +34,6 @@ const cloudroot = (() => {
     byId('activeCamLabel').textContent=inside()?title:'Trailhead';
     for(const b of document.querySelectorAll('.cam-preset-btn'))b.classList.remove('active-tool');
   }
-  function follow(dx,dz){
-    if(!inside()||!farmerObj.walking)return;
-    camState.targetX+=dx; camState.targetZ+=dz;
-    updateCameraFromState();
-  }
   function enter(node){
     if(hasDialog()||activeCast||mailFlight||state.pendingPlacement||inWorld(node.x)!==inside())return;
     const outward=!inside();
@@ -204,5 +199,5 @@ const cloudroot = (() => {
     reserveArt.mount(group,addWorldProp);
     port(group,...home,true);port(group,...dock,false);ui();
   }
-  return {isles,bridges,inWorld,inside,cameraX,save,valid,restore,follow,enter,build,offerBoard};
+  return {isles,bridges,inWorld,inside,cameraX,save,valid,restore,enter,build,offerBoard};
 })();

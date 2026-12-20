@@ -7112,7 +7112,6 @@ body[data-npc-cinematic]::after { inset-block-end:0; height:clamp(74px,15dvh,155
       if (Math.abs(side) > 0.03 * distance) f.facing = Math.sign(side);
       f.lastStepX = f.x;
       f.lastStepZ = f.z;
-      if(!keyboardWalking)cloudroot.follow(dx,dz);
       const previous = Math.floor(f.stepDistAcc);
       f.stepDistAcc += distance / length;
       const phase = f.stepDistAcc * Math.PI;
@@ -10986,11 +10985,6 @@ const cloudroot = (() => {
     byId('activeCamLabel').textContent=inside()?title:'Trailhead';
     for(const b of document.querySelectorAll('.cam-preset-btn'))b.classList.remove('active-tool');
   }
-  function follow(dx,dz){
-    if(!inside()||!farmerObj.walking)return;
-    camState.targetX+=dx; camState.targetZ+=dz;
-    updateCameraFromState();
-  }
   function enter(node){
     if(hasDialog()||activeCast||mailFlight||state.pendingPlacement||inWorld(node.x)!==inside())return;
     const outward=!inside();
@@ -11156,7 +11150,7 @@ const cloudroot = (() => {
     reserveArt.mount(group,addWorldProp);
     port(group,...home,true);port(group,...dock,false);ui();
   }
-  return {isles,bridges,inWorld,inside,cameraX,save,valid,restore,follow,enter,build,offerBoard};
+  return {isles,bridges,inWorld,inside,cameraX,save,valid,restore,enter,build,offerBoard};
 })();
 
 </script>

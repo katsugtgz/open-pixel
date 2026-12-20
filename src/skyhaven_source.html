@@ -4604,7 +4604,6 @@
       if (Math.abs(side) > 0.03 * distance) f.facing = Math.sign(side);
       f.lastStepX = f.x;
       f.lastStepZ = f.z;
-      if(!keyboardWalking)cloudroot.follow(dx,dz);
       const previous = Math.floor(f.stepDistAcc);
       f.stepDistAcc += distance / length;
       const phase = f.stepDistAcc * Math.PI;
