@@ -194,6 +194,7 @@ const cloudroot = (() => {
         [[65,-1.4],[68.1,1.85],[63.15,2.15]].forEach(([x,z],i)=>{addOreBoulder(x,z).reserveId='vein-'+(i+1);});
       }
     }
+    reserveArt.mount(group,addWorldProp);
     port(group,...home,true);port(group,...dock,false);ui();
   }
   return {isles,bridges,inWorld,inside,save,valid,restore,follow,enter,build,offerBoard};
