@@ -69,4 +69,38 @@ session(async({page,act,snapshot,shot})=>{
   console.log(JSON.stringify({touch,home,reserve}));
   assert(reserve.drift<.01,'same Free Cam ground input at Cloudroot preserves the chosen framing');
   assert(reserve.screenChange>.10,'farmer walks across the image instead of staying pinned');
+  if(!touch){
+    await page.keyboard.press('d',{delay:150});
+    await frame();
+    const panned=await pose();
+    assert(distance(panned.target,reserve.end.target)>.5,'WASD freely pans inside Cloudroot');
+    assert.deepEqual(panned.actor,reserve.end.actor);
+    const afterPan=await plainWalk('03-Cloudroot-after-manual-pan');
+    assert(afterPan.drift<.01,'subsequent clicks preserve the independently panned framing');
+    await page.keyboard.press('f');
+    await idle();
+    const recentered=await pose();
+    assert.deepEqual(recentered.actor,afterPan.end.actor);
+    assert.equal(recentered.mode,'camera');
+    assert(distance(recentered.actor,[recentered.target[0],recentered.target[2]])<.02,
+      'explicit F still recenters the camera without walking or changing mode');
+    await page.keyboard.press('c');
+    await page.keyboard.press('w',{delay:410});
+    await idle();
+    const followed=await pose();
+    assert.equal(followed.mode,'farmer');
+    assert(distance(followed.actor,recentered.actor)>.6&&distance(followed.target,recentered.target)>.3,
+      'Farmer WASD still walks with smooth follow, like Skyhaven');
+  }
+  // An explicit trail-map destination still frames the new landing.
+  if(!await page.locator('#reserveNav[open]').count())await click('#reserveNav summary');
+  await click('[data-reserve-way=dock]');
+  await idle();
+  const dock=await pose();
+  assert(dock.actor[0]>31&&distance(dock.actor,[dock.target[0],dock.target[2]])<.02,
+    'the explicit trail map frames the actual reserve dock');
+  await lift(1);
+  const returned=await pose();
+  assert(returned.actor[0]<0&&distance(returned.actor,[returned.target[0],returned.target[2]])<.02);
+  console.log('PASS camera parity, explicit controls and real lift return');
 },touch?{hasTouch:true,viewport:{width:390,height:844}}:{}).catch(e=>{console.error(e);process.exitCode=1});
