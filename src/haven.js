@@ -1,6 +1,6 @@
 // Presentation and farm progress. All writes go through the same payload as export.
 const byId = id => document.getElementById(id);
-function hasDialog() { return !!document.querySelector('[id$="Modal"]:not(.hidden)'); }
+function hasDialog() { return !!document.querySelector('[id$="Modal"]:not(.hidden),#ferryBoard[open]'); }
 function clearMovement() { for (const key in keysDown) keysDown[key] = false; }
 function savePreference(key,value) {
   try { localStorage.setItem(localKey('haven.ui.'+key), JSON.stringify(value)); } catch {}
@@ -161,6 +161,7 @@ function farmSnapshot() {
     trackedQuest:state.trackedQuest,
     fedToday:animals.filter(a=>a.lastGift===state.day).map(a=>a.id),
     orderDone: !!state.orderDone,
+    brambleBeds:brambleGarden.beds,
     field:plots.map(({status,cropType,stage,watered,hasSprinkler,growAt})=>({status,cropType,stage,watered,hasSprinkler,growAt})),
     trees:choppableTrees.map(t=>t.hp),
     rocks:oreNodes.map(o=>o.hp),
@@ -170,6 +171,7 @@ function farmSnapshot() {
 }
 function nodeKey(n){return [n.type,n.x,n.z].join('/');}
 function restoreFarm(saved) {
+  brambleGarden.restore(saved.brambleBeds);
   state.trackedQuest = saved.trackedQuest ?? null;
   if(saved.village && saved.village.chest===undefined)saved.village.chest={};
   if(economy.valid(saved.village))state.village=saved.village;
@@ -268,6 +270,7 @@ function validateExport(data) {
   if(data.claimedQuests && (Array.isArray(data.claimedQuests) || typeof data.claimedQuests!=='object')) invalid();
   if(data.trackedQuest != null && typeof data.trackedQuest !== 'string') invalid();
   if((data.village!==undefined || data.version==='7.0.0') && !economy.valid(data.village)) invalid();
+  if(data.brambleBeds!==undefined && !brambleGarden.valid(data.brambleBeds)) invalid();
   if(!data.field && !['6.0.0','7.0.0'].includes(data.version)) return;
   if(!Array.isArray(data.field) || data.field.length!==25) invalid();
   for(const p of data.field){

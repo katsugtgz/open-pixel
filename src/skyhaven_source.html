@@ -218,7 +218,7 @@
           <button type="button" data-cam="mountain" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">▲ Mountain</button>
           <button type="button" data-cam="uppersky" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">✦ Upper Sky</button>
           <button type="button" data-cam="sakura" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Sakura Isle</button>
-          <button type="button" data-cam="falls" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Falls &amp; Pier</button>
+          <button type="button" data-cam="falls" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Falls &amp; Ferry Pier</button>
           <button type="button" data-cam="quarry" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Starfall Quarry</button>
           <button type="button" data-cam="orchard" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Amber Orchard</button>
           <button type="button" data-cam="bay" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Tidewatch Bay</button>
@@ -3571,6 +3571,11 @@
       addWorldProp("mushroom", -16.6, 0.3, 1.05, 1.05, { type: "mushroom", label: "Crystal Mushroom", reward: 35, ready: true });
       addWorldProp("mushroom", -14.5, 0.9, 0.95, 0.95, { type: "mushroom", label: "Crystal Mushroom", reward: 35, ready: true });
 
+      // A visible world route, separate from the fishing rod at the far end.
+      const ferryPost = addWorldProp("lantern", -2.04, 6.25, 1.35, 1.65,
+        {type:"ferry", label:"Free ferry · Bramblebank / Copperwick · Return home anytime"});
+      journey.sign(ferryPost.group);
+
       // Cozy Campfire, Daily Treasure Chest & South Fishing Pier Spot
       addWorldProp("campfire", 3.6, 1.4, 1.25, 1.25, { type: "campfire", label: "Cozy Stone Campfire", ready: true });
       const campLight = new THREE.PointLight(0xf97316, 0.4, 7);
@@ -4897,6 +4902,10 @@
           if (!hasDialog()) cottageRoom.enter();
           return;
         }
+        if (node.type === "ferry") {
+          if(!hasDialog()) journey.board();
+          return;
+        }
         if (node.type === "mailbox") {
           openVillage("orders");
         } else if (node.type === "beehive") {
@@ -4997,6 +5006,8 @@
           refreshPlotVisual(p, false);
         }
       });
+
+      brambleGarden.dawn(Date.now());
 
       // Daily chest and island treasures stay distinct from real-time resources.
       worldNodes.forEach((nd) => {
@@ -5836,10 +5847,11 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         consider(choppableTrees, interactWithTree, t => !t.felled && t.root.parent);
       if (state.selectedTool === "pickaxe" || state.selectedTool === "auto")
         consider(oreNodes, interactWithOre, o => !o.mined && o.group.parent);
-      if (["axe","pickaxe"].includes(state.selectedTool)) {
-        // The mine entrance remains a door while the miner holds a tool.
-        // Keep nearest-target priority so an adjacent boulder still wins.
-        consider(worldNodes, interactWithNode, n=>n.type==="mineDoor" && n.group.parent && n.group.visible);
+      if (["axe", "pickaxe"].includes(state.selectedTool)) {
+        // A route is not a tool action. Let visible entrances compete with
+        // ready trees/ore using the same nearest-distance selection.
+        consider(worldNodes, interactWithNode, n =>
+          ["mineDoor", "ferry"].includes(n.type) && n.group.parent && n.group.visible);
       } else {
         consider(plots, applyPlotAction, () => true);
         consider(animals, interactWithAnimal, a => !a.jumping);
@@ -6625,7 +6637,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         quarry: "Starfall Quarry", orchard: "Amber Orchard", bay: "Tidewatch Bay", atlas: "Map",
         iso: "Overview", farm: "5×5 Farm", cottage: "Cottage",
         pasture: "Windmill", mountain: "Mountain", uppersky: "Upper Sky",
-        sakura: "Sakura Isle", falls: "Falls & Pier"
+        sakura: "Sakura Isle", falls: "Falls & Ferry Pier"
       };
 
       function toggleWasdControlMode() {
@@ -7332,6 +7344,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
   <script src="market.js"></script>
   <script src="villagers.js"></script>
   <script src="cooperative.js"></script>
+  <script src="bramble.js"></script>
   <script src="wharfs.js"></script>
   <script src="interiors.js"></script>
   <script src="district.js"></script>

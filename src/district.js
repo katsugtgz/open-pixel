@@ -122,7 +122,8 @@ const district = (() => {
     else buildWharf(kit,copper,kind==='lookout',gift,picked);
     if (kind==='yard') {
       target('door',0,1.04,-2.68,2.4,2.3,1);
-      target('gather',-3.6,.6,-2,3.1,1.5,1.85);
+      if(copper)target('gather',-3.6,.6,-2,3.1,1.5,1.85);
+      else target('gather',-5.58,.45,-.95,.84,.9,.78);
       target('trail',5,.78,-1.4,1.4,1.9,1);
       target('exit',0,.08,3.46,2.1,.5,1.5);
     } else if(kind==='lookout'){
@@ -166,6 +167,29 @@ const district = (() => {
       a.cameraForward=v3();
     } else {
       a.body=sprite('farmerIdle',0,.05,0,1.71,actor);
+    }
+    if(kind==='yard'&&!copper){
+      // Hand toss, water arc and basket lift use the same tool sprites as home.
+      const tool=sprite('seed',0,0,0,.49);tool.userData.dynamic=true;
+      tool.visible=false;
+      const grains=Array.from({length:4},()=>{const grain=box(0,0,0,.065,.075,.065,0xffe7a0);grain.userData.dynamic=true;grain.visible=false;return grain});
+      animate((t,dt,pulse,name)=>{
+        const match=/^(seed|water|harvest):([0-5])$/.exec(name||'');
+        const elapsed=1.25-pulse;
+        tool.visible=!!match&&pulse>0&&elapsed<.76;
+        if(!tool.visible){for(const grain of grains)grain.visible=false;return;}
+        const [tx,tz]=brambleGarden.pos(+match[2]),u=Math.max(0,Math.min(1,elapsed/.56));
+        const sx=actor.position.x+.28,sz=actor.position.z+.10;
+        tool.material.map=SPRITE_TEX[match[1]==='seed'?'seed':match[1]==='water'?'watercan':'basket'];
+        tool.position.set(sx+(tx-sx)*u,.8+Math.sin(Math.PI*u)*.52-u*.58,sz+(tz-sz)*u);
+        tool.material.rotation=-.4*Math.sin(Math.PI*u);
+        a.body.position.y-=.17*Math.sin(Math.PI*u);
+        for(const [i,grain] of grains.entries()){
+          const v=(elapsed-.12-.047*i)/.40;
+          grain.visible=match[1]==='seed' && v>0 && v<1;
+          if(grain.visible)grain.position.set(sx+(tx-sx)*v+(i-1.5)*.07*v,.78+Math.sin(Math.PI*v)*.44-v*.59,sz+(tz-sz)*v);
+        }
+      });
     }
     shadow(0,0,.46,actor);
     const ring=new THREE.Mesh(new THREE.RingGeometry(.19,.24,20),new THREE.MeshBasicMaterial({color:0xfff1a5,side:THREE.DoubleSide}));

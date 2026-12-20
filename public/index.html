@@ -2509,6 +2509,18 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
 }
 
 #quarryModal .roomDock {background:#342b26;border-color:#a38460;color:#ffe9c2;}
+
+#ferryBoard{border:3px solid #ad7a43;border-radius:15px;background:#263d39;color:#fff4d5;padding:18px 22px;max-width:min(92vw,390px);margin:auto;text-align:center;box-shadow:0 12px 48px #1325277a}
+#ferryBoard::backdrop{background:#142a3559}
+#ferryBoard h2{font:bold 22px Georgia,serif}
+#ferryBoard small{display:block;margin:8px auto 10px}
+#ferryBoard button{padding:6px 12px;background:#ffe8a7;color:#403123;border:2px solid #b28a53;border-radius:7px;min-height:38px;margin:3px}
+#ferryBoard button:focus-visible{outline:3px solid #a6f8f3}
+
+#gardenTools {font-size:12px;color:var(--paper);display:flex;align-items:center;justify-content:center;gap:5px 9px;flex-wrap:wrap;padding:4px 0}
+#gardenTools select {background:#ffedbe;color:#352c27;border-radius:4px;padding:2px;max-width:11em}
+#gardenTools summary {cursor:pointer;text-decoration:underline}
+#bedState{min-width:9em}
 </style>
   <style>#coopModal { position:fixed; inset:0; z-index:65; align-items:center; justify-content:center; padding:12px; color:var(--ink); font-size:14px }
 #coopModal > section { width:min(410px,100%); max-height:calc(100dvh - 24px); overflow:auto }
@@ -2644,7 +2656,7 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
           <button type="button" data-cam="mountain" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">▲ Mountain</button>
           <button type="button" data-cam="uppersky" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">✦ Upper Sky</button>
           <button type="button" data-cam="sakura" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Sakura Isle</button>
-          <button type="button" data-cam="falls" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Falls &amp; Pier</button>
+          <button type="button" data-cam="falls" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Falls &amp; Ferry Pier</button>
           <button type="button" data-cam="quarry" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Starfall Quarry</button>
           <button type="button" data-cam="orchard" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Amber Orchard</button>
           <button type="button" data-cam="bay" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Tidewatch Bay</button>
@@ -5997,6 +6009,11 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
       addWorldProp("mushroom", -16.6, 0.3, 1.05, 1.05, { type: "mushroom", label: "Crystal Mushroom", reward: 35, ready: true });
       addWorldProp("mushroom", -14.5, 0.9, 0.95, 0.95, { type: "mushroom", label: "Crystal Mushroom", reward: 35, ready: true });
 
+      // A visible world route, separate from the fishing rod at the far end.
+      const ferryPost = addWorldProp("lantern", -2.04, 6.25, 1.35, 1.65,
+        {type:"ferry", label:"Free ferry · Bramblebank / Copperwick · Return home anytime"});
+      journey.sign(ferryPost.group);
+
       // Cozy Campfire, Daily Treasure Chest & South Fishing Pier Spot
       addWorldProp("campfire", 3.6, 1.4, 1.25, 1.25, { type: "campfire", label: "Cozy Stone Campfire", ready: true });
       const campLight = new THREE.PointLight(0xf97316, 0.4, 7);
@@ -7323,6 +7340,10 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
           if (!hasDialog()) cottageRoom.enter();
           return;
         }
+        if (node.type === "ferry") {
+          if(!hasDialog()) journey.board();
+          return;
+        }
         if (node.type === "mailbox") {
           openVillage("orders");
         } else if (node.type === "beehive") {
@@ -7423,6 +7444,8 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
           refreshPlotVisual(p, false);
         }
       });
+
+      brambleGarden.dawn(Date.now());
 
       // Daily chest and island treasures stay distinct from real-time resources.
       worldNodes.forEach((nd) => {
@@ -8262,10 +8285,11 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         consider(choppableTrees, interactWithTree, t => !t.felled && t.root.parent);
       if (state.selectedTool === "pickaxe" || state.selectedTool === "auto")
         consider(oreNodes, interactWithOre, o => !o.mined && o.group.parent);
-      if (["axe","pickaxe"].includes(state.selectedTool)) {
-        // The mine entrance remains a door while the miner holds a tool.
-        // Keep nearest-target priority so an adjacent boulder still wins.
-        consider(worldNodes, interactWithNode, n=>n.type==="mineDoor" && n.group.parent && n.group.visible);
+      if (["axe", "pickaxe"].includes(state.selectedTool)) {
+        // A route is not a tool action. Let visible entrances compete with
+        // ready trees/ore using the same nearest-distance selection.
+        consider(worldNodes, interactWithNode, n =>
+          ["mineDoor", "ferry"].includes(n.type) && n.group.parent && n.group.visible);
       } else {
         consider(plots, applyPlotAction, () => true);
         consider(animals, interactWithAnimal, a => !a.jumping);
@@ -9051,7 +9075,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         quarry: "Starfall Quarry", orchard: "Amber Orchard", bay: "Tidewatch Bay", atlas: "Map",
         iso: "Overview", farm: "5×5 Farm", cottage: "Cottage",
         pasture: "Windmill", mountain: "Mountain", uppersky: "Upper Sky",
-        sakura: "Sakura Isle", falls: "Falls & Pier"
+        sakura: "Sakura Isle", falls: "Falls & Ferry Pier"
       };
 
       function toggleWasdControlMode() {
@@ -9877,7 +9901,7 @@ function farmerView() {
 </script>
   <script>// Presentation and farm progress. All writes go through the same payload as export.
 const byId = id => document.getElementById(id);
-function hasDialog() { return !!document.querySelector('[id$="Modal"]:not(.hidden)'); }
+function hasDialog() { return !!document.querySelector('[id$="Modal"]:not(.hidden),#ferryBoard[open]'); }
 function clearMovement() { for (const key in keysDown) keysDown[key] = false; }
 function savePreference(key,value) {
   try { localStorage.setItem(localKey('haven.ui.'+key), JSON.stringify(value)); } catch {}
@@ -10038,6 +10062,7 @@ function farmSnapshot() {
     trackedQuest:state.trackedQuest,
     fedToday:animals.filter(a=>a.lastGift===state.day).map(a=>a.id),
     orderDone: !!state.orderDone,
+    brambleBeds:brambleGarden.beds,
     field:plots.map(({status,cropType,stage,watered,hasSprinkler,growAt})=>({status,cropType,stage,watered,hasSprinkler,growAt})),
     trees:choppableTrees.map(t=>t.hp),
     rocks:oreNodes.map(o=>o.hp),
@@ -10047,6 +10072,7 @@ function farmSnapshot() {
 }
 function nodeKey(n){return [n.type,n.x,n.z].join('/');}
 function restoreFarm(saved) {
+  brambleGarden.restore(saved.brambleBeds);
   state.trackedQuest = saved.trackedQuest ?? null;
   if(saved.village && saved.village.chest===undefined)saved.village.chest={};
   if(economy.valid(saved.village))state.village=saved.village;
@@ -10145,6 +10171,7 @@ function validateExport(data) {
   if(data.claimedQuests && (Array.isArray(data.claimedQuests) || typeof data.claimedQuests!=='object')) invalid();
   if(data.trackedQuest != null && typeof data.trackedQuest !== 'string') invalid();
   if((data.village!==undefined || data.version==='7.0.0') && !economy.valid(data.village)) invalid();
+  if(data.brambleBeds!==undefined && !brambleGarden.valid(data.brambleBeds)) invalid();
   if(!data.field && !['6.0.0','7.0.0'].includes(data.version)) return;
   if(!Array.isArray(data.field) || data.field.length!==25) invalid();
   for(const p of data.field){
@@ -12561,7 +12588,7 @@ function tickMarket(t) {
   const v = state.village,
     now = Date.now();
   const changed = economy.recover(v, now);
-  let grown = false;
+  let grown = brambleGarden.advance(now);
   for (const p of plots) {
     if (economy.grow(p, now)) {
       refreshPlotVisual(p, true);
@@ -13724,6 +13751,76 @@ function openCoop() { beacon.open(); }
 function tickCoop(t,dt) { beacon.tick(t,dt); }
 
 </script>
+  <script>// Six personal raised beds. Not LAN helper slots: the homestead keeps its 25 IDs.
+const brambleGarden=(()=>{
+  const count=6;
+  const blank=()=>({status:'tilled',cropType:null,stage:0,watered:false,growAt:0});
+  const fresh=()=>Array.from({length:count},blank);
+  let beds=fresh();
+  function valid(list){
+    return Array.isArray(list)&&list.length===count&&list.every(p=>{
+      if(!p||!['tilled','planted','ripe'].includes(p.status)||typeof p.watered!=='boolean'||
+        !Number.isSafeInteger(p.stage)||!Number.isSafeInteger(p.growAt)||p.growAt<0)return false;
+      if(p.status==='tilled')return p.cropType===null&&p.stage===0&&p.growAt===0;
+      if(!Object.hasOwn(CROPS,p.cropType))return false;
+      return p.status==='ripe'?p.stage===CROPS[p.cropType].stages&&p.growAt===0:
+        p.stage>=0&&p.stage<CROPS[p.cropType].stages&&p.growAt>0;
+    });
+  }
+  function intent(i,tool,seed){
+    const p=beds[i];if(!p)return null;
+    if(tool==='auto')tool=p.status==='ripe'?'harvest':p.status==='planted'?'water':'seed';
+    if(tool==='seed'&&p.status==='tilled'&&Object.hasOwn(CROPS,seed))return 'seed:'+seed;
+    if(tool==='water'&&p.status==='planted'&&economy.canWater(p))return 'water';
+    if(tool==='harvest'&&p.status==='ripe')return 'harvest';
+    return null;
+  }
+  function perform(i,action,now){
+    const p=beds[i];if(!p||!action)return '';
+    if(action.startsWith('seed:')){
+      const seed=action.slice(5),c=CROPS[seed];
+      if(!c||p.status!=='tilled')return '';
+      if(!state.village.seeds?.[seed]&&state.gold<c.cost)return 'Not enough gold or packed seeds.';
+      if(!work(2,'farm',2))return 'Not enough energy to plant.';
+      economy.command(state,'sow',seed,state.day);
+      Object.assign(p,{status:'planted',cropType:seed,stage:0,watered:['rain','sunshower'].includes(state.weather)});
+      economy.schedule(p,now);playSfx('seed');addCozyXp(10);
+      return 'Planted '+c.name+'.';
+    }
+    if(action==='water'&&p.status==='planted'&&economy.canWater(p)){
+      if(!work(1,'farm',1))return 'Not enough energy to water.';
+      economy.water(p,now);playSfx('water');addCozyXp(8);return 'Watered.';
+    }
+    if(action==='harvest'&&p.status==='ripe'){
+      if(!work(1,'farm',6))return 'Not enough energy to harvest.';
+      const c=CROPS[p.cropType],qty=storeCrop({...p,row:Math.floor(i/3)});
+      state.harvested++;state.gold+=registerCombo();
+      if(c.regrows)Object.assign(p,{status:'planted',stage:1,watered:false,growAt:0});else Object.assign(p,blank());
+      economy.schedule(p,now);playSfx('harvest');addCozyXp(18);return '+'+qty+' '+c.name+'.';
+    }
+    return '';
+  }
+  function advance(now){
+    let changed=false;for(const p of beds)if(economy.grow(p,now))changed=true;return changed;
+  }
+  function dawn(now){
+    for(const p of beds)if(p.status==='planted'){
+      p.stage=Math.min(CROPS[p.cropType].stages,p.stage+(p.watered||['rain','sunshower'].includes(state.weather)?2:1));
+      if(p.stage===CROPS[p.cropType].stages)p.status='ripe';
+      p.watered=false;economy.schedule(p,now);
+    }
+  }
+  const pos=i=>[-4.77+(i%3)*1.02,-3.12+Math.floor(i/3)*1.05];
+  function label(i){
+    const p=beds[i],c=CROPS[p.cropType],prefix='Bed '+(i+1)+' · ';
+    return prefix+(p.status==='tilled'?'Ready to plant':c.name+' · '+(p.status==='ripe'?'Ready to harvest':
+      (p.watered?'Watered':'Dry')+' · '+Math.max(0,Math.ceil((economy.ripensAt(p)-Date.now())/1000))+'s'));
+  }
+  return {get beds(){return beds},count,pos,valid,intent,perform,advance,dawn,label,
+    restore(v){beds=valid(v)?v.map(p=>({status:p.status,cropType:p.cropType,stage:p.stage,watered:p.watered,growAt:p.growAt})):fresh()}};
+})();
+
+</script>
   <script>// The ferry districts share a tide line and timber details. The boardwalk,
 // terrace and porch elevations line up with the visit controller at y = 0.
 function buildWharf(kit, copper, lookout, gift, picked) {
@@ -13945,7 +14042,9 @@ function buildWharf(kit, copper, lookout, gift, picked) {
       tree(side*5.65,-4.73,1.48);
       tree(side*4,-5.29,1.12,!copper);
       tree(side*2.71,-4.65,.84);
-      tree(side*5.83,-2.84,.91);
+      // Leave the sightline to the berry gardener's face open from the pier.
+      if(!copper && side<0)tree(-6.22,-4.08,.74);
+      else tree(side*5.83,-2.84,.91);
       fence(side<0?-5.77:1.35,1.68,4.42,5);
       for(let i=0;i<4;i++)flowers(side*(1.64+i*1.15),1.22,1.05,11);
       lamp(side*.96,1.78,1.01);
@@ -13979,11 +14078,34 @@ function buildWharf(kit, copper, lookout, gift, picked) {
         for(const sign of [-1,1])tilt(box(x+sign*.175,.96,-2.4,.47,.103,.79,roof[1]),-sign*.52);
         if(!picked)sprite('honey',x,1.12,-2.42,.48);
       }else{
-        box(x,.06,-2.64,.85,.12,1.87,0x915137);
-        for(const z of [-2.09,-2.78,-3.38]){
-          sprite(picked?'sprout':'berryBush',x,.12,z,picked?.47:.82);
+        const column=i;
+        for(const i of [column,3+column]){
+          const [bx,bz]=brambleGarden.pos(i),bed=brambleGarden.beds[i],g=group(bx,0,bz);
+          g.userData.dynamic=true;
+          box(0,.045,0,.95,.09,.98,0xb79160,g);
+          box(0,.105,0,.87,.07,.89,0x925b40,g);
+          const wet=box(0,.115,0,.85,.065,.87,0x5e4238,g);
+          const plant=sprite('seedling',0,.15,0,.52,g);
+          const focus=box(0,.12,.47,.36,.06,.06,0xf8d37a,g);
+          kit.target('bed:'+i,bx,.16,bz,.94,.32,.99);
+          let last='';
+          animate((t,dt,pulse,action)=>{
+            const k=bed.status+':'+bed.stage+':'+bed.cropType+':'+bed.watered;
+            if(last!==k){
+              last=k;plant.visible=bed.status!=='tilled';wet.visible=bed.watered;
+              plant.material.map=SPRITE_TEX[bed.status==='ripe'?(bed.cropType==='popberry'?'berryBush':bed.cropType):bed.stage?'sprout':'seedling'];
+            }
+            focus.visible=!!action && action.endsWith(':'+i) && pulse>0;
+            const bounce=focus.visible?.14*Math.sin(Math.PI*(1.25-pulse)/1.25):0;
+            const size=bed.status==='ripe'?.88:bed.stage?.64:.47;
+            plant.scale.set(size*(1-bounce),size*(1+bounce),1);
+          });
         }
       }
+    }
+    if(!copper){
+      box(-5.58,.21,-.95,.64,.40,.54,oak);
+      sprite(picked?'basket':'berryBush',-5.58,.4,-.95,.61);
     }
     if(!copper)for(let i=0;i<3;i++)butterfly(-4.1+i*.64,-2.42,.67);
     else for(let i=0;i<4;i++){
@@ -14528,7 +14650,8 @@ const district = (() => {
     else buildWharf(kit,copper,kind==='lookout',gift,picked);
     if (kind==='yard') {
       target('door',0,1.04,-2.68,2.4,2.3,1);
-      target('gather',-3.6,.6,-2,3.1,1.5,1.85);
+      if(copper)target('gather',-3.6,.6,-2,3.1,1.5,1.85);
+      else target('gather',-5.58,.45,-.95,.84,.9,.78);
       target('trail',5,.78,-1.4,1.4,1.9,1);
       target('exit',0,.08,3.46,2.1,.5,1.5);
     } else if(kind==='lookout'){
@@ -14572,6 +14695,29 @@ const district = (() => {
       a.cameraForward=v3();
     } else {
       a.body=sprite('farmerIdle',0,.05,0,1.71,actor);
+    }
+    if(kind==='yard'&&!copper){
+      // Hand toss, water arc and basket lift use the same tool sprites as home.
+      const tool=sprite('seed',0,0,0,.49);tool.userData.dynamic=true;
+      tool.visible=false;
+      const grains=Array.from({length:4},()=>{const grain=box(0,0,0,.065,.075,.065,0xffe7a0);grain.userData.dynamic=true;grain.visible=false;return grain});
+      animate((t,dt,pulse,name)=>{
+        const match=/^(seed|water|harvest):([0-5])$/.exec(name||'');
+        const elapsed=1.25-pulse;
+        tool.visible=!!match&&pulse>0&&elapsed<.76;
+        if(!tool.visible){for(const grain of grains)grain.visible=false;return;}
+        const [tx,tz]=brambleGarden.pos(+match[2]),u=Math.max(0,Math.min(1,elapsed/.56));
+        const sx=actor.position.x+.28,sz=actor.position.z+.10;
+        tool.material.map=SPRITE_TEX[match[1]==='seed'?'seed':match[1]==='water'?'watercan':'basket'];
+        tool.position.set(sx+(tx-sx)*u,.8+Math.sin(Math.PI*u)*.52-u*.58,sz+(tz-sz)*u);
+        tool.material.rotation=-.4*Math.sin(Math.PI*u);
+        a.body.position.y-=.17*Math.sin(Math.PI*u);
+        for(const [i,grain] of grains.entries()){
+          const v=(elapsed-.12-.047*i)/.40;
+          grain.visible=match[1]==='seed' && v>0 && v<1;
+          if(grain.visible)grain.position.set(sx+(tx-sx)*v+(i-1.5)*.07*v,.78+Math.sin(Math.PI*v)*.44-v*.59,sz+(tz-sz)*v);
+        }
+      });
     }
     shadow(0,0,.46,actor);
     const ring=new THREE.Mesh(new THREE.RingGeometry(.19,.24,20),new THREE.MeshBasicMaterial({color:0xfff1a5,side:THREE.DoubleSide}));
@@ -14700,6 +14846,7 @@ const journey = (() => {
     honey:['Wax candles','The lights smell like honey. Even the bees follow them home.']
   };
   let key, scene, time, x, y, goal, lastStep, note, facing, speaking;
+  let selectedBed=null, tending=null, bedMessage='';
   let favourite=preference('ferryStar',null), ticket=preference('ferryTicket',null);
   const validStop = id => typeof id==='string' && Object.hasOwn(stops,id);
   if(!validStop(favourite)) favourite=null;
@@ -14722,7 +14869,12 @@ const journey = (() => {
         <button data-zone="yard">Wharf</button><button data-zone="house"></button><button data-zone="lookout"></button>
       </nav>
       <div class="roomDock">
-        <div id="visitLine" role="status"></div><div id="visitGifts" hidden></div>
+        <div id="visitLine" role="status"></div>
+        <div id="gardenTools" hidden><span>Garden · tap a bed</span>
+          <label>Tool <select id="gardenTool"><option value="auto">Auto</option><option value="seed">Plant</option><option value="water">Water</option><option value="harvest">Harvest</option></select></label>
+          <label>Seed <select id="gardenSeed"></select></label>
+          <details><summary>Choose a bed</summary><div id="bedButtons"></div></details>
+          <small id="bedState"></small></div><div id="visitGifts" hidden></div>
         <button id="visitLater" hidden>Maybe later</button>
         <footer><div id="visitBag"></div><button id="visitGather"></button><button id="visitTalk"></button>
           <button id="visitOther"></button><button id="visitMake">Workshop</button></footer>
@@ -14732,8 +14884,57 @@ const journey = (() => {
   document.body.append(modal);
   district.bind(byId('visitScene'));
   bindRoomFold(modal);
+  for(const [seed,crop] of Object.entries(CROPS)){
+    byId('gardenSeed').add(new Option(crop.name+' · '+crop.cost+'G',seed));
+  }
+  byId('gardenSeed').value='popberry';
+  for(let i=0;i<brambleGarden.count;i++){
+    const button=document.createElement('button');
+    button.textContent='Bed '+(i+1);button.onclick=()=>approachBed(i);
+    byId('bedButtons').append(button);
+  }
+  function approachBed(i){
+    if(key!=='bramble'||scene!=='yard'||tending||!Number.isInteger(i)||i<0||i>=brambleGarden.count)return;
+    const [bx,bz]=brambleGarden.pos(i);selectedBed=i;bedMessage='';
+    const action=brambleGarden.intent(i,byId('gardenTool').value,byId('gardenSeed').value);
+    // Capture intent at input. A double-tap can't turn a seed action into a water action in flight.
+    walk((bx-.06)*25+160,(bz+.63)*16+130,action?'bed/'+i+'/'+action:'inspectBed');
+    updateBedLine();
+  }
+  function updateBedLine(){
+    if(selectedBed==null)return;
+    const line=brambleGarden.label(selectedBed);
+    byId('bedState').textContent=(bedMessage?bedMessage+' ':'')+line;
+    for(const [i,b] of [...byId('bedButtons').children].entries())b.setAttribute('aria-label',brambleGarden.label(i));
+  }
   const done = id => !!state.village.visits?.[id];
   const keepsake = () => state.village.keepsakes?.[key];
+  const pier = document.createElement('dialog');
+  pier.id='ferryBoard';pier.setAttribute('aria-labelledby','pierTitle');
+  pier.innerHTML='<h2 id="pierTitle">The ferry pier</h2><p>Free crossings · Return home anytime</p><div class="pierRoutes"></div><small></small><button data-close>Stay here</button>';
+  for(const [id,stop] of Object.entries(stops)){
+    const b=document.createElement('button');b.dataset.sail=id;
+    b.textContent=stop.name+' →';b.onclick=()=>{pier.close();start(id)};
+    pier.querySelector('.pierRoutes').append(b);
+  }
+  pier.querySelector('[data-close]').onclick=()=>pier.close();
+  pier.addEventListener('keydown',e=>e.stopPropagation());
+  document.body.append(pier);
+  function board(){
+    if(pier.open || key)return;
+    pier.querySelector('small').textContent=state.village.rep?'Both scenic trails are open.':'Wharfs are open. Deliver your first story letter to unlock the scenic trails.';
+    pier.showModal();pier.querySelector('[data-sail]').focus({preventScroll:true});
+  }
+  function sign(parent){
+    const c=document.createElement('canvas');c.width=256;c.height=100;
+    const pen=c.getContext('2d');
+    pen.fillStyle='#563421';pen.fillRect(0,0,256,100);
+    pen.strokeStyle='#e2b968';pen.lineWidth=6;pen.strokeRect(5,5,246,90);
+    pen.textAlign='center';pen.fillStyle='#fff2c5';pen.font='bold 36px sans-serif';pen.fillText('FERRY',128,43);
+    pen.font='bold 18px sans-serif';pen.fillText('Bramblebank / Copperwick',128,75);
+    const map=new THREE.CanvasTexture(c),m=new THREE.Sprite(new THREE.SpriteMaterial({map}));
+    m.position.y=1.32;m.scale.set(1.83,.72,1);parent.add(m);
+  }
   function page(v) {
     const order = favourite ? [favourite,stops[favourite].other] : Object.keys(stops);
     const route = ticket && (ticket.scene!=='lookout' || v.rep) ? stops[ticket.id] : null;
@@ -14765,6 +14966,7 @@ const journey = (() => {
       {copper,gift:keepsake(),picked:done(key)},interact);
   }
   function interact(hit){
+    if(hit.id?.startsWith('bed:'))return approachBed(Number(hit.id.slice(4)));
     switch(hit.id){
       case 'exit':return scene==='yard'?walk(160,177,'home'):route('yard');
       case 'door':return route('house');
@@ -14790,9 +14992,10 @@ const journey = (() => {
       b.textContent=(zone==='lookout' && !state.village.rep?'🔒 ':'')+(stop[zone] || 'Wharf');
       b.setAttribute('aria-current',scene===zone);
     }
+    byId('gardenTools').hidden=!yard||key!=='bramble';
     byId('visitGather').hidden=!yard;
     byId('visitGather').disabled=done(key);
-    byId('visitGather').textContent=done(key)?'Picked today':stop.verb+' · 2⚡';
+    byId('visitGather').textContent=done(key)?'Picked today':(key==='bramble'?'Mira’s daily basket':stop.verb)+' · 2⚡';
     byId('visitName').textContent=yard?stop.name:stop[scene];
     byId('visitTalk').textContent=house?'Talk to '+stop.resident:!yard?'Ring bell':
       key==='copper' && owned('wine') && !done('cellar')?'Give wine · 165G':'Talk to '+stop.host;
@@ -14815,7 +15018,7 @@ const journey = (() => {
     }
     if(scene==='lookout')return s.lookout+' · '+(gift?s.resident+' brought your '+designs[gift][0].toLowerCase()+' up here.':'Ring the bell over the valley. Visit '+s.resident+' to decorate the trail.');
     if(gift)return s.host+' · '+s.resident+' showed me your '+designs[gift][0].toLowerCase()+'. You should see the trail!';
-    return key==='bramble'?'Mira · “Help yourself to a basket. Pip keeps bees across the water.”':
+    return key==='bramble'?'Mira · “These six beds are yours. Tap one to plant. My daily basket is beside them.”':
       'Pip · “I’ll pay 165G for one bottle of Pop Berry Wine each day.”';
   }
   function enter(zone){
@@ -14824,7 +15027,7 @@ const journey = (() => {
       refresh();
       return;
     }
-    scene=zone;
+    scene=zone;selectedBed=tending=null;bedMessage='';byId('bedState').textContent='';
     x=zone==='lookout'?31:160; y=zone==='lookout'?143:169;
     time=lastStep=0; speaking=false;
     showRoomHud(modal);
@@ -14852,7 +15055,7 @@ const journey = (() => {
   function home(tab){
     ticket={id:key,scene};
     savePreference('ferryTicket',ticket);
-    key=scene=goal=null;held.clear();
+    key=scene=goal=selectedBed=tending=null;held.clear();
     district.dispose();
     putClockBack();
     closeModal('visitModal');
@@ -14864,7 +15067,13 @@ const journey = (() => {
     else enter('yard');
   }
   function arrive(action){
-    if(!action)return;
+    if(!action || action==='inspectBed')return;
+    if(action.startsWith('bed/')){
+      const [,id,verb]=action.split('/');
+      tending={i:Number(id),verb,elapsed:0,applied:false};
+      district.react(verb.split(':')[0]+':'+id);
+      return;
+    }
     if(['yard','house','lookout'].includes(action))return enter(action);
     if(action==='home')return home();
     let result;
@@ -14917,12 +15126,15 @@ const journey = (() => {
       // not inside the doorway; selecting the door still crosses into the studio.
       low=Math.abs(tx-160)<20?(key==='bramble'?105:95):113;
       high=Math.abs(tx-160)<30?180:150;
+      // Stop beside the actual addressed row; do not walk through the cottage.
+      if(key==='bramble'&&tx>=30&&tx<=109)low=87;
     }else if(scene==='lookout'){
       low=125;high=149;
     }
     return [tx,Math.min(high,Math.max(low,py))];
   }
   function walk(px,py,action){
+    if(tending)return;
     if(speaking && !action?.startsWith('gift:')){speaking=false;note=welcome();refresh();}
     const [tx,ty]=bound(px,py);
     const cross=scene==='yard' && (y<109 || y>150 || ty<109 || ty>150);
@@ -14953,7 +15165,16 @@ const journey = (() => {
     const dx=down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')+pad[0];
     const dy=down('ArrowDown','KeyS')-down('ArrowUp','KeyW')+pad[1];
     const step=dt*115, manual=dx || dy;
-    if(manual){
+    if(tending){
+      tending.elapsed+=dt;
+      if(!tending.applied&&tending.elapsed>=.32){
+        tending.applied=true;
+        bedMessage=brambleGarden.perform(tending.i,tending.verb,Date.now());
+        if(bedMessage)updateHud();
+        refresh();updateBedLine();
+      }
+      if(tending.elapsed>=.78)tending=null;
+    }else if(manual){
       goal=null;
       move(dx,dy,step);
     }else if(goal){
@@ -14967,13 +15188,14 @@ const journey = (() => {
         }
       }else move(tx-x,ty-y,step);
     }
+    if(Math.floor(time)!==Math.floor(prev))updateBedLine();
     if(Math.floor(time)!==Math.floor(prev))byId('visitStats').textContent=state.gold+'G · '+state.village.energy+' energy';
     district.step(dt,...local(x,y),facing,!!(goal||manual),goal&&local(goal.tx,goal.ty));
   }
   byId('visitHome').onclick=()=>home();
   byId('visitMake').onclick=()=>home('make');
   byId('visitOther').onclick=()=>start(stops[key].other);
-  byId('visitGather').onclick=()=>walk(70,128,'gather');
+  byId('visitGather').onclick=()=>walk(key==='bramble'?30:70,128,'gather');
   byId('visitTalk').onclick=()=>{
     if(scene==='house'){showRoomHud(modal);walk(145,124,'talk');}
     else if(scene==='lookout')walk(257,138,'bell');
@@ -15020,6 +15242,14 @@ const journey = (() => {
     if(scene==='house' && key==='copper' && x<137)return walk(98,127,'anvil');
     if(scene==='lookout' && x<70)return route('yard');
     if(scene!=='yard')return byId('visitTalk').click();
+    if(key==='bramble'&&x>=30&&x<110&&y<115){
+      let nearest=0,dist=Infinity;
+      for(let i=0;i<6;i++){
+        const [bx,bz]=brambleGarden.pos(i),d=Math.hypot(bx*25+160-x,(bz+.63)*16+130-y);
+        if(d<dist){nearest=i;dist=d;}
+      }
+      return approachBed(nearest);
+    }
     if(x<113)return byId('visitGather').click();
     if(x>272)return route('lookout');
     if(x>204)return byId('visitTalk').click();
@@ -15068,6 +15298,7 @@ const journey = (() => {
   }
   window.addEventListener('keydown',e=>{
     if(!key)return;
+    if(e.target.matches('select') && e.key!=='Escape')return;
     e.stopImmediatePropagation();
     if(e.code==='KeyH'&&!e.repeat)modal.querySelector('.foldRoom').click();
     else if(e.key==='Escape'){
@@ -15090,8 +15321,8 @@ const journey = (() => {
   },true);
   window.addEventListener('keyup',e=>held.delete(e.code));
   window.addEventListener('blur',()=>held.clear());
-  return {page,start,tick,boardingPad:()=>padInput(true),get active(){return key;},
-    get walking(){return !!goal;}, get position(){return [x,y];}, get scene(){return scene;},
+  return {page,start,tick,sign,board,boardingPad:()=>padInput(true),get active(){return key;},
+    get walking(){return !!goal||!!tending;}, get position(){return [x,y];}, get scene(){return scene;},
     get favourite(){return favourite;}};
 })();
 

@@ -219,7 +219,9 @@ function buildWharf(kit, copper, lookout, gift, picked) {
       tree(side*5.65,-4.73,1.48);
       tree(side*4,-5.29,1.12,!copper);
       tree(side*2.71,-4.65,.84);
-      tree(side*5.83,-2.84,.91);
+      // Leave the sightline to the berry gardener's face open from the pier.
+      if(!copper && side<0)tree(-6.22,-4.08,.74);
+      else tree(side*5.83,-2.84,.91);
       fence(side<0?-5.77:1.35,1.68,4.42,5);
       for(let i=0;i<4;i++)flowers(side*(1.64+i*1.15),1.22,1.05,11);
       lamp(side*.96,1.78,1.01);
@@ -253,11 +255,34 @@ function buildWharf(kit, copper, lookout, gift, picked) {
         for(const sign of [-1,1])tilt(box(x+sign*.175,.96,-2.4,.47,.103,.79,roof[1]),-sign*.52);
         if(!picked)sprite('honey',x,1.12,-2.42,.48);
       }else{
-        box(x,.06,-2.64,.85,.12,1.87,0x915137);
-        for(const z of [-2.09,-2.78,-3.38]){
-          sprite(picked?'sprout':'berryBush',x,.12,z,picked?.47:.82);
+        const column=i;
+        for(const i of [column,3+column]){
+          const [bx,bz]=brambleGarden.pos(i),bed=brambleGarden.beds[i],g=group(bx,0,bz);
+          g.userData.dynamic=true;
+          box(0,.045,0,.95,.09,.98,0xb79160,g);
+          box(0,.105,0,.87,.07,.89,0x925b40,g);
+          const wet=box(0,.115,0,.85,.065,.87,0x5e4238,g);
+          const plant=sprite('seedling',0,.15,0,.52,g);
+          const focus=box(0,.12,.47,.36,.06,.06,0xf8d37a,g);
+          kit.target('bed:'+i,bx,.16,bz,.94,.32,.99);
+          let last='';
+          animate((t,dt,pulse,action)=>{
+            const k=bed.status+':'+bed.stage+':'+bed.cropType+':'+bed.watered;
+            if(last!==k){
+              last=k;plant.visible=bed.status!=='tilled';wet.visible=bed.watered;
+              plant.material.map=SPRITE_TEX[bed.status==='ripe'?(bed.cropType==='popberry'?'berryBush':bed.cropType):bed.stage?'sprout':'seedling'];
+            }
+            focus.visible=!!action && action.endsWith(':'+i) && pulse>0;
+            const bounce=focus.visible?.14*Math.sin(Math.PI*(1.25-pulse)/1.25):0;
+            const size=bed.status==='ripe'?.88:bed.stage?.64:.47;
+            plant.scale.set(size*(1-bounce),size*(1+bounce),1);
+          });
         }
       }
+    }
+    if(!copper){
+      box(-5.58,.21,-.95,.64,.40,.54,oak);
+      sprite(picked?'basket':'berryBush',-5.58,.4,-.95,.61);
     }
     if(!copper)for(let i=0;i<3;i++)butterfly(-4.1+i*.64,-2.42,.67);
     else for(let i=0;i<4;i++){

@@ -8,6 +8,7 @@ session(async ({ page, act }) => {
     data.version = '6.0.0';
     data.orderDone = true;
     data.gold = 177;
+    delete data.brambleBeds;
     delete data.village;
     delete data.trackedQuest;
     for (const p of data.field) delete p.growAt;
@@ -20,6 +21,11 @@ session(async ({ page, act }) => {
   };
   let s = await load(legacy);
   assert.equal(s.trackedQuest, null);
+  assert(s.brambleBeds.length===6 && s.brambleBeds.every(p=>p.status==='tilled'));
+  assert(await page.evaluate(()=>{
+    const data=getSerializableWorldPayload();data.brambleBeds[2]={...data.brambleBeds[2],status:'planted',cropType:'wheat',growAt:0};
+    try{validateExport(data);return false}catch{return true}
+  }));
   assert(s.orderDone && s.gold === 177 && s.village.delivered.includes(0));
   await act(['key', 'v']);
   await act(['click', '[data-page=orders]']);

@@ -110,3 +110,9 @@ On a private LAN host, join the same Co-op room. The owner turns on **Allow gard
 ## Chopping, mining and repeatable materials
 
 At the node, the hit pips and label show what remains. Use Auto or the matching tool: Axe for three tree hits, Pickaxe for two vein hits. Unfinished hits stay marked. A stump regrows in 75 real seconds, a depleted vein in 90, a local beehive in 90 and a picked world mushroom in 60. The remaining time is shown on hover, tap or nearby interaction and still elapses when you leave the game. Sleeping advances the farm day but cannot skip those clocks. Daily chests, relics, visitors' harvests and quests keep their own rules.
+
+### The ferry pier and Bramblebank beds
+
+At **Falls & Ferry Pier**, tap the FERRY sign beside (not on) the fishing rod. Choose **Bramblebank** or **Copperwick**. Both rides are free, without a ticket or story requirement. **Home** returns you to the homestead. Only the lookout trails require the first story letter; the Travel page and return ticket still work.
+
+Bramblebank’s six prepared beds are personal to your save. Pick a seed and tap a bed: watch the farmer approach and scatter seeds. In Auto, a second visit waters a dry sprout and a ripe crop can be picked. Watering an already-wet crop does not accelerate it or spend energy. For precise actions, choose Plant, Water or Harvest; **Choose a bed** provides a keyboard-friendly alternative to tapping the ground. Use the bed’s countdown, explore, and return: crops use the home growth clock, seed supply, energy, bag and overflow chest. **Mira’s daily basket** still grants its separate once-a-day forage; neither it nor Copperwick’s hives are seed beds. LAN guests still help only on the 25 homestead plots.
