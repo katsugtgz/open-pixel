@@ -12191,6 +12191,7 @@ let marketTab = 'stories',
   marketSecond = -1,
   readyJobs = '';
 let localSpeaker = null;
+let lastStoryDelivery = null;
 const itemIcon = (k) => '<img class="goods" alt="" src="' + ASSETS[economy.items[k].icon] + '">';
 const owned = (k) => economy.stock(state, k);
 const actionButton = (action, key, label, enabled = true, ref = 0, cls = '') =>
@@ -12900,6 +12901,7 @@ function endNpcDialogue(){
 function talkToNpc(id){
   if(hasDialog() || !Object.hasOwn(economy.people,id))return;
   const person=economy.people[id],modal=byId('villageModal');
+  lastStoryDelivery=null;
   localSpeaker=marketPerson=id;marketTab='stories';
   modal.dataset.speaker=id;
   modal.setAttribute('aria-label','Talk with '+person.name);
@@ -12911,6 +12913,7 @@ function talkToNpc(id){
 }
 function openVillage(tab = 'stories', person = marketPerson) {
   if (hasDialog()) return;
+  lastStoryDelivery=null;
   viewingChest = false;
   bagFilter = '';
   marketPerson = person;
@@ -13053,11 +13056,17 @@ function initMarket() {
       renderMarket(pinnedRecipe ? 'Recipe pinned on your HUD.' : 'Pin removed.', true);
       return;
     }
+    // Deliver replaces this button with the next letter's. A second click in
+    // the same native multi-click must not spend the next letter's supplies.
+    // Single clicks and keyboard/assistive activation (detail 0) are unaffected.
+    if (action === 'story' && e.detail > 1 &&
+        lastStoryDelivery?.key === key && lastStoryDelivery.nextRef === Number(ref)) return;
     const msg = economy.command(state, action, action === 'order' ? Number(key) : key, Number(ref));
     if (!msg) {
       renderMarket('That action is unavailable. Check supplies and energy.', true);
       return;
     }
+    if (action === 'story') lastStoryDelivery = {key,nextRef:state.village.story[key]};
     const launch = action === 'story' && state.village.rep === 6;
     if (action === 'story' || action === 'order') addCozyXp(15);
     else updateHud();
