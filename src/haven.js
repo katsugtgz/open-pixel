@@ -164,7 +164,8 @@ function farmSnapshot() {
     field:plots.map(({status,cropType,stage,watered,hasSprinkler,growAt})=>({status,cropType,stage,watered,hasSprinkler,growAt})),
     trees:choppableTrees.map(t=>t.hp),
     rocks:oreNodes.map(o=>o.hp),
-    depleted:worldNodes.filter(n=>!n.ready).map(nodeKey)
+    depleted:worldNodes.filter(n=>!n.ready).map(nodeKey),
+    resourceCooldowns:resourceDeadlines()
   };
 }
 function nodeKey(n){return [n.type,n.x,n.z].join('/');}
@@ -182,41 +183,43 @@ function restoreFarm(saved) {
     Object.assign(plot,{status:p.status,cropType:p.cropType,stage:p.stage,growAt:p.growAt,watered:!!p.watered,hasSprinkler:!!p.hasSprinkler});
     refreshPlotVisual(plot,false);
   });
+  const now = Date.now();
+  function savedHp(value, max) {
+    return Number.isInteger(value) && value >= 0 && value <= max ? value : max;
+  }
   choppableTrees.forEach((t,i)=>{
-    t.hp=saved.trees?.[i]??t.hp;
-    t.felled=t.hp<=0;
-    t.crownGroup.visible=!t.felled;
-    t.crownGroup.userData.lean=t.felled?0:-(t.maxHp-t.hp)*.085;
-    t.stumpGroup.visible=t.felled;
+    t.hp=savedHp(saved.trees?.[i],t.maxHp);
+    t.felled=t.hp===0;
+    restoreResourceDeadline(t,saved.resourceCooldowns,now);
   });
   oreNodes.forEach((o,i)=>{
-    o.hp=saved.rocks?.[i]??o.hp;
-    o.mined=o.hp<=0;
-    o.group.visible=!o.mined;
-    if(o.hp===1){ o.sprite.material.rotation=.14; o.sprite.scale.set(1.06,.98,1); }
+    o.hp=savedHp(saved.rocks?.[i],o.maxHp);
+    o.mined=o.hp===0;
+    restoreResourceDeadline(o,saved.resourceCooldowns,now);
   });
   worldNodes.forEach(n=>{
     if(!saved.depleted?.includes(nodeKey(n))) return;
     n.ready=false;
+    if(isResource(n)) { restoreResourceDeadline(n,saved.resourceCooldowns,now); return; }
     if(n.badge) n.badge.visible=false;
-    if(['mushroom','relic'].includes(n.type)) n.group.visible=false;
+    if(n.type==='relic') n.group.visible=false;
   });
 }
 
 function canTarget({node,ore,tree}) {
-  return !ore?.mined && !tree?.felled && (!node || node.group.visible);
+  return (!ore || !!ore.group.parent) && (!tree || !!tree.root.parent) && (!node || node.group.visible);
 }
 
 // Reuse the tool hint for context so hovering never covers the field.
 let hoveredPlot;
 function targetHint(hit) {
   hoveredPlot=hit?.plot;
+  setResourceHover(hit);
   if (state.pendingPlacement || document.body.classList.contains('no-hints')) return;
   const hint=byId('activeToolHint');
   let label='';
-  if(hit?.tree) label=(hit.tree.pink?'Cherry tree':'Oak')+' · '+hit.tree.hp+' chops left';
-  if(hit?.ore) label='Crystal · '+hit.ore.hp+' hits left';
-  if(hit?.node) label=hit.node.type==='fishing' ? fishingHint(hit.node.lagoon) : hit.node.label+(hit.node.ready?'':' · Back tomorrow');
+  if(hit?.node && !isResource(hit.node))
+    label=hit.node.type==='fishing' ? fishingHint(hit.node.lagoon) : hit.node.label+(hit.node.ready?'':' · Back at dawn');
   if(hit?.animal) label='Pet '+hit.animal.label;
   if(hit?.plot){
     const p=hit.plot, c=CROPS[p.cropType];
@@ -278,4 +281,9 @@ function validateExport(data) {
     if(!Array.isArray(list) || !list.every(n=>Number.isInteger(n)&&n>=0&&n<=max)) invalid();
   }
   if(!Array.isArray(data.depleted) || !data.depleted.every(key=>typeof key==='string')) invalid();
+  if(data.resourceCooldowns!==undefined){
+    const clocks=data.resourceCooldowns;
+    if(!clocks || typeof clocks !== 'object' || Array.isArray(clocks) ||
+      Object.entries(clocks).some(([key,due])=>!key.includes('/') || !Number.isSafeInteger(due) || due<0)) invalid();
+  }
 }

@@ -1657,6 +1657,18 @@ button:focus-visible { outline:3px solid #fff; outline-offset:3px; box-shadow:0 
 .folded #foldBelt::before {content:attr(data-label)}
 .folded #foldBelt svg {transform:rotate(180deg)}
 #activeToolHint { margin:0 auto 9px; width:max-content;max-width:100%;text-align:center; padding:5px 14px;border-radius:12px; font-size:12px;font-weight:600;pointer-events:none;box-shadow:0 2px 6px #08272d33; }
+#resourceFocus {
+  position:fixed; z-index:12; transform:translate(-50%,-100%); pointer-events:none;
+  min-width:112px; max-width:180px; padding:6px 9px; text-align:center;
+  background:#193b3a; color:#fff5d9; border:2px solid #0f2829; border-radius:8px;
+  box-shadow:0 2px 0 #0f2829,0 4px 9px #142d3799; font-size:11px; font-weight:800; line-height:1.24;
+}
+#resourceFocus[hidden],#resourcePips:empty {display:none}
+#resourceFocus > :is(strong,span) { display:block }
+#resourceName {font-size:12px}
+#resourcePips {letter-spacing:.15em;color:#ffd371;font-size:10px;margin:1px 0}
+#resourceDetails {color:#e8f0df;font-variant-numeric:tabular-nums}
+#resourceFocus.spent {background:#442f2d;border-color:#291e1d}
 #btnExitZen,#touchControls {display:none}
 body.pad #touchControls {display:flex;bottom:145px}
 #cancelPlacement { position:fixed;bottom:25px;left:50%;transform:translateX(-50%);z-index:25 }
@@ -2575,6 +2587,7 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
     <canvas id="remotionOverlayCanvas" class="absolute inset-0 w-full h-full hidden"></canvas>
   </div>
 
+  <div id="resourceFocus" hidden><strong id="resourceName"></strong><span id="resourcePips" aria-hidden="true"></span><span id="resourceDetails"></span></div>
   <button id="btnExitZen" class="hidden fixed top-3 right-3 z-50" title="Show controls (H)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0"/></svg> Show HUD</button>
   <div id="hudTopContainer" class="fixed inset-x-0 top-0 z-20 flex flex-col pointer-events-none">
     <header>
@@ -5943,6 +5956,7 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
             node.badge = bSpr;
           }
           hit.userData = { kind: "node", node };
+          node.hitbox = hit;
           built.group.add(hit);
           interactables.push(hit);
           worldNodes.push(node);
@@ -5960,7 +5974,7 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
       addWorldProp("barrel", -2.5, -4.4, 0.95, 0.95);
       addWorldProp("sakura", 4.7, -2.1, 1.15, 1.15);
 
-      // 2 Honey Beehives on Cottage Terrace (Collectable Golden Honey every day!)
+      // Two beehives on the cottage terrace with a real-time refill.
       addWorldProp("beehive", 8.8, -2.2, 1.2, 1.2, { type: "beehive", label: "Apiary Beehive", reward: 40, ready: true, badgeTex: "honey" });
       addWorldProp("beehive", 8.8, -3.6, 1.2, 1.2, { type: "beehive", label: "Royal Beehive", reward: 40, ready: true, badgeTex: "honey" });
 
@@ -5998,9 +6012,11 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
           x: ox,
           z: oz,
           hp: 2,
+          maxHp: 2,
           mined: false,
           group: built.group,
           sprite: built.sprite,
+          resourceArt: { map: built.mat.map, x: 1.18, y: 1.18 },
           hitbox: hit,
           isCustom,
           customId
@@ -6034,6 +6050,7 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
         const built = addWorldProp(spec.tex, px, pz, spec.sz, spec.sz, spec.info ? { ...spec.info } : { type: "decor", label: prefabId });
         const lastHit = interactables[interactables.length - 1];
         lastHit.userData.customId = customId;
+        if (isResource(lastHit.userData.node)) lastHit.userData.node.customId = customId;
         spawnedCustomGroups.push({ id: customId, group: built.group, hit: lastHit });
         return built;
       };
@@ -6808,19 +6825,16 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
 
     function interactWithTree(tree, screenX, screenY) {
       ensureAudio();
-      if (tree.felled) {
-        playSfx("hoe");
-        gsap.fromTo(tree.stumpGroup.scale, { x: 1.18, y: 0.82 }, { x: 1, y: 1, duration: 0.25, ease: "back.out(2)" });
-        showToast("Cut tree stump — saplings regrow fresh timber tomorrow ☀!", "stump");
-        return;
-      }
+      focusResource(tree);
+      if (tree.felled || !resourceToolReady(tree)) return;
       approachResource(tree, 1.16, () => {
-        if (tree.felled || !tree.root.parent) return;
+        if (tree.felled || !tree.root.parent || !resourceToolReady(tree)) return;
         swingFarmerTool("axe", tree.x, tree.z, 0xfef08a, "cleave", () => {
-          if (tree.felled || !tree.root.parent) return;
+          if (tree.felled || !tree.root.parent || !resourceToolReady(tree)) return;
           if(!work(3,"wood",5)) return;
           playSfx("chop");
           tree.hp -= 1;
+          focusResource(tree);
           tree.crownGroup.userData.struck = true;
           const ty = getTerrainHeight(tree.x, tree.z);
           const away = tree.x >= farmerObj.x ? 1 : -1;
@@ -6844,14 +6858,12 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
               { x: 1.12, y: 0.90, z: 1.12 },
               { x: 1, y: 1, z: 1, duration: 0.3 }
             );
-            spawnFloatingWorldText(`CHOP! (${3 - tree.hp}/3)`, tree.x, ty + 1.9, tree.z, "#fde047");
           } else {
             // Realistic Two-Stage Timber Fall: Slow creaking tip -> accelerating crash + bouncing 3D Logs!
-            tree.felled = true;
+            startResourceCooldown(tree,{falling:true});
             tree.crownGroup.userData.lean = 0;
             const finishFall = () => { tree.crownGroup.userData.struck = false; };
             playSfx("tree_fall");
-            tree.stumpGroup.visible = true;
             gsap.to(tree.crownGroup.rotation, {
               onInterrupt: finishFall,
               z: -away * 0.38,
@@ -6895,14 +6907,16 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
 
     function interactWithOre(ore, screenX, screenY) {
       ensureAudio();
-      if (ore.mined) return;
+      focusResource(ore);
+      if (ore.mined || !resourceToolReady(ore)) return;
       approachResource(ore, 0.95, () => {
-        if (ore.mined || !ore.group.parent) return;
+        if (ore.mined || !ore.group.parent || !resourceToolReady(ore)) return;
         swingFarmerTool("pickaxe", ore.x, ore.z, 0x38bdf8, "cleave", () => {
-          if (ore.mined || !ore.group.parent) return;
+          if (ore.mined || !ore.group.parent || !resourceToolReady(ore)) return;
           if(!work(state.village.story.flint>=2?2:4,"ore",8)) return;
           playSfx("mine");
           ore.hp -= 1;
+          focusResource(ore);
           const oy = getTerrainHeight(ore.x, ore.z);
           triggerCameraImpulse(0.14);
           // Bright cyan crystal sparks + grey stone chips!
@@ -6918,12 +6932,8 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
               { x: 1.06, y: 0.98, duration: 0.34, ease: "elastic.out(1.3, 0.35)" }
             );
             ore.sprite.material.rotation = 0.14;
-            spawnFloatingWorldText("CLANG! Cracked (1/2)", ore.x, oy + 1.45, ore.z, "#7dd3fc");
           } else {
-            ore.mined = true;
-            ore.sprite.material.rotation = 0;
-            ore.sprite.scale.set(1.18, 1.18, 1);
-            ore.group.visible = false;
+            startResourceCooldown(ore);
             playSfx("ore_break");
             triggerCameraImpulse(0.18);
             spawnPooledBurst(ore.x, oy + 0.6, ore.z, 0x7dd3fc, 16);
@@ -7276,6 +7286,10 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
 
     function interactWithNode(node, screenX, screenY) {
       ensureAudio();
+      if (isResource(node)) {
+        focusResource(node);
+        if (!node.ready) return;
+      }
       if (node.type === "relic" && !node.ready) return;
       if (node.type === "fishing") {
         approachPier(node);
@@ -7298,13 +7312,8 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
         if (node.type === "mailbox") {
           openVillage("orders");
         } else if (node.type === "beehive") {
-          if (!node.ready) {
-            showToast("Bees are making fresh honey! Check back tomorrow ☀️", "beehive");
-            return;
-          }
-          if(!work(2,"farm",3)) return;
-          node.ready = false;
-          if (node.badge) node.badge.visible = false;
+          if (!node.ready || !work(2,"farm",3)) return;
+          startResourceCooldown(node);
           const destination=economy.change(state,"honey",1);
           state.harvested += 1;
           playSfx("beehive");
@@ -7315,13 +7324,8 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
           showToast("Wild honey added to your "+destination, "honey");
           addCozyXp(22);
         } else if (node.type === "mushroom") {
-          if (!node.ready) {
-            showToast("Crystal spores regrow at dawn ☀️", "mushroom");
-            return;
-          }
-          if(!work(2,"farm",3)) return;
-          node.ready = false;
-          node.group.visible = false;
+          if (!node.ready || !work(2,"farm",3)) return;
+          startResourceCooldown(node);
           const destination=economy.change(state,"mushroom",1);
           state.harvested += 1;
           playSfx("harvest");
@@ -7406,42 +7410,19 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
         }
       });
 
-      // 3. Regrow Felled Timber Trees, Crystal Ore Boulders, Beehives & Mushrooms!
-      choppableTrees.forEach((tr) => {
-        if (tr.felled) {
-          tr.felled = false;
-          tr.hp = tr.maxHp;
-          tr.stumpGroup.visible = false;
-          tr.crownGroup.visible = true;
-          gsap.killTweensOf(tr.crownGroup.rotation);
-          tr.crownGroup.userData.struck = false;
-          tr.crownGroup.rotation.z = 0;
-          gsap.fromTo(tr.crownGroup.scale, { x: 0.4, y: 0.4, z: 0.4 }, { x: 1, y: 1, z: 1, duration: 0.55, ease: "back.out(2)" });
-        }
-      });
-      oreNodes.forEach((or) => {
-        if (or.mined) {
-          or.mined = false;
-          or.hp = 2;
-          or.group.visible = true;
-        }
-      });
+      // Daily chest and island treasures stay distinct from real-time resources.
       worldNodes.forEach((nd) => {
-        if (nd.type === "beehive" || nd.type === "chest") {
-          nd.ready = true;
-          if (nd.badge) nd.badge.visible = true;
-        } else if (nd.type === "mushroom" || nd.type === "relic") {
-          nd.ready = true;
-          if (nd.badge) nd.badge.visible = true;
-          nd.group.visible = true;
-        }
+        if (nd.type !== "chest" && nd.type !== "relic") return;
+        nd.ready = true;
+        if (nd.badge) nd.badge.visible = true;
+        nd.group.visible = true;
       });
 
       gsap.fromTo(islandGroup.position, { y: -0.2 }, { y: 0, duration: 0.7, ease: "elastic.out(1, 0.5)" });
       showToast(
         maturedCount > 0
-          ? `Day ${state.day} dawned! ${maturedCount} crops matured + fresh Honey & Crystals!`
-          : `Good morning, Day ${state.day}! Honey, Chest & Crystals refreshed.`,
+          ? `Day ${state.day} dawned! ${maturedCount} crops matured.`
+          : `Good morning, Day ${state.day}! Daily chest and treasures refreshed.`,
         "sprout"
       );
       updateHud();
@@ -8274,7 +8255,16 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       } else {
         consider(plots, applyPlotAction, () => true);
         consider(animals, interactWithAnimal, a => !a.jumping);
-        consider(worldNodes, interactWithNode, n => n.group.parent && n.group.visible && n.type !== "decor");
+        consider(worldNodes, interactWithNode, n => n.group.parent && n.group.visible && n.type !== "decor" && (!isResource(n) || n.ready));
+      }
+      // A spent node can be inspected, but must not steal the nearest ready action.
+      if (!best) {
+        if (state.selectedTool === "axe" || state.selectedTool === "auto")
+          consider(choppableTrees, interactWithTree, t => t.felled && t.root.parent);
+        if (state.selectedTool === "pickaxe" || state.selectedTool === "auto")
+          consider(oreNodes, interactWithOre, o => o.mined && o.group.parent);
+        if (!["axe", "pickaxe"].includes(state.selectedTool))
+          consider(worldNodes, interactWithNode, n => isResource(n) && !n.ready && n.group.parent);
       }
       if (best) best();
       else showToast("Move closer to a target for this tool.", "farmerWalk");
@@ -8291,6 +8281,8 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       const dt = Math.min(0.05, elapsed);
       lastTime = now;
       const tSec = now * 0.001;
+      tickResourceTimers(tSec);
+      drawResourceFeedback();
 
       if (quarryRoom.active) { tickMarket(tSec); quarryRoom.tick(dt); return; }
       if (cottageRoom.active) {
@@ -10035,7 +10027,8 @@ function farmSnapshot() {
     field:plots.map(({status,cropType,stage,watered,hasSprinkler,growAt})=>({status,cropType,stage,watered,hasSprinkler,growAt})),
     trees:choppableTrees.map(t=>t.hp),
     rocks:oreNodes.map(o=>o.hp),
-    depleted:worldNodes.filter(n=>!n.ready).map(nodeKey)
+    depleted:worldNodes.filter(n=>!n.ready).map(nodeKey),
+    resourceCooldowns:resourceDeadlines()
   };
 }
 function nodeKey(n){return [n.type,n.x,n.z].join('/');}
@@ -10053,41 +10046,43 @@ function restoreFarm(saved) {
     Object.assign(plot,{status:p.status,cropType:p.cropType,stage:p.stage,growAt:p.growAt,watered:!!p.watered,hasSprinkler:!!p.hasSprinkler});
     refreshPlotVisual(plot,false);
   });
+  const now = Date.now();
+  function savedHp(value, max) {
+    return Number.isInteger(value) && value >= 0 && value <= max ? value : max;
+  }
   choppableTrees.forEach((t,i)=>{
-    t.hp=saved.trees?.[i]??t.hp;
-    t.felled=t.hp<=0;
-    t.crownGroup.visible=!t.felled;
-    t.crownGroup.userData.lean=t.felled?0:-(t.maxHp-t.hp)*.085;
-    t.stumpGroup.visible=t.felled;
+    t.hp=savedHp(saved.trees?.[i],t.maxHp);
+    t.felled=t.hp===0;
+    restoreResourceDeadline(t,saved.resourceCooldowns,now);
   });
   oreNodes.forEach((o,i)=>{
-    o.hp=saved.rocks?.[i]??o.hp;
-    o.mined=o.hp<=0;
-    o.group.visible=!o.mined;
-    if(o.hp===1){ o.sprite.material.rotation=.14; o.sprite.scale.set(1.06,.98,1); }
+    o.hp=savedHp(saved.rocks?.[i],o.maxHp);
+    o.mined=o.hp===0;
+    restoreResourceDeadline(o,saved.resourceCooldowns,now);
   });
   worldNodes.forEach(n=>{
     if(!saved.depleted?.includes(nodeKey(n))) return;
     n.ready=false;
+    if(isResource(n)) { restoreResourceDeadline(n,saved.resourceCooldowns,now); return; }
     if(n.badge) n.badge.visible=false;
-    if(['mushroom','relic'].includes(n.type)) n.group.visible=false;
+    if(n.type==='relic') n.group.visible=false;
   });
 }
 
 function canTarget({node,ore,tree}) {
-  return !ore?.mined && !tree?.felled && (!node || node.group.visible);
+  return (!ore || !!ore.group.parent) && (!tree || !!tree.root.parent) && (!node || node.group.visible);
 }
 
 // Reuse the tool hint for context so hovering never covers the field.
 let hoveredPlot;
 function targetHint(hit) {
   hoveredPlot=hit?.plot;
+  setResourceHover(hit);
   if (state.pendingPlacement || document.body.classList.contains('no-hints')) return;
   const hint=byId('activeToolHint');
   let label='';
-  if(hit?.tree) label=(hit.tree.pink?'Cherry tree':'Oak')+' · '+hit.tree.hp+' chops left';
-  if(hit?.ore) label='Crystal · '+hit.ore.hp+' hits left';
-  if(hit?.node) label=hit.node.type==='fishing' ? fishingHint(hit.node.lagoon) : hit.node.label+(hit.node.ready?'':' · Back tomorrow');
+  if(hit?.node && !isResource(hit.node))
+    label=hit.node.type==='fishing' ? fishingHint(hit.node.lagoon) : hit.node.label+(hit.node.ready?'':' · Back at dawn');
   if(hit?.animal) label='Pet '+hit.animal.label;
   if(hit?.plot){
     const p=hit.plot, c=CROPS[p.cropType];
@@ -10149,6 +10144,196 @@ function validateExport(data) {
     if(!Array.isArray(list) || !list.every(n=>Number.isInteger(n)&&n>=0&&n<=max)) invalid();
   }
   if(!Array.isArray(data.depleted) || !data.depleted.every(key=>typeof key==='string')) invalid();
+  if(data.resourceCooldowns!==undefined){
+    const clocks=data.resourceCooldowns;
+    if(!clocks || typeof clocks !== 'object' || Array.isArray(clocks) ||
+      Object.entries(clocks).some(([key,due])=>!key.includes('/') || !Number.isSafeInteger(due) || due<0)) invalid();
+  }
+}
+
+</script>
+  <script>// Repeatable world materials use real elapsed time. Daily rewards and travel
+// harvests remain on the calendar; partial hits do not reset or heal.
+const resourceSpecs = {
+  tree: { seconds: 75, tool: 'axe', icon: 'axe' },
+  ore: { seconds: 90, tool: 'pickaxe', icon: 'pickaxe' },
+  beehive: { seconds: 90, icon: 'honey' },
+  mushroom: { seconds: 60, icon: 'mushroom' },
+};
+const depletedArt = {};
+let resourceHover, resourceFocus, resourceFocusUntil = 0, resourceScanAt = 0;
+const resourcePoint = new THREE.Vector3();
+const resourceType = (target) => target.crownGroup ? 'tree' : target.maxHp === 2 ? 'ore' : target.type;
+const isResource = (target) => !!target && Object.hasOwn(resourceSpecs, resourceType(target));
+const resourceKey = (target) => [resourceType(target), ...(target.customId ? ['custom',target.customId] : [target.x,target.z])].join('/');
+const resourceSpent = (target) => target.felled || target.mined || target.ready === false;
+const resourceDuration = (target) => resourceSpecs[resourceType(target)].seconds * 1000;
+const resourceSeconds = (target, now = Date.now()) => Math.max(0, Math.ceil((target.respawnAt - now) / 1000));
+
+function* renewableResources() {
+  yield* choppableTrees;
+  yield* oreNodes;
+  for (const node of worldNodes) if (isResource(node)) yield node;
+}
+function resourceDeadlines() {
+  return Object.fromEntries(Array.from(renewableResources()).filter(target => resourceSpent(target) && target.respawnAt)
+    .map(target => [resourceKey(target),target.respawnAt]));
+}
+
+// Flat pixel clusters distinguish bare stone and spent mushroom caps at a glance.
+function spentResourceTexture(kind) {
+  if (depletedArt[kind]) return depletedArt[kind];
+  const art = document.createElement('canvas');
+  art.width = art.height = 24;
+  const ctx = art.getContext('2d');
+  const marks = kind === 'ore'
+    ? [[3,20,18,3,'#332d32'],[5,17,14,4,'#62584e'],[7,15,5,5,'#817767'],[12,16,5,4,'#a0927f'],
+      [3,19,3,3,'#796b5a'],[18,18,3,3,'#786759'],[9,15,2,2,'#a39d8e'],[15,16,2,2,'#c5b7a0']]
+    : [[3,20,17,3,'#3b3035'],[4,18,15,4,'#76524a'],[9,17,7,3,'#93614d'],
+      [7,16,3,4,'#b9aa8d'],[13,16,2,3,'#d1bca1'],[11,20,3,2,'#523d3f']];
+  for (const [x,y,w,h,paint] of marks) {
+    ctx.fillStyle = paint;
+    ctx.fillRect(x,y,w,h);
+  }
+  const texture = new THREE.CanvasTexture(art);
+  texture.generateMipmaps = false;
+  texture.minFilter = texture.magFilter = THREE.NearestFilter;
+  return depletedArt[kind] = texture;
+}
+
+function setResourceHitbox(target, fraction) {
+  if (!target.hitbox) return;
+  const hit = target.hitbox;
+  if (hit.userData.fullHeight === undefined) hit.userData.fullHeight = hit.position.y;
+  hit.scale.y = fraction;
+  hit.position.y = hit.userData.fullHeight * fraction;
+}
+function showResourceStage(target, {falling=false, animate=false} = {}) {
+  const kind = resourceType(target), spent = resourceSpent(target);
+  if (kind === 'tree') {
+    const crown = target.crownGroup;
+    target.stumpGroup.visible = spent;
+    setResourceHitbox(target, spent ? .31 : 1);
+    if (falling) return;
+    gsap.killTweensOf(crown.rotation);
+    gsap.killTweensOf(crown.scale);
+    crown.visible = !spent;
+    crown.rotation.z = 0;
+    crown.userData.struck = false;
+    crown.userData.lean = spent ? 0 : -(target.maxHp - target.hp) * .085;
+    crown.scale.setScalar(1);
+    if (animate) gsap.fromTo(crown.scale,{x:.35,y:.35,z:.35},{x:1,y:1,z:1,duration:.52,ease:'back.out(2)'});
+  } else if (kind === 'ore' || kind === 'mushroom') {
+    const sprite = target.sprite, mat = sprite.material;
+    if (!target.resourceArt) target.resourceArt = { map:mat.map,x:sprite.scale.x,y:sprite.scale.y };
+    const {map,x,y} = target.resourceArt;
+    const chipped = kind === 'ore' && !spent && target.hp === 1;
+    gsap.killTweensOf(sprite.scale);
+    mat.map = spent ? spentResourceTexture(kind) : map;
+    mat.rotation = chipped ? .14 : 0;
+    sprite.scale.set(chipped ? 1.06 : x,chipped ? .98 : y,1);
+    target.group.visible = true;
+    setResourceHitbox(target, spent ? .46 : 1);
+  } else if (target.badge) {
+    target.badge.visible = !spent;
+  }
+}
+function startResourceCooldown(target, opts) {
+  const kind = resourceType(target);
+  target.respawnAt = Date.now() + resourceDuration(target);
+  if (kind === 'tree') target.felled = true;
+  else if (kind === 'ore') target.mined = true;
+  else target.ready = false;
+  showResourceStage(target, opts);
+  focusResource(target);
+}
+function restoreResourceDeadline(target, deadlines, now = Date.now()) {
+  if (!resourceSpent(target)) {
+    target.respawnAt = 0;
+    showResourceStage(target);
+    return;
+  }
+  const deadline = deadlines?.[resourceKey(target)];
+  // v7 saves stored HP/ready alone: keep the depletion, start one full timer.
+  target.respawnAt = Number.isSafeInteger(deadline) && deadline >= 0
+    ? Math.min(deadline,now+resourceDuration(target)) : now+resourceDuration(target);
+  if (target.respawnAt <= now) recoverResource(target,false);
+  else showResourceStage(target);
+}
+function recoverResource(target, animate) {
+  const kind = resourceType(target);
+  target.respawnAt = 0;
+  if (kind === 'tree') { target.felled = false; target.hp = target.maxHp; }
+  else if (kind === 'ore') { target.mined = false; target.hp = target.maxHp; }
+  else target.ready = true;
+  showResourceStage(target,{animate});
+}
+function tickResourceTimers(t) {
+  if (state.remotionOpen || t < resourceScanAt) return;
+  resourceScanAt = t + .25;
+  const now = Date.now();
+  let changed = false;
+  for (const target of renewableResources()) {
+    if (!resourceSpent(target) || !target.respawnAt || target.respawnAt > now) continue;
+    recoverResource(target,!cottageRoom.active && !journey.active);
+    changed = true;
+  }
+  if (changed) updateHud();
+}
+
+function focusResource(target) {
+  resourceFocus = target;
+  resourceFocusUntil = performance.now() + 3400;
+}
+function setResourceHover(hit) {
+  const target = hit?.tree || hit?.ore || hit?.node;
+  resourceHover = isResource(target) ? target : null;
+}
+function resourceToolReady(target) {
+  const {tool} = resourceSpecs[resourceType(target)];
+  return !tool || state.selectedTool === 'auto' || state.selectedTool === tool;
+}
+function resourceCopy(target) {
+  const kind = resourceType(target), spent = resourceSpent(target);
+  const title = kind === 'tree' ? (target.pink ? 'Cherry ' : 'Oak ') + (spent ? 'stump' : 'tree')
+    : kind === 'ore' ? (spent ? 'Spent crystal vein' : 'Sky Crystal vein') : target.label;
+  if (spent) return [title, (kind === 'beehive' ? 'Honey in ' : 'Regrows in ') + resourceSeconds(target) + 's'];
+  if (!resourceToolReady(target)) {
+    const tool = kind === 'tree' ? 'Axe' : 'Pickaxe';
+    return [title, 'Select ' + tool + ' · ' + target.hp + (target.hp === 1 ? ' hit left' : ' hits left')];
+  }
+  if (target.maxHp) return [title,target.hp + (target.hp === 1 ? ' hit left' : ' hits left') + ' · ' + (kind === 'tree' ? 'Chop' : 'Mine')];
+  return [title,kind === 'beehive' ? 'Gather honey' : 'Pick mushroom'];
+}
+function drawResourceFeedback() {
+  const target = resourceHover || (performance.now() < resourceFocusUntil ? resourceFocus : null);
+  const panel = byId('resourceFocus');
+  if (!target || !(target.root || target.group)?.parent ||
+      state.pendingPlacement || state.engineOpen || state.remotionOpen || cottageRoom.active || journey.active ||
+      hasDialog() || document.body.matches('.no-hints,.zen-hud')) {
+    panel.hidden = true;
+    return;
+  }
+  const kind = resourceType(target);
+  const spent = resourceSpent(target);
+  const height = (kind === 'tree' ? (spent ? .64 : 1.7) * target.scale : spent ? .52 : 1.15);
+  resourcePoint.set(target.x, getTerrainHeight(target.x,target.z) + height + islandGroup.position.y, target.z).project(camera);
+  if (resourcePoint.z < -1 || resourcePoint.z > 1 || Math.abs(resourcePoint.x) > 1 || Math.abs(resourcePoint.y) > 1) {
+    panel.hidden = true;
+    return;
+  }
+  const [name,detail] = resourceCopy(target);
+  const label = byId('resourceName'), description = byId('resourceDetails'), pips = byId('resourcePips');
+  if (label.textContent !== name) label.textContent = name;
+  if (description.textContent !== detail) description.textContent = detail;
+  const role = spent ? 'timer' : 'status';
+  if (description.getAttribute('role') !== role) description.setAttribute('role',role);
+  const fill = spent || !target.maxHp ? '' : '■'.repeat(target.hp) + '□'.repeat(target.maxHp - target.hp);
+  if (pips.textContent !== fill) pips.textContent = fill;
+  panel.classList.toggle('spent',!!spent);
+  panel.style.left = Math.min(innerWidth-94,Math.max(94,(resourcePoint.x+1)*innerWidth*.5))+'px';
+  panel.style.top = Math.min(innerHeight-118,Math.max(86,(1-resourcePoint.y)*innerHeight*.5))+'px';
+  panel.hidden = false;
 }
 
 </script>
