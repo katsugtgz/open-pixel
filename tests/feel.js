@@ -31,7 +31,9 @@ async function run() {
       sample();
       const play = playSfx;
       playSfx = (type, extra) => {
-        probe.events.push({ type, tool: farmerObj.toolSprite.visible, arm: !!farmerObj.arm?.visible });
+        const rig=farmerObj.axeGrip;
+        probe.events.push({type,tool:farmerObj.toolSprite.visible,arm:!!farmerObj.arm?.visible,
+          gloves:rig?.hands.filter(p=>p.visible).length||0,sleeves:rig?.arms.flat().filter(p=>p.visible).length||0});
         play(type, extra);
       };
     });
@@ -81,11 +83,17 @@ async function run() {
       tree: state.treesChopped, ore: state.oresMined, wood: state.wood, crystals: state.ore,
       peak: probe.peak,
       events: probe.events.filter(e => ['swing', 'mine', 'chop'].includes(e.type)),
-      tool: farmerObj.toolSprite.visible, arm: farmerObj.arm.visible
+      tool: farmerObj.toolSprite.visible, arm: !!farmerObj.arm?.visible,
+      axeParts: [...(farmerObj.axeGrip?.arms.flat()||[]), ...(farmerObj.axeGrip?.hands||[])].filter(p=>p.visible).length
     }));
     assert.deepEqual([result.tree, result.ore, result.wood, result.crystals], [1, 1, 7, 4]);
     assert.deepEqual(result.events.map(e => e.type), ['chop','chop','chop','mine','mine'].flatMap(v => ['swing', v]));
-    assert(result.events.every(e => e.tool && e.arm) && !result.tool && !result.arm);
+    // Both the wind-up sound and impact must have the matching *visible* rig.
+    assert.deepEqual(result.events.map(e=>[e.tool,e.arm,e.gloves,e.sleeves]), [
+      ...Array.from({length:6},()=>[true,false,2,4]), // three axe swings/impacts
+      ...Array.from({length:4},()=>[true,true,0,0])   // two pickaxe swings/impacts
+    ]);
+    assert(!result.tool&&!result.arm&&result.axeParts===0,'No tool or arm may linger at rest');
     assert(result.peak > 0.04, 'Silent mix');
     await page.evaluate(() => { advanceNextDay(); applyWeather('rain'); });
     assert(await page.evaluate(() => probe.tree.felled && probe.ore.mined && !!foleyRainSource));
