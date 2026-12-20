@@ -6127,6 +6127,7 @@ body:has(:is(#villageModal,#visitModal,#cottageModal,#quarryModal):not(.hidden))
       farmerObj.group = farmerBuilt.group;
       farmerObj.sprite = farmerBuilt.sprite;
       farmerObj.spriteMat = farmerBuilt.mat;
+      fitQuarryActorDepth(farmerBuilt.mat,farmerBuilt.sprite);
 
       // Articulated 3D Held-Tool Swing Sprite + Impact Slash Crescent attached to Farmer!
       const toolMat = new THREE.SpriteMaterial({ map: SPRITE_TEX.axe, transparent: true, alphaTest: 0.08 });
@@ -10980,6 +10981,38 @@ function routeAcrossIsles(x,z,u,v) {
   return routeGrid(x,z,u,v);
 }
 
+// The above-ground shale benches share a walkable edge with the ore trail.
+const shaleBenches=[[-4,-3,1.65],[3.9,-3.4,1.52],[-4.8,1.8,1.02],[4.7,1.7,.82]];
+function fitQuarryActorDepth(material,sprite){
+  // A foot-anchored Sprite normally shares the boots' depth at every pixel.
+  // At a steep pitch a waist-high bench can then draw through a nearer face.
+  // Add a bounded depth ramp, not a second overlay: the outline/screen XY,
+  // placement, normal camera and genuine foreground occlusion stay intact.
+  const lift={value:0};
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.quarryLift=lift;
+    shader.vertexShader='uniform float quarryLift;\n'+shader.vertexShader.replace('#include <logdepthbuf_vertex>',`
+      if(quarryLift>0.){
+        vec4 raised=projectionMatrix*(mvPosition+vec4(0.,0.,(.20+.80*uv.y)*quarryLift,0.));
+        gl_Position.z=raised.z*gl_Position.w/raised.w;
+      }
+      #include <logdepthbuf_vertex>`);
+  };
+  sprite.onBeforeRender=()=>{
+    lift.value=0;
+    if(camState.polar>=.58)return;
+    const q=outerIsles[0],x=farmerObj.x-q.x,z=farmerObj.z-q.z;
+    if(Math.abs(x)>6||Math.abs(z)>5)return;
+    const smooth=THREE.MathUtils.smoothstep,angle=1-smooth(camState.polar,.28,.58);
+    for(const [bx,bz,h] of shaleBenches){
+      const dx=x-bx,dz=z-bz,r=Math.hypot(dx,dz);
+      if(r>2.15)continue;
+      const front=dx*Math.sin(camState.azimuth)+dz*Math.cos(camState.azimuth);
+      const side=smooth(front,.03,.31),range=1-smooth(r,1.64,2.15);
+      lift.value=Math.max(lift.value,(h+.85)*angle*side*range);
+    }
+  };
+}
 function buildOuterIsles({addWorldProp, addOreBoulder, addVoxelTree}) {
   const timber = 0x874531, oak = 0xb66937, cream = 0xffedb1;
   const group = new THREE.Group();
@@ -11090,7 +11123,7 @@ function buildOuterIsles({addWorldProp, addOreBoulder, addVoxelTree}) {
   pitLamp(-1.52,2.19,-2.10); pitLamp(1.52,2.19,-2.10);
   // Rock faces show sediment and sparse copper/quartz veins. Nothing on these
   // sections sparkles like a resource; the harvestable boulders stay unchanged.
-  for(const [x,z,h] of [[-4,-3,1.65],[3.9,-3.4,1.52],[-4.8,1.8,1.02],[4.7,1.7,.82]]){
+  for(const [x,z,h] of shaleBenches){
     solid(x,z,1.75,1.6);
     for(let j=0;j<3;j++){
       const w=2.04-j*.28,y=.12+(j+.5)*(h/3),off=(j%2?.12:-.09);
@@ -11101,7 +11134,7 @@ function buildOuterIsles({addWorldProp, addOreBoulder, addVoxelTree}) {
   }
   // Split the four faces into weathered benches; ballast and dusty work pads
   // give the player a material trail without adding fake interactive nodes.
-  for(const [x,z,h] of [[-4,-3,1.65],[3.9,-3.4,1.52],[-4.8,1.8,1.02],[4.7,1.7,.82]]){
+  for(const [x,z,h] of shaleBenches){
     for(let j=0;j<8;j++){
       const v=(j%4)*.35, q=j<4?-1:1;
       box(x+q*(.46+v*.47),.13+j%3*.07,z+.53+Math.sin(j*3)*.26,.36+v*.15,.20+j%3*.13,.32,[shale,charcoal,0x897f6d][j%3],j*.42);

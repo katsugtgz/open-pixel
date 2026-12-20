@@ -3679,6 +3679,7 @@
       farmerObj.group = farmerBuilt.group;
       farmerObj.sprite = farmerBuilt.sprite;
       farmerObj.spriteMat = farmerBuilt.mat;
+      fitQuarryActorDepth(farmerBuilt.mat,farmerBuilt.sprite);
 
       // Articulated 3D Held-Tool Swing Sprite + Impact Slash Crescent attached to Farmer!
       const toolMat = new THREE.SpriteMaterial({ map: SPRITE_TEX.axe, transparent: true, alphaTest: 0.08 });
