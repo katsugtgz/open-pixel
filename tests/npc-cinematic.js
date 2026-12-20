@@ -41,6 +41,11 @@ session(async({page,act,snapshot,shot})=>{
     await point(name);
     await page.locator(subject).waitFor({state:'visible',timeout:30000});
     assert.equal(await page.locator(subject).getAttribute('data-speaker'),name);
+    const portrait=page.locator('#npcDialoguePortrait');
+    assert(await portrait.isVisible(),'speaking portrait must be visible');
+    await portrait.evaluate(img=>img.decode());
+    assert(await portrait.evaluate((img,id)=>img.naturalWidth>0 && img.currentSrc===villagerPortrait(id),name),
+      'speaking portrait must decode the actual '+name+' artwork');
     assert.equal(await page.locator(options).isVisible(),false,'NO OPTIONS on first actual world click');
     assert.equal(await page.locator('[data-action=story]:visible,[data-action=plant]:visible,[data-track^="story:"]:visible').count(),0,'NO story mutations before final line');
     await idle();
