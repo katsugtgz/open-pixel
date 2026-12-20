@@ -1,5 +1,5 @@
-// A complete solo campaign with pointer and keyboard input. No seed save,
-// simulated clock or direct calls into the game's production / quest functions.
+// A complete solo campaign with pointer and keyboard input and no seeded save.
+// After all nine letters, advance only the clock to revisit depleted resources.
 const { session } = require('./play');
 const assert = require('node:assert/strict');
 session(async ({ page, act, snapshot, shot }) => {
