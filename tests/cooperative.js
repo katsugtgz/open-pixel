@@ -1,4 +1,4 @@
-// Two independent saves sharing a beacon via a temporary, real Express host.
+// Three independent saves sharing a beacon via a temporary, real Express host.
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -50,6 +50,7 @@ const server = app.listen(0,'127.0.0.1',async()=>{
   const pages = [], errors = [];
   fs.mkdirSync(report,{recursive:true});
   try {
+    await require('./garden')();
     // Resolve simultaneous role claims once, even across retries.
     const packet={name:'Aspen',room:'COAST',farmer:'1'.repeat(32),x:1,z:1,facing:1,acting:false,tree:true,crystal:true,leave:false};
     const post=async fields=>(await fetch(base+'/api/v1/beacon',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...packet,...fields})})).json();
@@ -60,7 +61,7 @@ const server = app.listen(0,'127.0.0.1',async()=>{
     const complete=await post({name:'Bay',farmer:'2'.repeat(32)});
     assert(complete.tree==='Aspen'&&complete.crystal==='Bay');
     browser=await launch();
-    for (let i=0;i<2;i++) {
+    for (let i=0;i<3;i++) {
       const page=await browser.newPage({viewport:{width:1200,height:800}});
       pages.push(page);
       page.setDefaultTimeout(12500);
@@ -69,18 +70,22 @@ const server = app.listen(0,'127.0.0.1',async()=>{
       await page.goto(base);
       await ready(page);
     }
-    const [a,b] = pages;
+    const [a,b,c] = pages;
     assert.deepEqual(errors,[]);
     await join(a,'Aster');
     await join(b,'Briar');
+    await join(c,'Cedar');
     for(const p of pages) await p.waitForFunction(()=>islandGroup.getObjectByName('beaconFarmer')!==undefined);
     await panel(b);
     assert.equal(await b.locator('#peerGardens button').count(),0);
     await panel(a);
     await a.check('#shareField');
+    await a.click('#peerInvites button:text("Invite Briar")');
+    await panel(c);
     await b.click('#peerGardens button');
     assert.equal(await b.textContent('#peerTitle'),'Aster · Live garden');
-    assert.equal(await b.locator('#peerPlots span').count(),25);
+    assert.equal(await b.locator('#peerPlots button').count(),25);
+    assert.equal(await c.locator('#peerGardens button').count(),0);
     await a.click('#beaconReturn');
     if(!await a.isVisible('#camBarPanel'))await a.click('#btnToggleCamBar');
     await a.click('[data-cam=farm]');
@@ -89,8 +94,35 @@ const server = app.listen(0,'127.0.0.1',async()=>{
     await hitPlot(a,20);
     await b.waitForFunction(()=>byId('peerPlots').children[20].title.includes('growing'));
     assert.equal(await b.evaluate(()=>plots[20].cropType),null);
+    await hitPlot(a,21);
+    await b.setViewportSize({width:360,height:720});
     await b.screenshot({path:path.join(report,'garden.png')});
     await panel(a);
+    await a.click('#peerInvites button:text("Invite Cedar")');
+    await c.click('#peerGardens button');
+    const bed = n => '#peerPlots button:nth-child('+(n+1)+')';
+    const owner = () => a.evaluate(()=>[plots[20].watered,plots[20].stage,plots[21].watered,plots[21].stage]);
+    assert.deepEqual(await owner(),[false,0,false,0]);
+    // First visitor uses one invitation. Second visitor sees the result and
+    // may help a different bed, without drawing on either farmer's inventory.
+    await b.click(bed(20));
+    await b.waitForFunction(()=>byId('peerHelp').textContent.includes('Watered bed 21'));
+    assert.equal(await b.locator('#peerPlots button:enabled').count(),0);
+    assert.deepEqual(await owner(),[true,1,false,0]);
+    await c.waitForFunction(()=>byId('peerPlots').children[20].disabled);
+    await c.click(bed(21));
+    await c.waitForFunction(()=>byId('peerHelp').textContent.includes('Watered bed 22'));
+    assert.deepEqual(await owner(),[true,1,true,1]);
+    assert(await b.evaluate(()=>byId('coopModal').scrollWidth <= innerWidth));
+    assert.equal(await b.evaluate(()=>plots[20].cropType),null);
+    await a.click('#peerInvites button:text("Revoke Cedar")');
+    await c.waitForSelector('#peerView',{state:'hidden'});
+    assert.equal(await c.locator('#peerPlots button').count(),0);
+    assert(await b.isVisible('#peerView'));
+    await c.click('#beaconLeave');
+    await c.close();
+    pages.pop();
+    await b.setViewportSize({width:1200,height:800});
     await a.uncheck('#shareField');
     await b.waitForSelector('#peerView',{state:'hidden'});
     await a.click('#beaconReturn');
@@ -118,20 +150,32 @@ const server = app.listen(0,'127.0.0.1',async()=>{
     assert.equal(await a.evaluate(()=>state.gold),gold+60);
     const rewarded = await b.evaluate(()=>state.gold);
     const saved=JSON.parse(fs.readFileSync(path.join(dir,'STARS.json'),'utf8'));
+    assert.deepEqual(Object.keys(saved).sort(),['crystal','tree']);
     assert.equal(saved.tree.name,'Aster');
     assert.equal(saved.crystal.name,'Briar');
     await b.screenshot({path:path.join(report,'flight.png')});
+    await panel(a);
+    await a.check('#shareField');
+    await a.click('#peerInvites button:text("Invite Briar")');
+    await panel(b);
+    await b.click('#peerGardens button');
     await a.context().setOffline(true);
     await a.waitForFunction(()=>!islandGroup.getObjectByName('beaconFarmer'));
     await a.context().setOffline(false);
     await a.waitForFunction(()=>islandGroup.getObjectByName('beaconFarmer')!==undefined);
     assert.equal(await a.evaluate(()=>state.gold),gold+60);
-    await panel(a);
+    assert(!await a.isChecked('#shareField'));
+    await b.waitForSelector('#peerView',{state:'hidden'});
+    await b.click('#beaconReturn');
     await a.screenshot({path:path.join(report,'beacon.png')});
     await a.click('#beaconLeave');
     await a.keyboard.press('Escape');
     await b.waitForFunction(()=>!islandGroup.getObjectByName('beaconFarmer'));
     assert.equal(await a.evaluate(()=>!!islandGroup.getObjectByName('twinflame')),false);
+    await a.reload();
+    await ready(a);
+    assert(await a.evaluate(()=>[20,21].every(i=>plots[i].watered || plots[i].status==='ripe')));
+    assert(!await a.isChecked('#shareField'));
     await panel(b);
     await b.click('#beaconLeave');
     await b.reload();
@@ -145,7 +189,7 @@ const server = app.listen(0,'127.0.0.1',async()=>{
     await b.screenshot({path:path.join(report,'mobile.png')});
     await b.click('#beaconLeave');
     assert.deepEqual(errors,[]);
-    console.log('Co-op: role races, room isolation, two real farmers, hello, reconnect, live position, independent saves, shared tree and crystal, lanterns, reward, rejoin & mobile OK');
+    console.log('Co-op: role races, room isolation, three real farmers, two invited helpers, revocation, hello, reconnect, live position, independent saves, shared tree and crystal, lanterns, reward, rejoin & mobile OK');
   } catch (e) {
     console.error(e,errors);
     for (const [i,p] of pages.entries()) await p.screenshot({path:path.join(report,'error-'+i+'.png')}).catch(()=>{});

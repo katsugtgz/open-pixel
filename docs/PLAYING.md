@@ -31,7 +31,7 @@ Each season lasts seven farm days. Blossom favors Pop Berry on row 2, Suncrest f
 
 **Trade** and **Farm** share one free refill each day. **Fill pouch** tops up the featured seed to two. Choose **Plant** to equip it. The belt shows your remaining seeds, then the gold price. The pouch is used before gold. Select a seed and tap up to six empty plots in quick succession, or drag across a row. Opening a dialog or walking away clears waiting taps.
 
-Under **Farm**, pin the harvest clock to see ripe plots and the next harvest. Tap the clock for a breakdown by crop and the next energy gain. Times assume no further watering. Hovering a plot shows the next growth stage. You can also use the star in **Trade** and **Make** to keep a list of favorites on this device.
+Under **Farm**, pin the harvest clock to see ripe plots and the next harvest. Tap the clock for a breakdown by crop and the next energy gain. On the ferry or inside the cottage the pinned clock names the next crop. When crops ripen during the visit, it turns green and shows the latest one plus a count of the others. Tap **Back to field** to frame the garden. The ferry remembers the room you left. Times assume no further watering. Hovering a plot shows the next growth stage. You can also use the star in **Trade** and **Make** to keep a list of favorites on this device.
 
 ## Controls
 
@@ -62,7 +62,24 @@ Progress autosaves to browser local storage with a delayed IndexedDB backup. **M
 3. Decide what to do with it. Drink for energy, sell to Mira, or take a bottle back to Copperwick. Choose **Give wine** to earn 165G and unlock **Starlight Reserve**. Claim the separate Guild reward once. A second visit that day cannot repeat the delivery.
 4. Plant more Pop Berries in your own field under **Seeds**. A harvest leaves a plant behind. Water again to grow the next crop. Buy or gather more honey and ferment a second bottle with a starberry for Reserve.
 
-Walk by tapping the path or using arrows during a visit. Tap a host or an action above them. **Home** or **Esc** returns to the 3D farm. The neighbour scenes are brief visits. Your home field keeps growing.
+Your field keeps growing while you travel. **Home** and **Workshop** leave a free return ticket for the room you just left. Star a stop to put it first on this device.
+
+## Neighbourhood trails
+
+Walk with WASD, arrows or a tap. Drag horizontally to turn the view, scroll to zoom and press **H** or **−** to fold the controls. Tap a workshop door to enter, and the gold arrow at the threshold to leave. Tap a resident or press Space nearby to talk. Gift choices appear during the conversation. You can walk away without committing an item. Escape returns to the yard, then home. With **Travel** open and a standard gamepad connected, use the D-pad to select, A to act, B to return and Y to star a stop. Walk with the stick.
+
+| Stop | Resident | Choose one permanent gift | Trail |
+| --- | --- | --- | --- |
+| Bramblebank | Nell at the Nest studio | One log adds birdhouses. One Pop Berry attracts butterflies. | Windmill Ridge |
+| Copperwick | Sol at the Lantern forge | One crystal lights star beacons. One honey makes wax candles. | Beacon Falls |
+
+Try the forge, anvil and display bench in Sol’s workshop or a birdhouse at Nell’s studio. Exploring costs nothing. The gift uses one item and stays on that farm. A first story letter opens both trails. Ring the bell and return to the workshop to hear how your gift changed the village.
+
+## The ferry market
+
+**Trade → Ferry offers & prices** shows today's requests. Each stop takes one item a day from your bag. **Ship** pays immediately. A regular sale at Mira’s stall leaves your ferry space open. The chart shows the stall price and any extra offered by the ferry, including offers already used. It keeps up to six previous closing days plus today. Older saves start their history on first use.
+
+**Make → Plan a vintage** compares one bottle against three consecutive batches, including energy, time, skill gains and missing supplies. A star means Mira lacks enough stock today. Planning spends nothing. Use Ferment separately for each bottle.
 
 ## The hillside cottage
 
@@ -80,4 +97,4 @@ Choose **Track** beside a Guild quest, story letter, daily order or the vintage 
 
 ## Visiting a friend
 
-On the private LAN host, join the same Co-op room. A host can enable **Let room members see my 25 plots while online**. Other members can then select **Visit** beside that name to view live crops and growth states in the Co-op panel. Only the owner can edit their farm. Uncheck sharing to end the view. This is separate from the two playable NPC farms in Travel.
+On a private LAN host, join the same Co-op room. The owner turns on **Allow garden invitations** and chooses **Invite** beside a connected farmer. The guest selects **Visit** and taps a blue bed to water one dry growing crop. This advances one stage for free, with no XP. Harvest and inventory stay with the owner. Each invitation allows one watering. Choose **Revoke** to close the view. After a connection loss, invite again. Public and offline solo games do not offer LAN visits.

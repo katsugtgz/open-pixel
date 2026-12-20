@@ -22,12 +22,14 @@ The driver reads scene state and uses browser keyboard, pointer and button event
 | --- | --- |
 | Inspect | `["state"]` |
 | View | `["camera","farm"]` |
+| Approach a visible 3D room target from `district.targets` | `["approach","anvil"]` |
 | Equip | `["tool","seed_blueberry"]` |
 | Hit | `["hit","tree:1"]` |
 | Timed catch after `["camera","falls"]` | `["fish","fishing:0"]` |
 | Automatic catch after `["camera","bay"]` | `["hit","fishing:1"]` |
 | Rapid taps, up to six without waiting between clicks | `["burst",["plot:15","plot:16","plot:17"]]` |
 | Brush | `["drag","plot:20","plot:24"]` |
+| Choose a price history after opening the ferry book | `["choose","#quoteKey","wine"]` |
 | Search the Trade or Make tab | `["fill","#findGoods","honey"]` |
 | Button by CSS selector | `["click","#btnNextDay"]` |
 | Mouse coordinates | `["mouse",400,280]` |
@@ -42,7 +44,7 @@ Camera keys include iso, farm, cottage, pasture, mountain, uppersky, sakura, fal
 
 ## Replay and reports
 
-Run `node tests/play.js tests/example.json` for a full delivery. Pass a JSON action array or a failure report to replay it in a fresh browser. The output directory defaults to test-results/<script name>/ and can be set with REPORT. Each session records actions.json. On failure, the session exits nonzero and saves failure.json with the failed action, errors and last observable state, plus failure.png when possible. Replays repeat the input sequence. Moving targets, combo timing and random effects can vary. Direct page probes and assertions in the test code are only repeated by rerunning that test.
+Run `node tests/play.js tests/example.json` for a full delivery. Pass a JSON action array or a failure report to replay it in a fresh browser. The output directory defaults to test-results/<script name>/ and can be set with REPORT. Each session records `actions.json` and a `timeline.json` of completed inputs, elapsed milliseconds, location, wallet, bag and ripe plot indices. Use `RECORD_VIDEO=1 ACTION_PAUSE_MS=600 npm run test:outing` to capture a silent `playthrough.webm` with a pause before each input. These options apply to scripts using the session driver. Longer pauses may miss timed windows. Recordings and reports stay under the ignored test results directory by default. On failure, the session exits nonzero and saves failure.json with the failed action, errors and last observable state, plus failure.png when possible. Replays repeat the input sequence. Moving targets, combo timing and random effects can vary. Direct page probes and assertions in the test code are only repeated by rerunning that test.
 
 ## Checks
 
@@ -71,10 +73,10 @@ ACTIONS
 ```
 
 * `npm run test:village` plays from an empty profile through all nine letters. It uses browser inputs, real production timers and reloads. It checks NPC contact, trading, storage, pinned recipes, upgrades, flight, festival rewards and mobile layouts. Allow several minutes.
-* `npm run test:coop` runs two independent Chrome contexts on a temporary Express server and data directory. It checks simultaneous requests, movement, gestures, reward uniqueness, network interruption and rejoining.
+* `npm run test:coop` runs three independent Chrome contexts on a temporary Express server and data directory. It checks simultaneous requests, movement, gestures, reward uniqueness, network interruption and rejoining.
 * `npm run test:economy` tests atomic transactions, time progression, repeat submissions, overflow and 20,000 mixed commands with a fixed seed.
 * `npm run test:saves` uses fixtures to check old saves, missing chest data, elapsed growth and rejected imports.
-* `npm test` includes all of the above as well as the baseline suites. `npm run test:all` adds seven days of recovery play and the 300-visit field stress run. Keep the bundle unchanged during a campaign because a reload reads the current HTML from disk.
+* `npm test` includes all of the above as well as the baseline suites. `npm run test:all` adds a real-time outing, seven days of recovery play and the 300-visit field stress run. Keep the bundle unchanged during a campaign because a reload reads the current HTML from disk.
 
 ## Measure an interaction
 
@@ -82,12 +84,18 @@ Run `npm run test:timing` to plant, water, harvest, chop and mine with pointer i
 
 ## Neighbours, fishing and distribution
 
+- `npm run test:outing` waters a new Pop Berry once, tracks the wine quest, visits Nell, gathers honey, compares wine prices and delivers to Pip. It waits for actual ripening in Sol’s forge, returns via the pinned clock, picks and ships the berry, and checks the return ticket. There are no time skips. See `test-results/outing/ripe.png`.
 - `npm run test:week` starts a saved farm with no gold or energy, plays through seven dawns without purchases and sells the first harvest after the season changes.
 - `npm run test:season` checks six rapid planting taps, seed and gold debits, a double harvest, pinned timers, saved favorites, ingredient search, mobile layout and an aged bottle held until the festival.
 - `npm run test:cottage` visits the cottage by its door and the Farm tab, moves with the keyboard and collects across stations on a narrow viewport after reload.
 - `npm run test:fishing` observes the line, float, moving arm, sounds, fish leap, timed strike and automatic catch on two piers. It verifies the trout icon after reloading, checks the line in night rain, catches koi and squid and cooks a platter.
 - `npm run test:travel` gathers both ingredients, reloads mid-batch, collects a bottle, delivers on a narrow viewport and plants a regrowing berry. The driver exposes `visiting` and `visitMessage`, and waits for the visit walk to finish.
-- `npm run test:coop` also checks that an opt-in field appears, updates after planting without modifying the viewer's field and disappears after consent is revoked.
+- `npm run test:coop` also checks explicit invitations, two helpers, a stale bed, duplicate watering, revoked consent, disconnection and a host restart.
+- `npm run test:district` clicks projected 3D doors, residents, anvil, benches and cottage stations. It checks the camera, folded controls, impact cue and WebGL resource counts across five return trips.
+- `npm run test:room` uses a browser and five scripted LAN peers at one spawn point. It checks name and body separation, camera changes, mobile, the six-seat limit and movement.
+- `npm run test:neighbours` covers the first letter, both workshops, one-time gifts, ticket persistence and changes to the trails. The driver exposes `neighbourhood`, `favourite` and `freight`. Touch is emulated and the controller uses a synthetic Gamepad API input.
+- `npm run test:freight` checks shipments, the seven-day chart, the wine comparison and a 360px layout. `npm run test:prices` compares six fixed strategies using the game ledger and checks price limits over 365 days.
+- `npm run test:notes` checks the separate playtest farm, local feedback, export and deletion. Synthetic test input is excluded from human playtest results.
 - `npm run test:site` builds the website and exercises the project subpath, guide, download, startup and five viewports. It checks that the downloaded file matches the solo bundle.
 
 ### A short trip for an agent
@@ -109,3 +117,12 @@ node tests/play.js <<'ACTIONS'
 ["expect","village.bag.wine",1]
 ACTIONS
 ```
+
+
+## First week with a new player
+
+Open [playtest mode](https://katsugtgz.github.io/open-pixel/game/?playtest) in a fresh profile. Give the player a minute to find something they want to do. Avoid explaining a control before they try it. Ask what they expect before planting, checking a timer, giving a gift and committing a bottle. Let them decide when to advance each day. Ask what brought them back after a break.
+
+**Catat** or F8 opens a short Indonesian prompt. Choose the daily prompt or one of four topics covering the farm, social visits, wine and pricing. A tag saves the current observation with an optional note. A clock continues during note entry. **Unduh JSON** exports the notes locally. **Hapus catatan** requires a second click to clear them. The ordinary URL keeps the normal farm. A feedback export contains no screenshots or raw keyboard input. Keep personal exports outside the repository.
+
+Record any difference between expectation and outcome in the player's words. A useful finding includes the moment, expected behavior, what happened and whether they recovered without help. Leave unanswered prompts marked unknown.

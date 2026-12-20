@@ -1,23 +1,50 @@
 # What a satisfying farm session needs
 
-The early demo asked a player to talk to a guide and restore three nodes. It was easy to verify the counter and still miss the central question. Why would someone keep playing afterward? The archived village experiment added materials and two orders. The old smoke report recorded movement without confirming the production and delivery sequence.
+The [archived order board](https://github.com/katsugtgz/open-pixel/blob/3f57104/apps/game/src/modules/village/orders.ts) offered two orders for points. Today's game has more choices. The question for a playtest is whether the player cares which choice they make.
 
-The following comparison uses historical play footage and published guides. It describes the observed versions of Pixels. Live balance and interfaces can change. Reference art, footage and private development transcripts stay out of this repository.
+## What the sources establish
 
-| Player decision | Historical reference | Open Pixel today | Remaining gap |
+Published guides describe particular versions of Pixels. They can document a rule without establishing how it felt to play, how long a modern action takes or what a returning player remembers. The following Skyhaven rules are original design choices.
+
+| Decision | Historical evidence | Skyhaven implementation | Still unknown |
 | --- | --- | --- | --- |
-| What should I work on? | A compact toolbar, energy counter and task board shared a persistent world. | A foldable belt, hover hints, pinned recipe, one tracked quest and a hideable HUD. | The home camera is much wider. Some controls are still buried in Village. |
-| What does an action cost? | Seed stacks and energy ticked down while planting. Trunks became stumps. | A daily pouch covers seasonal seeds before spending gold. Energy funds work. Food, a fire, time and dawn restore energy. Hits move tools, play material sounds and change the target. | Check whether players notice the switch from free seeds to gold. |
-| Why process a crop? | A historical [winemaking walkthrough](https://urgametips.com/pixels-wine-not-popberry-wine-quest-how/) describes fruit, honey, a winery, trade and a follow-up reason to save bottles. | Pick or grow two Pop Berries and find honey. A timed batch can be consumed, sold, delivered or used for Reserve after a first delivery. Age a bottle in the cottage cask across dawn. | Compare single-bottle and bulk production costs. |
-| Where do I go? | Footage moves from farm to interior. The [beginner guide](https://www.coingecko.com/learn/definitive-beginners-guide-pixels-web3-game) describes land navigation and bookmarks. | A continuous 3D home archipelago, a walkable cottage, unlockable flights and two illustrated neighbour scenes. | The neighbours have short paths and no directory of persistent player worlds. |
-| Who else lives here? | [Chapter 2 coverage](https://playcore.substack.com/p/unfolding-chapter-2-whats-new-in) discusses how production and access to resources affect other players. | Six LAN players can meet, wave, view shared fields and cooperate on one goal. Individual farms remain private by default. | Public worlds, guest roles, a shared market and player trades are future work. |
-| What happens when I leave? | [Quality-of-life notes](https://ronintelegraph.com/pixels/news/massive-qol-update) describe a way to find jobs across locations. | Growth, rest and workshop deadlines continue. The batch timer opens Make. A pinned harvest clock shows the next crop. | Test discoverability and how many timers fit on small phones. |
+| Where do I go while a crop grows? | The [April 2024 beginner guide](https://www.coingecko.com/learn/definitive-beginners-guide-pixels-web3-game) mentions bookmarking land and visiting farms. | Star a ferry stop. A free return ticket remembers the last room. The first letter opens two trails. | Whether a player returns voluntarily after gathering the daily ingredients. |
+| How much work does a tree take? | The same guide lists tree and stump work separately, each using energy. | Three blows fell a tree. The stump remains until dawn. | Whether the tool feels heavy, the impact sounds right and the walk takes too long. |
+| Why keep a bottle? | A [November 2023 walkthrough](https://urgametips.com/pixels-wine-not-popberry-wine-quest-how/) lists 24 fruit, 3 honey and 10 cooking mix for one bottle. It recommends saving a reward for a later quest. | Two berries and one honey ferment in eight seconds. Pip unlocks Reserve after a delivery. A separate barrel lets a player wait until dawn. | Whether the short batch removes the reason to leave and come back. These times and prices are experimental. |
+| What can a visitor do? | A [March 2024 Chapter 2 preview](https://playcore.substack.com/p/unfolding-chapter-2-whats-new-in) discussed competition for equipment and soil. It describes planned behavior. | Each invited helper may water one dry crop. The owner keeps control of the harvest. | Whether helping another farmer creates a reason to stay or return. |
+| How do I find work again? | [Published update notes](https://ronintelegraph.com/pixels/news/massive-qol-update) describe tracking production across locations and starring recipes. | The harvest clock, favorites and batch shortcut can remain visible while exploring. | Whether a newcomer discovers them unaided. |
 
-## Design choices to test
+## Four reasons to come back
 
-At base prices, two berries and honey sell for 76G. A bottle sells for 115G. Delivering to Pip pays 165G and opens a second recipe. Starlight Reserve takes a bottle and a starberry. Its 295G price competes with selling the two ingredients. Check the current market premium before choosing. This intentionally short first batch lets someone try the whole route on day one.
+The same trip can cover several motivations. The tests establish what is possible. The last column needs someone who actually plays.
 
-A catch needs a readable start, a moment to act and an unmistakable result. The old inventory gave a fish but drew a rod. A test now observes the actual float and line, checks the leaping fish texture and compares the bag image after a reload. A different suite uses only player inputs to follow the first vintage from the ferry to a paid delivery.
+| Moment | Reproducible check | Human question |
+| --- | --- | --- |
+| Plant and roam | Water a Pop Berry once, leave for both wharfs, notice the pinned clock change in the forge and pick the berry without advancing the day. | Did the trip feel like a choice, or did you run out of things to do? |
+| See people and visit | Join a LAN room, wave, accept an invitation, water a dry crop and revoke access. The public site has NPCs only. | Who did you want to meet again? Was there a reason to stay? |
+| Gather for a recipe | Track the first vintage, gather fruit and honey, ferment, deliver and unlock Reserve. | Did you care what the next bottle would be for? |
+| Choose when to sell | Compare a stall, the ferry book, Pip and the cook. Check each debit and the price history. | What made you wait or sell? |
+
+## Economy experiment
+
+Run `npm run test:prices` to compare six fixed policies over 28 farm days. Each farmer gathers the same two free berries and one honey every day, starts without upgrades and closes day 28 with no bottle in storage. Energy counts work before regeneration. The run excludes real player time, travel friction, other orders and the future value of unlocking Reserve.
+
+| What happens to each day's ingredients | Gold | Energy spent | Festival medals |
+| --- | ---: | ---: | ---: |
+| Sell the raw ingredients to Mira | 2,158 | 112 | 0 |
+| Ferment and sell to Mira | 3,220 | 144 | 0 |
+| Take a ferry offer when available, otherwise sell to Mira | 3,670 | 144 | 0 |
+| Deliver to Pip | 4,620 | 143 | 0 |
+| Age only on festival eves, sell the rest to Mira | 4,885 | 144 | 9 |
+| Age every night, serve at dawn, sell the last bottle to Mira | 7,045 | 144 | 9 |
+
+Daily aging dominates these policies for gold, especially because advancing the day is free. The 2,425G lead over Pip is a balance concern. It does not measure enjoyment or prove optimality across mixed strategies. Test whether a player feels forced to skip days. Try limiting demand or adding alternative uses for the barrel only after observing that behavior.
+
+## What completion means
+
+1. The reproducible checks in [TESTING.md](../TESTING.md) cover state changes, costs, navigation, duplicate inputs and persistence.
+2. The optional [playtest farm](https://katsugtgz.github.io/open-pixel/game/?playtest) lets a person record an expectation and flag the moment an action felt right, confusing, fast or slow. It has its own save. Notes stay in that browser until the player chooses to export them.
+3. A human evaluation remains open until someone plays without coaching, returns after a break and reports what they expected. A passing browser run provides no human verdict.
 
 ## Open-source projects worth studying
 

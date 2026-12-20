@@ -552,33 +552,75 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
   text-shadow: none;
 }
 
-#visitModal {
-  position:fixed;inset:0;z-index:80;align-items:center;justify-content:center;
-  background:linear-gradient(#163247ef,#285252f5);overflow:auto;padding:10px;
-  color:#ffeac0;font:700 14px/1.4 system-ui,sans-serif;
+/* Leave the farm canvas in place. Only the world and its controls change. */
+body.away :is(#hudTopContainer,#farmingHotbar,#touchControls,#engineDock,#btnExitZen,#toastContainer,.world-float-text,.flying-particle) {display:none!important}
+:is(#visitModal,#cottageModal) {
+  position:fixed; inset:0; z-index:80; background:transparent;
+  color:var(--paper); font:700 14px/1.4 system-ui,sans-serif;
 }
-#visitModal section {width:min(96vw, 960px, calc((100dvh - 160px)*1.6667));min-width:min(94vw,360px);margin:auto}
-#visitModal header,#visitModal footer,#visitBag,#visitBag span {display:flex;align-items:center;gap:10px}
-#visitModal h2 {font:bold clamp(18px,3vw,29px) Georgia,serif}
-#visitStats,#visitBag {margin-right:auto}
+.roomView { position:absolute; inset:0; touch-action:none; cursor:crosshair }
+.roomHud { position:relative; width:100%; min-width:0; display:flex; align-items:center; flex-direction:column; gap:9px; padding:16px; pointer-events:none }
+.roomHud header,.roomHud footer,.roomHud nav,#visitBag,#visitBag span,#visitGifts,#cottageBelt,#cottageBatch,#cottageControls {
+  display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap;
+}
+.roomHud header {width:100%; flex-wrap:nowrap}
+.roomTitle,.roomDock {
+  background:linear-gradient(#2d544f,#163937); border:2px solid var(--rim);
+  border-radius:15px; box-shadow:var(--shade),inset 0 2px 0 #ffffff30;
+}
+.roomTitle {padding:6px 15px; margin-right:auto; font-size:12px; color:#ffda83}
+.roomHud h2 {font:bold 21px Georgia,serif; color:var(--paper)}
+.roomHud nav { position:absolute; top:22px; max-width:50% }
+.roomHud button {
+  border:2px solid var(--rim); border-radius:11px; padding:6px 13px; min-height:37px;
+  font-size:13px; font-weight:800; color:var(--ink); background:var(--paper);
+  box-shadow:0 2px 0 #112e30,inset 0 -3px #b377322e; pointer-events:auto;
+}
+.roomHud button[hidden],.roomHud [hidden] {display:none!important}
+.roomHud .foldRoom,#visitStar {font-size:19px; min-width:38px; padding:4px; line-height:1}
+.roomHud [aria-current=true],.roomHud button[aria-pressed=true],#visitTalk,#cottageStart {background:var(--gold)}
+.roomHud button:focus-visible { outline:3px solid #afffe7; outline-offset:2px }
+.roomHud button:enabled:hover {filter:brightness(1.1);transform:translateY(-1px)}
+.roomHud button:disabled {background:#c3ccbe; color:#495955}
+.roomDock {margin-top:auto; padding:10px 14px; max-width:min(100%,760px); text-align:center; max-height:40dvh; overflow:auto; pointer-events:auto}
+.roomDock img { width:24px; height:24px; image-rendering:pixelated; display:inline-block; vertical-align:middle }
+#visitBag {gap:9px; margin-right:5px}
 #visitBag span {gap:3px}
-#visitBag img {width:26px;height:26px;image-rendering:pixelated}
-#visitModal button {border-radius:9px;padding:8px 12px;background:#ffdf8e;color:#263b37;border:2px solid #193638;box-shadow:0 3px #152b32}
-#visitModal button:enabled:hover {background:#fff2c9}
-#visitModal button:disabled {background:#dbebcc}
-#visitScene {position:relative;margin:10px 0 0}
-#visitScene button {position:absolute;top:24%;transform:translate(-50%,-50%);white-space:nowrap}
-#visitGather {left:21%}
-#visitTalk {left:78%}
-#visitScene canvas {image-rendering:pixelated;display:block;width:100%;border-radius:12px 12px 0 0;cursor:crosshair}
-#visitLine {padding:12px 14px;background:#ffefd0;color:#3e352c;border-radius:0 0 12px 12px;margin-bottom:10px}
-@media(max-width:550px),(max-height:500px){
-  #visitModal {font-size:11px}
-  #visitModal button {padding:6px}
-  #visitModal header,#visitModal footer,#visitBag {gap:4px}
-  #visitBag img {width:18px;height:18px}
-  #visitScene button {top:17%}
-  #visitLine {padding:7px}
+#visitLine,#cottageNote {margin:0 0 8px; font-weight:600}
+#visitGifts {margin:7px auto 10px}
+#visitGifts button {flex:1; background:#ffe0a0}
+#visitGifts button:disabled {background:#aeb5a2}
+#visitControls {display:block; font-size:11px; margin-top:9px; color:#c1dfcd}
+#cottageBatch:not(:empty) {margin-top:8px}
+#cottageBelt {gap:4px}
+#cottageBelt button {padding:5px}
+#cottageModal [data-ready=true],#cottageBatch button:enabled {background:#a0edbc}
+.foldedRoom .roomHud :is(nav,.roomDock,.roomTitle,.outingClock,#visitStar){display:none}
+.foldedRoom .roomHud header {justify-content:flex-end}
+@media (max-width:880px) {
+  .roomHud {padding:9px;gap:8px}
+  .roomHud nav {position:static; max-width:100%}
+  .roomTitle {font-size:11px;padding:6px 10px}
+  .roomHud h2 {font-size:18px}
+  .roomHud button,.roomHud nav button {padding:5px 8px; font-size:12px; min-height:35px}
+  .roomHud nav,.roomHud footer,#visitGifts,#cottageControls {gap:5px}
+  .roomDock {padding:9px; font-size:12px}
+  .roomDock img {width:19px;height:19px}
+  #visitControls {display:none}
+}
+@media(max-width:480px),(max-height:520px) {
+  .roomHud {padding:7px;gap:6px}
+  .roomHud nav button,.roomHud button {padding:5px 6px;font-size:11px;min-height:32px}
+  .roomTitle {font-size:10px;padding:5px 9px}
+  .roomHud h2 {font-size:16px}
+  .roomHud .foldRoom,#visitStar {min-width:32px}
+  #visitBag {gap:4px}
+  #visitBag img {width:16px;height:16px}
+  .roomHud header {gap:4px}
+}
+@media(max-height:520px) {
+  .roomHud nav {position:absolute;max-width:47%;top:7px}
+  .roomDock {padding:6px 10px}
 }
 
 #fieldHud:not([hidden]), #batchHud:not([hidden]) {
@@ -619,4 +661,92 @@ body:has(#flightModal:not(.hidden)) :is(#hudTopContainer, #farmingHotbar, #btnEx
   .marketRow[data-item] { flex-wrap: wrap; }
   .marketRow[data-item] .rowCopy { flex-basis: calc(100% - 72px); }
   .marketRow[data-item] .rowCopy + button { margin-left: auto; }
+}
+
+.ledger {
+  margin: 8px 0;
+  background: #fffbee;
+  border: 1px solid #ceb886;
+  border-radius: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.ledger summary {
+  cursor: pointer;
+  font-weight: 800;
+  padding: 10px 12px;
+  color: #ffedb7;
+  background: linear-gradient(100deg,#234e4d,#286656);
+  border-radius: 10px;
+}
+.ledger summary span { float: right; color: #fff7e1; font-size: 12px; }
+.ledgerBody { padding: 9px 12px; }
+.ledger label { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+.ledger select { background: #faeac3; max-width: 62%; padding: 6px; border-radius: 6px; }
+.ledger table { width: 100%; margin: 8px 0; font-size: 13px; text-align: right; }
+.ledger tr { border-bottom: 1px dashed #d8c79e; }
+.ledger th, .ledger td { padding: 5px 3px; }
+.ledger th:first-child { text-align: left; }
+.ledger tbody tr:last-child { color: #195343; font-weight: 800; background: #e3efce; }
+.quoteBars { display: flex; gap: 3px; justify-content: space-evenly; margin: 10px 0; }
+.quote { flex: 1; text-align: center; font-size: 11px; }
+.barTrack { position: relative; margin: 4px auto; height: 55px; width: 65%; max-width: 33px; background: #efe9d6; }
+.barTrack i { position: absolute; inset: auto 0 0; background: #eba63c; border-radius: 4px 4px 0 0; }
+.barTrack i + i { background: #347567; }
+@media(max-width:530px) {
+  .ledger summary span { display: block; float: none; padding-left: 15px; }
+  .ledgerBody { padding: 8px; }
+  .ledger table { font-size: 12px; }
+  .quote { font-size: 10px; }
+}
+
+#noteMoment {
+  position: fixed; right: 8px; top: 45%; z-index: 1000;
+  color: #fff6de; border: 2px solid #f1c87b; border-radius: 18px;
+  background: #244749; padding: 8px 12px; font-size: 13px; font-weight: 800;
+}
+#momentModal {
+  margin: auto; border-radius: 16px; border: 3px solid #163a3a;
+  width: min(396px,95vw); max-height: 93dvh; overflow: auto;
+  background: #fff7e1; color: #193637; padding: 16px; font: 600 14px/1.45 system-ui;
+}
+#momentModal::backdrop { background: #132f3db3; }
+#momentModal header, #momentModal footer { display: flex; justify-content: space-between; align-items: center; }
+#momentModal h2 { font: 700 22px Georgia,serif; }
+#momentModal p { margin: 7px 0; }
+#momentContext, #momentModal small { color: #75613f; font-size: 12px; display:block; }
+#momentText { background: #fffdf7; width: 100%; font-size: 16px; padding: 8px; border: 1px solid #ccac74; border-radius: 8px; }
+#momentModal button { padding: 8px 12px; font-weight: bold; background: #f4e4bd; border-radius: 9px; }
+#momentTags { display: grid; gap: 6px; grid-template-columns: 1fr 1fr; margin: 9px 0; }
+#momentTags button { background: #265553; color: #fff7e1; }
+#momentModal footer { margin-top: 12px; font-size: 12px; }
+
+/* In playtest mode keep the note control outside the book and ferry canvas. */
+body:has(#noteMoment) :is(#villageModal,#visitModal,#cottageModal) {
+  bottom: 48px;
+}
+body:has(#noteMoment) #marketBook { max-height: calc(100dvh - 68px); }
+body:has(:is(#villageModal,#visitModal,#cottageModal):not(.hidden)) #noteMoment {
+  top: auto; bottom: 5px;
+}
+
+:is(#visitModal,#cottageModal) section .outingClock {
+  display:block; margin:0 auto; padding:5px 12px; min-height:34px;
+  color:#d9faf0; background:#27494a; border:1px solid #81aba2;
+  font:700 13px/1.4 system-ui; font-variant-numeric:tabular-nums;
+}
+:is(#visitModal,#cottageModal) section .outingClock:is(.ready,:hover) {
+  background:#baf3bc; color:#193733; border-color:#76ae87;
+}
+#momentTopic { width:100%; background:#f4e4bd; padding:7px; border-radius:8px; }
+
+#visitGifts:not([hidden]) ~ :is(footer,small) {display:none}
+#visitLater { background:none; color:#ffe8a4; border:0; box-shadow:none; padding:1px 12px; min-height:27px }
+#visitGifts:not([hidden]) {margin-bottom:3px}
+@media(max-height:420px) {
+  #visitModal .roomDock {font-size:11px}
+  #visitModal .roomDock:has(#visitGifts:not([hidden])) {max-width:98%;padding:3px 7px}
+  #visitGifts:not([hidden]) {display:inline-flex; width:78%;margin:0}
+  #visitLater {min-height:32px;padding:0 5px}
+  #visitLine {margin-bottom:4px}
+  #visitModal section .outingClock {font-size:11px; min-height:28px; padding:3px 7px}
 }

@@ -35,6 +35,12 @@ function observe() {
   return {
     ...farmSnapshot(), visiting:journey.active || null, visitMessage:journey.active ? byId('visitLine').textContent : '',
     cottage:cottageRoom.active ? {station:cottageRoom.station,position:cottageRoom.position}:null,
+    neighbourhood:journey.active ? {scene:journey.scene,position:journey.position}:null,
+    favourite:journey.favourite || null,
+    district:district.current ? {kind:district.current.kind,targets:Object.fromEntries(
+      district.current.targets.map(({id})=>[id,district.project(id)]))}:null,
+    harvestClock:outingClock?.button.textContent || (watchField ? byId('fieldHud').textContent : null),
+    freight:economy.freight(state),
     season:economy.season(state.day),
     batch:byId('batchHud').hidden ? null : byId('batchHud').textContent,
     villageValid:economy.valid(state.village),
@@ -60,7 +66,12 @@ async function session(run, options={}) {
   const suite=path.parse(process.argv[1]).name;
   const dir=path.resolve(process.env.REPORT || path.join('test-results',suite));
   fs.mkdirSync(dir,{recursive:true});
-  const page=await browser.newPage({viewport:options.viewport || {width:1200,height:800},offline:true});
+  const viewport=options.viewport || {width:1200,height:800};
+  const recordVideo=process.env.RECORD_VIDEO==='1' ? {dir,size:viewport} : undefined;
+  const page=await browser.newPage({hasTouch:!!options.hasTouch,viewport,offline:true,recordVideo});
+  const pause=Math.min(2000,Math.max(0,Number(process.env.ACTION_PAUSE_MS)||0));
+  const timeline=[];
+  const epoch=performance.now();
   page.setDefaultTimeout(10000);
   const errors=[], actions=[];
   page.on('pageerror',e=>errors.push(e.stack));
@@ -76,9 +87,17 @@ async function session(run, options={}) {
     return t.click;
   }
   async function act(action){
+    if (pause) await page.waitForTimeout(pause);
+    const began=Math.round(performance.now()-epoch);
     actions.push(action);
     const [verb,arg,extra]=action;
     switch(verb){
+      case 'approach': {
+        const point=(await snapshot()).district?.targets[arg];
+        assert(point?.visible,'District target out of view: '+arg);
+        await page.mouse.click(point.x,point.y);
+        break;
+      }
       case 'camera':
         if(!await page.isVisible('#camBarPanel')) await page.click('#btnToggleCamBar');
         await page.click('[data-cam="'+arg+'"]');
@@ -117,6 +136,7 @@ async function session(run, options={}) {
         await page.mouse.move(...a); await page.mouse.down();
         await page.mouse.move(...b,{steps:16}); await page.mouse.up(); break;
       }
+      case 'choose': await page.selectOption(arg,extra); break;
       case 'fill': await page.fill(arg,extra); break;
       case "click": await page.click(arg,{timeout:20000}); break;
       case 'mouse': await page.mouse.click(arg,extra); break;
@@ -138,6 +158,10 @@ async function session(run, options={}) {
     await idle();
     const s=await snapshot();
     assert.deepEqual(errors,[]);
+    timeline.push({began,ended:Math.round(performance.now()-epoch),action,day:s.day,
+      place:s.visiting || s.market?.page || (s.cottage ? 'cottage' : s.camera),
+      gold:s.gold,energy:s.village.energy,bag:s.village.bag,harvestClock:s.harvestClock,
+      ripe:s.field.flatMap((p,i)=>p.status==='ripe'?[i]:[])});
     assert(s.villageValid,'Invalid economy after '+JSON.stringify(action));
     assert(!s.graphicsLost && s.perf.draws>0);
     assert(s.field.length===25 && s.gold>=0 && s.ore>=0 && s.wood>=0 && s.player.every(Number.isFinite));
@@ -156,7 +180,15 @@ async function session(run, options={}) {
     throw e;
   } finally {
     fs.writeFileSync(path.join(dir,'actions.json'),JSON.stringify(actions,null,2));
-    await browser.close();
+    fs.writeFileSync(path.join(dir,'timeline.json'),JSON.stringify(timeline,null,2));
+    try {
+      if (recordVideo) {
+        const video=page.video();
+        await page.context().close();
+        await video.saveAs(path.join(dir,'playthrough.webm'));
+        await video.delete();
+      }
+    } finally { await browser.close(); }
   }
 }
 module.exports={session};

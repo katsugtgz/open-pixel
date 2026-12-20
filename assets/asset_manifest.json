@@ -437,6 +437,132 @@
       "width": 64,
       "height": 64,
       "bytes": 501
+    },
+    {
+      "file": "assets/sprites/solIdle.png",
+      "width": 96,
+      "height": 96,
+      "bytes": 8119
+    },
+    {
+      "file": "assets/sprites/nellIdle.png",
+      "width": 96,
+      "height": 96,
+      "bytes": 8302
+    },
+    {
+      "file": "assets/sprites/miraIdle.png",
+      "width": 96,
+      "height": 96,
+      "bytes": 8515
+    },
+    {
+      "file": "assets/sprites/pipIdle.png",
+      "width": 96,
+      "height": 96,
+      "bytes": 8031
+    },
+    {
+      "file": "assets/sprites/solWork.png",
+      "width": 96,
+      "height": 96,
+      "bytes": 8405
+    },
+    {
+      "file": "assets/sprites/nellWork.png",
+      "width": 96,
+      "height": 96,
+      "bytes": 8159
+    },
+    {
+      "file": "assets/sprites/miraWork.png",
+      "width": 96,
+      "height": 96,
+      "bytes": 9227
+    },
+    {
+      "file": "assets/sprites/pipWork.png",
+      "width": 96,
+      "height": 96,
+      "bytes": 8561
+    },
+    {
+      "file": "assets/sprites/starLantern.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 4620
+    },
+    {
+      "file": "assets/sprites/beeswax.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 4696
+    },
+    {
+      "file": "assets/sprites/smithTools.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 6257
+    },
+    {
+      "file": "assets/sprites/ivyBasket.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 7179
+    },
+    {
+      "file": "assets/sprites/roost.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 5480
+    },
+    {
+      "file": "assets/sprites/swallow.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 3905
+    },
+    {
+      "file": "assets/sprites/copperKettle.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 6166
+    },
+    {
+      "file": "assets/sprites/loaves.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 8403
+    },
+    {
+      "file": "assets/sprites/daisyJug.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 6980
+    },
+    {
+      "file": "assets/sprites/flintIdle.png",
+      "width": 96,
+      "height": 96,
+      "bytes": 8846
+    },
+    {
+      "file": "assets/sprites/flintWork.png",
+      "width": 96,
+      "height": 96,
+      "bytes": 8448
+    },
+    {
+      "file": "assets/sprites/coals.png",
+      "width": 96,
+      "height": 96,
+      "bytes": 7383
+    },
+    {
+      "file": "assets/sprites/carpentry.png",
+      "width": 96,
+      "height": 96,
+      "bytes": 16202
     }
   ],
   "master_sheets": [

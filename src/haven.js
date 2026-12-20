@@ -3,10 +3,10 @@ const byId = id => document.getElementById(id);
 function hasDialog() { return !!document.querySelector('[id$="Modal"]:not(.hidden)'); }
 function clearMovement() { for (const key in keysDown) keysDown[key] = false; }
 function savePreference(key,value) {
-  try { localStorage.setItem('haven.ui.'+key, JSON.stringify(value)); } catch {}
+  try { localStorage.setItem(localKey('haven.ui.'+key), JSON.stringify(value)); } catch {}
 }
 function preference(key,fallback) {
-  try { return JSON.parse(localStorage.getItem('haven.ui.'+key)) ?? fallback; }
+  try { return JSON.parse(localStorage.getItem(localKey('haven.ui.'+key))) ?? fallback; }
   catch { return fallback; }
 }
 function addSeedSlots(descriptions) {

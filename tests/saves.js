@@ -34,6 +34,9 @@ session(async ({ page, act }) => {
   delete data.village.seeds;
   delete data.village.seedDay;
   delete data.village.cellarDue;
+  delete data.village.keepsakes;
+  delete data.village.closings;
+  delete data.village.shipped;
   data.field[2].growAt = Date.now() - 180000;
   s = await load(data);
   assert.equal(s.trackedQuest, null);

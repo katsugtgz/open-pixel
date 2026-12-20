@@ -11,6 +11,7 @@ Third-party components retain their own terms. See https://gsap.com/standard-lic
 The previous RPG-JS edition and the credits for its retired assets remain together in Git history.
 
 New sprites — The seedling, Pop Berry bush and fruit, two vintage bottles, Sky trout, River koi, Lantern squid and Pier platter are original pixel drawings in scripts/sprites.js.
-Neighbour scenes and cottage — procedural canvas artwork in src/travel.js and src/cottage.js.
+Neighbour scenes and cottage — original Three.js models in src/interiors.js and src/wharfs.js.
+NPC poses and workshop props — generated with OpenAI image generation. See docs/ART.md for prompts.
 Website illustration — OpenAI image generation. Prompt and details in docs/ART.md.
 Website type — Pixelify Sans and Nunito via Fontsource. Their font license files are included in the static distribution.

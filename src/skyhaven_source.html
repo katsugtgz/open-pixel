@@ -1095,6 +1095,27 @@
     // 1.  PIXEL ART SPRITES REGISTRY
     // =========================================================================
     const ASSETS = {
+      flintIdle: "../assets/sprites/flintIdle.png",
+      flintWork: "../assets/sprites/flintWork.png",
+      coals: "../assets/sprites/coals.png",
+      carpentry: "../assets/sprites/carpentry.png",
+      solIdle: "../assets/sprites/solIdle.png",
+      nellIdle: "../assets/sprites/nellIdle.png",
+      miraIdle: "../assets/sprites/miraIdle.png",
+      pipIdle: "../assets/sprites/pipIdle.png",
+      solWork: "../assets/sprites/solWork.png",
+      nellWork: "../assets/sprites/nellWork.png",
+      miraWork: "../assets/sprites/miraWork.png",
+      pipWork: "../assets/sprites/pipWork.png",
+      starLantern: "../assets/sprites/starLantern.png",
+      beeswax: "../assets/sprites/beeswax.png",
+      smithTools: "../assets/sprites/smithTools.png",
+      ivyBasket: "../assets/sprites/ivyBasket.png",
+      roost: "../assets/sprites/roost.png",
+      swallow: "../assets/sprites/swallow.png",
+      copperKettle: "../assets/sprites/copperKettle.png",
+      loaves: "../assets/sprites/loaves.png",
+      daisyJug: "../assets/sprites/daisyJug.png",
       seedling: "../assets/sprites/seedling.png",
       berryBush: "../assets/sprites/berryBush.png",
       popberry: "../assets/sprites/popberry.png",
@@ -1533,6 +1554,13 @@
         playToneTransient(ctx, t + 0.48, 0.42, "sine", 113, 34, 0.38);
         grit(550, 0.64, 0.38, 0.48, 135, 0.55);
         scatter(6, 0.48, 0.29, 2350, 0.31);
+      } else if (type === "anvil") {
+        grit(4300, .65, .032, 0, 1200);
+        mode(395, .105, .079);
+        mode(910, .13, .36);
+        mode(1853, .098, .48);
+        mode(3062, .046, .27);
+        mode(4118, .027, .17);
       } else if (type === "mine") {
         grit(3220, 0.48, 0.068, 0, 1220);
         grit(750, 0.62, 0.143, 0, 284);
@@ -2013,7 +2041,7 @@
         document.getElementById("hudFarmName").textContent = mottoClean.slice(0, 12).toLowerCase();
       }
       try {
-        localStorage.setItem("skyhaven_crest_active_v2", JSON.stringify(crestConfig));
+        localStorage.setItem(localKey("skyhaven_crest_active_v2"), JSON.stringify(crestConfig));
       } catch (e) {}
     }
 
@@ -4008,7 +4036,7 @@
     function saveWorldToIndexedDb(payload) {
       try {
         if (typeof indexedDB === "undefined") return;
-        const req = indexedDB.open("SkyhavenFullstackDB", 1);
+        const req = indexedDB.open(localKey("SkyhavenFullstackDB"), 1);
         req.onupgradeneeded = (ev) => {
           const db = ev.target.result;
           if (!db.objectStoreNames.contains("worlds")) db.createObjectStore("worlds", { keyPath: "id" });
@@ -4089,7 +4117,7 @@
       updateEngineStatsHud();
       const payload = getSerializableWorldPayload();
       try {
-        localStorage.setItem("skyhaven_save_v2", JSON.stringify(payload));
+        localStorage.setItem(localKey("skyhaven_save_v2"), JSON.stringify(payload));
       } catch (e) {}
       clearTimeout(backupTimer);
       backupTimer=setTimeout(()=>saveWorldToIndexedDb(payload),350);
@@ -5849,6 +5877,8 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         cottageRoom.tick(dt);
         return;
       }
+      if (!journey.active && marketTab === 'travel' && !byId('villageModal').classList.contains('hidden'))
+        journey.boardingPad();
       if (journey.active) {
         tickMarket(tSec);
         journey.tick(dt);
@@ -6007,7 +6037,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
     function buildCrestStudioControls() {
       // Load saved crest if present
       try {
-        const raw = localStorage.getItem("skyhaven_crest_active_v2");
+        const raw = localStorage.getItem(localKey("skyhaven_crest_active_v2"));
         if (raw) Object.assign(crestConfig, JSON.parse(raw));
       } catch (e) {}
 
@@ -6158,7 +6188,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         btn.addEventListener("click", () => {
           const slot = btn.dataset.slotSave;
           try {
-            localStorage.setItem("skyhaven_crest_slot_" + slot, JSON.stringify(crestConfig));
+            localStorage.setItem(localKey("skyhaven_crest_slot_" + slot), JSON.stringify(crestConfig));
             showToast(`Saved Crest to Slot ${Number(slot) + 1}!`, "crestEmblem");
           } catch (e) {
             showToast("Saved Crest in session memory!", "crestEmblem");
@@ -6170,7 +6200,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         btn.addEventListener("click", () => {
           const slot = btn.dataset.slotLoad;
           try {
-            const raw = localStorage.getItem("skyhaven_crest_slot_" + slot);
+            const raw = localStorage.getItem(localKey("skyhaven_crest_slot_" + slot));
             if (!raw) {
               showToast(`Slot ${Number(slot) + 1} is empty — click Save first!`, "crestEmblem");
               return;
@@ -6246,7 +6276,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
 
       // Load saved full-stack progress & custom 3D entities if available
       try {
-        const saved = JSON.parse(localStorage.getItem("skyhaven_save_v2") || "null");
+        const saved = JSON.parse(localStorage.getItem(localKey("skyhaven_save_v2")) || "null");
         if (saved && typeof saved.gold === "number") {
           state.day = saved.day || 1;
           state.gold = saved.gold;
@@ -6822,7 +6852,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         }
         resetArmed = false;
         btnReset.textContent = "Reset Progress";
-        try { localStorage.removeItem("skyhaven_save_v2"); } catch {}
+        try { localStorage.removeItem(localKey("skyhaven_save_v2")); } catch {}
         location.reload();
       });
 
@@ -7168,8 +7198,8 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
           try {
             const data = JSON.parse(String(reader.result));
             validateExport(data);
-            localStorage.setItem("skyhaven_save_v2",JSON.stringify(data));
-            if (data.crest) localStorage.setItem("skyhaven_crest_active_v2",JSON.stringify(data.crest));
+            localStorage.setItem(localKey("skyhaven_save_v2"),JSON.stringify(data));
+            if (data.crest) localStorage.setItem(localKey("skyhaven_crest_active_v2"),JSON.stringify(data.crest));
             location.reload();
           } catch (err) {
             showToast("Could not import that world. Check the file and browser storage.", "hoe");
@@ -7291,12 +7321,17 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
   </script>
   <script src="scenery.js"></script>
   <script src="haven.js"></script>
+  <script src="playtest.js"></script>
   <script src="islands.js"></script>
   <script src="fishing.js"></script>
   <script src="economy.js"></script>
+  <script src="ledger.js"></script>
   <script src="market.js"></script>
   <script src="villagers.js"></script>
   <script src="cooperative.js"></script>
+  <script src="wharfs.js"></script>
+  <script src="interiors.js"></script>
+  <script src="district.js"></script>
   <script src="travel.js"></script>
   <script src="cottage.js"></script>
 </body>

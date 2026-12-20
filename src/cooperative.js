@@ -31,17 +31,18 @@ const beacon = (() => {
             <form id="beaconJoin" hidden>
               <label>Farmer name<input id="beaconName" maxlength="14" required autocomplete="off" spellcheck="false"></label>
               <label>Room code<input id="beaconCode" minlength="4" maxlength="8" required autocomplete="off" spellcheck="false"></label>
-              <p>Use the same host and code on two devices or browser profiles. Share movement and beacon progress only.</p>
+              <p>Use the same host and code on two devices or browser profiles. Garden visits require a separate invitation.</p>
               <button id="beaconConnect">Create or join room</button>
             </form>
             <div id="beaconLive" hidden>
               <p id="beaconRoster"></p>
-              <label><input type="checkbox" id="shareField"> Let room members see my 25 plots while online</label>
+              <label><input type="checkbox" id="shareField"> Allow garden invitations</label>
+              <div id="peerInvites"></div>
               <div id="peerGardens"></div>
               <section id="peerView" hidden>
                 <strong id="peerTitle"></strong>
                 <div id="peerPlots"></div>
-                <small>Live view · Only the owner can farm here</small>
+                <p id="peerHelp" role="status"></p>
               </section>
               <div><button id="beaconLeave">Leave</button><button id="beaconWave" title="Send a heart (U)">♥ Hi (U)</button><button id="beaconReturn">Back to farm</button></div>
             </div>
@@ -64,6 +65,11 @@ const beacon = (() => {
     byId('beaconName').value = preference('beaconName', 'Farmer ' + randomId().slice(0,3).toUpperCase());
     byId('beaconJoin').onsubmit = join;
     byId('beaconLeave').onclick = leave;
+    byId('shareField').onchange = () => {
+      if (!session) return;
+      if (!byId('shareField').checked) session.invites.clear();
+      invitations(session, [...peers.values()].map(p=>p.target));
+    };
     byId('beaconWave').onclick = wave;
     window.addEventListener('keydown', event => {
       if (event.code === 'KeyU' && !event.repeat && !event.metaKey && !event.altKey && !event.ctrlKey && !hasDialog()) wave();
@@ -76,13 +82,16 @@ const beacon = (() => {
     session.wave = true;
     session.sentAt = performance.now();
     closeModal('coopModal');
-    greet(farmerObj.group);
+    greet(farmerObj.sprite);
   }
 
-  function greet(group) {
-    const {x,y,z} = group.position;
-    spawnFloatingWorldText('♥', x, y+2, z, '#ff86ac');
-    spawnPooledBurst(x,y+1,z,0xff719d,9);
+  function greet(sprite) {
+    const point = sprite.getWorldPosition(new THREE.Vector3());
+    const axis = new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion);
+    point.addScaledVector(axis,sprite.scale.y*.65);
+    spawnPooledBurst(point.x,point.y,point.z,0xff719d,9);
+    point.addScaledVector(axis,sprite.scale.y*.8);
+    spawnFloatingWorldText('♥', point.x,point.y,point.z, '#ff86ac');
     playSfx('pet');
   }
 
@@ -105,7 +114,9 @@ const beacon = (() => {
     savePreference('beaconFarmer',farmer);
     savePreference('beaconName',name);
     savePreference('beaconCode',room);
-    session = {room, name, farmer, trees:state.treesChopped, rocks:state.oresMined};
+    session = {room, name, farmer, trees:state.treesChopped, rocks:state.oresMined,
+      seq:0, invites:new Map(), beds:[], nextBed:0};
+    byId('shareField').checked = false;
     byId('beaconJoin').hidden = true;
     byId('beaconLive').hidden = false;
     byId('beaconRoster').textContent = 'Room ' + room;
@@ -116,10 +127,15 @@ const beacon = (() => {
 
   function packet(s, leave = false) {
     const {x,z,facing,acting} = farmerObj;
+    const sharing = !leave && s.invites.size > 0;
     return JSON.stringify({
+      connection:s.connection, seq:++s.seq,
+      invites:sharing ? [...s.invites.values()] : [],
+      water:!leave ? s.water : null,
+      dry:sharing ? plots.map(p=>bedId(s,p)) : null,
       room:s.room, name:s.name, farmer:s.farmer, x:+x.toFixed(2), z:+z.toFixed(2), facing, acting,
-      field:!leave && byId('shareField').checked ? plots.map(p => p.hasSprinkler ? 'sprinkler' :
-        p.cropType ? (p.status === 'ripe' ? '+' : '-') + p.cropType : p.status) : null,
+      field:sharing ? plots.map(p => p.hasSprinkler ? 'sprinkler' :
+        p.cropType ? (p.status === 'ripe' ? '+' : p.watered ? '~' : '-') + p.cropType : p.status) : null,
       tree:state.treesChopped > s.trees, crystal:state.oresMined > s.rocks, leave, wave:!!s.wave
     });
   }
@@ -143,13 +159,26 @@ const beacon = (() => {
   async function poll(s) {
     s.controller = new AbortController();
     const timeout = setTimeout(() => s.controller.abort(), 6000);
-    const waveSent = s.wave;
+    const waveSent = s.wave, watering = s.water;
     let data;
     try {
       const res = await fetch(api, {method:'POST', headers:{'Content-Type':'application/json'},
         body:packet(s), signal:s.controller.signal});
       data = await res.json();
       if (session !== s) return;
+      if (data.replaced) {
+        leave();
+        byId('beaconStatus').textContent = 'This farmer joined in another tab.';
+        return;
+      }
+      if (data.reset) {
+        clearWorld();
+        s.linked = false;
+        s.summary = null;
+        byId('beaconStatus').textContent = 'Rejoining… Invitations have ended.';
+        s.timer = setTimeout(() => poll(s),300);
+        return;
+      }
       if (!res.ok) {
         leave();
         byId('beaconStatus').textContent = data.error;
@@ -168,6 +197,14 @@ const beacon = (() => {
       return;
     } finally { clearTimeout(timeout); }
     s.linked = true;
+    s.connection = data.connection;
+    if (watering) {
+      s.water = null;
+      if (data.result === 'reserved' || data.result === 'changed') {
+        showToast('That bed changed. Choose another dry crop.', 'watercan');
+      }
+    }
+    for (const request of data.requests) applyWater(s, request, data.peers);
     if (waveSent) s.wave = false;
     display(s, data);
     // One request at a time, slow down when waiting alone or backgrounded.
@@ -175,38 +212,120 @@ const beacon = (() => {
     s.timer = setTimeout(() => poll(s),delay);
   }
 
-  // Only crop names and growth states cross the wire. A visitor never mounts
-  // someone else's save or sends gameplay commands to their island.
-  let guestId, lastList, lastField;
+  // Local revisions distinguish yesterday's plant or a replacement of the
+  // same species. Send only the revision number, never the owner's save.
+  function bedId(s,p) {
+    const key = p.status === 'planted' && !p.watered
+      ? [state.day,p.cropType,p.stage,p.growAt].join('/') : '';
+    const old = s.beds[p.index];
+    if (old?.key !== key) s.beds[p.index] = {key, id:key ? ++s.nextBed : 0};
+    return s.beds[p.index].id;
+  }
+
+  function applyWater(s, request, players) {
+    const {guest, ticket, index, bed} = request;
+    const grant = s.invites.get(guest);
+    const player = players.find(p => p.id === guest);
+    if (!grant || grant.ticket !== ticket || grant.ack || !player) return;
+    const p = plots[index];
+    if (!p || !bed || bedId(s,p) !== bed) {
+      grant.ack = 'stale';
+      return;
+    }
+    grant.ack = 'done';
+    p.watered = true;
+    if (++p.stage >= CROPS[p.cropType].stages) p.status = 'ripe';
+    refreshPlotVisual(p,true);
+    updateHud();
+    spawnPooledBurst(p.x,.82,p.z,0x38bdf8,7);
+    playSfx('water');
+    showToast(player.name + ' watered your ' + CROPS[p.cropType].name + '!', 'watercan');
+  }
+
+  let guestId, lastList, lastField, lastInvites;
+  function invitations(s, players) {
+    for (const id of s.invites.keys()) {
+      if (!players.some(p => p.id === id)) s.invites.delete(id);
+    }
+    const active = byId('shareField').checked;
+    const signature = JSON.stringify([active, ...players.map(p => [p.id,p.name,s.invites.get(p.id)?.ticket])]);
+    if (lastInvites === signature) return;
+    lastInvites = signature;
+    const list = byId('peerInvites');
+    list.replaceChildren();
+    if (!active) return;
+    const tip = document.createElement('p');
+    tip.textContent = players.length ? 'Only invited farmers see your 25 plots and may water one dry crop each. Revoke to end a visit.' : 'Invite someone once they join your room.';
+    list.append(tip);
+    for (const player of players) {
+      const button = document.createElement('button');
+      const invited = s.invites.has(player.id);
+      button.textContent = (invited ? 'Revoke ' : 'Invite ') + player.name;
+      button.setAttribute('aria-pressed', String(invited));
+      button.onclick = () => {
+        if (invited) s.invites.delete(player.id);
+        else s.invites.set(player.id, {id:player.id, ticket:randomId().slice(0,16)});
+        invitations(s,players);
+      };
+      list.append(button);
+    }
+  }
+
   function gardens(players) {
     const shared = players.filter(p => p.field);
-    const list = JSON.stringify(shared.map(p => [p.id,p.name]));
+    const list = JSON.stringify(shared.map(p => [p.id,p.name,p.ticket]));
     if(list !== lastList) {
       lastList = list;
       byId('peerGardens').replaceChildren(...shared.map(p => {
         const b = document.createElement('button');
         b.textContent = 'Visit ' + p.name;
-        b.onclick = () => { guestId = guestId === p.id ? null : p.id; gardens([...peers.values()].map(e => e.target)); };
+        b.onclick = () => {
+          guestId = guestId === p.id ? null : p.id;
+          gardens([...peers.values()].map(e => e.target));
+        };
         return b;
       }));
     }
     const owner = shared.find(p => p.id === guestId);
     byId('peerView').hidden = !owner;
-    if(!owner){guestId = lastField = null;return;}
-    const signature = owner.id + ':' + owner.field.join(',');
+    if(!owner){
+      if (lastField) {
+        byId('peerPlots').replaceChildren();
+        byId('peerTitle').textContent = byId('peerHelp').textContent = '';
+      }
+      guestId = lastField = null;
+      return;
+    }
+    const {id,ticket,dry,field} = owner;
+    const status = session.water ? 'pending' : owner.status;
+    const signature = JSON.stringify([id,ticket,status,field,dry]);
     if(lastField === signature)return;
     lastField = signature;
     byId('peerTitle').textContent = owner.name + ' · Live garden';
-    byId('peerPlots').replaceChildren(...owner.field.map(code => {
-      const tile = document.createElement('span');
+    const help = {
+      pending:'Waiting for the farmer…',
+      done:'Watered bed ' + (owner.index + 1) + ' · Thank you!',
+      stale:'That crop changed. Ask for a new invitation.',
+      open:dry.some(Boolean) ? 'Tap one blue bed to water a dry crop for free.' : 'No dry crops yet. Check back soon.'
+    };
+    byId('peerHelp').textContent = help[status];
+    byId('peerPlots').replaceChildren(...field.map((code,index) => {
+      const tile = document.createElement('button');
       const crop = code.slice(1);
       const occupied = Object.hasOwn(CROPS,crop);
-      tile.className = code === 'untilled' ? 'grass' : '';
-      tile.title = occupied ? CROPS[crop].name + (code[0] === '+' ? ' · ripe' : ' · growing') : code;
+      tile.className = code === 'untilled' ? 'grass' : code[0] === '~' ? 'wet' : '';
+      tile.title = occupied ? CROPS[crop].name + (code[0] === '+' ? ' · ripe' : code[0] === '~' ? ' · watered' : ' · growing') : code;
+      tile.disabled = status !== 'open' || !dry[index];
+      tile.setAttribute('aria-label', (tile.disabled ? 'Bed ' : 'Water bed ') + (index+1) + ' · ' + tile.title);
+      tile.onclick = () => {
+        if (session.water || !session.linked) return;
+        session.water = {id,ticket,index,bed:dry[index]};
+        gardens(players);
+      };
       const asset = occupied ? (code[0] === '+' ? crop : 'sprout') : code === 'sprinkler' ? code : null;
       if(asset){
         const img = new Image();
-        img.src = ASSETS[asset]; img.alt = tile.title;
+        img.src = ASSETS[asset]; img.alt = '';
         tile.append(img);
       }
       return tile;
@@ -244,12 +363,15 @@ const beacon = (() => {
     for (const p of data.peers) {
       if (!peers.has(p.id)) addPeer(p);
       const peer = peers.get(p.id);
+      if (p.ticket && peer.target?.ticket !== p.ticket)
+        showToast(p.name + ' invited you to a garden · Village → Co-op', 'watercan');
       if (p.heart > 0 && p.heart !== peer.target?.heart && p.seen-p.heart < 2800) {
-        greet(peer.group);
+        greet(peer.sprite);
         showToast(p.name+' says hello!', 'heart');
       }
       peer.target = p;
     }
+    invitations(s, data.peers);
     gardens(data.peers);
     if (ready && !lights) lightSky();
   }
@@ -258,14 +380,18 @@ const beacon = (() => {
     const peer = makeFootBillboard('farmerIdle',1.36,1.36);
     peer.group.name = 'beaconFarmer';
     peer.mat.color.setHex(0x9cf6ff);
+    peer.bounds = {};
+    peer.offset = new THREE.Vector3();
     const canvas = document.createElement('canvas');
     canvas.width = 240;
     canvas.height = 48;
     const ctx = canvas.getContext('2d');
     ctx.font = 'bold 23px system-ui';
-    const width = Math.min(238,ctx.measureText(p.name).width + 28);
+    const width = Math.ceil(Math.min(238,ctx.measureText(p.name).width + 28));
+    peer.nameWidth = width / canvas.height;
     ctx.fillStyle = '#123f48';
-    ctx.fillRect(120-width/2,2,width,42);
+    ctx.fillRect(120-width/2+5,2,width-10,42);
+    ctx.fillRect(120-width/2,7,width,32);
     ctx.fillStyle = '#a4fff5';
     ctx.textAlign = 'center';
     ctx.fillText(p.name,120,32,210);
@@ -315,6 +441,14 @@ const beacon = (() => {
   }
 
   function clearWorld() {
+    if (session) {
+      session.invites.clear();
+      session.water = null;
+      session.connection = null;
+    }
+    byId('shareField').checked = false;
+    byId('peerInvites').replaceChildren();
+    lastInvites = null;
     gardens([]);
     peers.forEach((peer,id)=>removePeer(id,peer));
     if (!lights) return;
@@ -325,17 +459,117 @@ const beacon = (() => {
     lights = null;
   }
 
+  // Keep network positions on the roots. Only the artwork steps aside when
+  // nearby farmers overlap in this camera. Use the same offset for the feet,
+  // name and shadow, with the name lifted along the camera's vertical axis.
+  const spots = [{x:0,z:0,r:0}];
+  for (let r = .8; r <= 3.6; r += .4) {
+    for (let i = 0; i < 24; i++) {
+      const a = i * Math.PI / 12;
+      spots.push({x:r*Math.cos(a),z:r*Math.sin(a),r});
+    }
+  }
+  const view = new THREE.Vector3(), up = new THREE.Vector3();
+  const boxes = [{}], trial = {};
+  let landmarks;
+  function projectLandmarks() {
+    landmarks ??= islandGroup.children.flatMap(group => {
+      const sprite = group.children[1];
+      const map = sprite?.material?.map;
+      if (map !== SPRITE_TEX.lantern && map !== SPRITE_TEX.trellis) return [];
+      return [{group,sprite,box:{},width:map === SPRITE_TEX.lantern ? .15 : .4}];
+    });
+    for (const {group,sprite,box,width} of landmarks) {
+      const {x,y,z} = group.position;
+      projectBox(box,x,y,z);
+      box.top = box.y + sprite.scale.y*box.unit;
+      box.half = width*sprite.scale.x*box.unit;
+    }
+  }
+  function projectBox(box,x,y,z,peer) {
+    view.set(x,y+islandGroup.position.y,z).applyMatrix4(camera.matrixWorldInverse);
+    const unit = innerHeight * .5 * camera.projectionMatrix.elements[5] / Math.max(.1,-view.z);
+    const height = peer ? Math.min(1.36*unit,112,innerWidth*.2) : 1.36*unit;
+    const name = peer && height > 20 ? Math.max(23,Math.min(30,height*.29)) : 0;
+    box.unit = unit;
+    box.height = height;
+    box.name = name;
+    box.x = view.x * unit;
+    box.y = view.y * unit;
+    box.half = Math.max(height*.34,peer ? peer.nameWidth*name*.5 : 0)+4;
+    box.top = box.y + height + name + 5;
+  }
+
+  function arrange(peer,count,step) {
+    const {group,bounds,sprite,offset,shadow,label} = peer;
+    const pos = group.position;
+    let best = Infinity;
+    for (const spot of spots) {
+      if (spot.r > best) break;
+      const x = pos.x+spot.x, z = pos.z+spot.z;
+      if (spot.r && (!isWalkable(x,z) || !isWalkable(x-spot.x*.5,z-spot.z*.5))) continue;
+      const y = getTerrainHeight(x,z);
+      projectBox(trial,x,y,z,peer);
+      let score = spot.r;
+      for (let i=0;i<count;i++) {
+        const b = boxes[i];
+        const w = b.half+trial.half-Math.abs(b.x-trial.x);
+        const h = Math.min(b.top,trial.top)-Math.max(b.y,trial.y);
+        if (w>0 && h>0) score += 10+Math.min(w,h);
+      }
+      // Keep the true position whenever clear. Prefer the previous slot to
+      // prevent shuffling under camera bob or slight network corrections.
+      if (!score) {
+        offset.set(0,0,0);
+        Object.assign(bounds,trial);
+        break;
+      }
+      for (const {box} of landmarks) {
+        if (box.unit > trial.unit && Math.abs(box.x-trial.x) < box.half+trial.half &&
+            box.top > trial.y && box.y < trial.top) score += 18;
+      }
+      score += Math.max(0,Math.abs(trial.x)+trial.half-innerWidth*.5,trial.top-innerHeight*.5, -trial.y-innerHeight*.5);
+      if (innerWidth > 600 && (!isWalkable(x+.3,z) || !isWalkable(x-.3,z) ||
+          !isWalkable(x,z+.3) || !isWalkable(x,z-.3))) score += 2;
+      score += .35*Math.hypot(spot.x-shadow.position.x,spot.z-shadow.position.z);
+      if (score < best) {
+        best = score;
+        offset.set(spot.x,y-pos.y,spot.z);
+        Object.assign(bounds,trial);
+      }
+    }
+    boxes[count] = bounds;
+    shadow.position.lerp(offset,step);
+    shadow.position.y = getTerrainHeight(pos.x+shadow.position.x,pos.z+shadow.position.z)-pos.y+.02;
+    sprite.position.copy(shadow.position);
+    const height = bounds.height/bounds.unit;
+    sprite.scale.set(height,height,1);
+    shadow.scale.setScalar(height*.3);
+    label.visible = bounds.name>0;
+    const tag = bounds.name/bounds.unit;
+    label.position.copy(sprite.position).addScaledVector(up,height+tag*.6);
+    label.scale.set(tag*5,tag,1);
+  }
+
   function tick(t,dt) {
     if (!session) return;
-    for (const {group,target,sprite,mat} of peers.values()) {
+    const step = 1-Math.exp(-10*dt);
+    let count = 1;
+    if (peers.size) {
+      camera.updateMatrixWorld();
+      up.set(0,1,0).applyQuaternion(camera.quaternion);
+      const p = farmerObj.group.position;
+      projectBox(boxes[0],p.x,p.y,p.z);
+      projectLandmarks();
+    }
+    for (const peer of peers.values()) {
+      const {group,target,sprite,mat} = peer;
       const pos = group.position;
       const dx = target.x-pos.x, dz = target.z-pos.z;
-      const moving = dx*dx + dz*dz > .002;
-      const step = 1-Math.exp(-10*dt);
       placeFootGroup(group,pos.x+step*dx,pos.z+step*dz);
-      const overlap = Math.hypot(farmerObj.x-pos.x,farmerObj.z-pos.z) < .55;
-      sprite.position.x = overlap ? .65 : 0;
-      sprite.position.y = .02 + (moving ? .12*Math.abs(Math.sin(11*t)) : .03*Math.sin(3*t));
+      arrange(peer,count++,step);
+      const moving = dx*dx + dz*dz > .002 || sprite.position.distanceToSquared(peer.offset) > .01;
+      sprite.position.y += moving ? .12*Math.abs(Math.sin(11*t)) : .03*Math.sin(3*t);
       mat.rotation = target.acting ? Math.sin(t*16)*.22 : 0;
       mat.map = orientedArt(target.acting ? 'farmerHappy' : moving ? 'farmerWalk' : 'farmerIdle',target.facing<0);
     }

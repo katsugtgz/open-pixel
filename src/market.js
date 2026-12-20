@@ -178,7 +178,7 @@ function storyPage(v) {
       .join('') +
     '</div>';
   const where = actionButton('visit', id, 'View ' + person.place, true, 0, 'subtle');
-  const benefit = ['The baskets bloom.', 'The stalls light up.', 'The Skywhale returns.'];
+  const benefit = ['Flower baskets and ferry trails.', 'The stalls light up.', 'The Skywhale returns.'];
   const milestones = [1, 3, 6];
   const next = milestones.findIndex((n) => n > v.rep);
   const line =
@@ -341,6 +341,7 @@ function cellarRow(v) {
   const due = v.cellarDue, ready = due && due <= state.day;
   const festivalDay = state.day + (ready ? (3 - state.day % 3) % 3 : 3 - state.day % 3);
   const choices = ready && state.day % 3 === 0 ? 'Festival today · 300G and a medal.'
+    : !ready && festivalDay === state.day+1 ? 'Festival tomorrow · 300G and a medal. Hold longer for the cook at 235G.'
     : 'Visiting cook · 235G ' + (ready ? 'today' : 'from day '+(due || state.day+1)) +
       '. Festival · 300G + medal on day ' + festivalDay + '.';
   return '<div class="marketRow">' + itemIcon('wine') + '<div class="rowCopy"><b>' +
@@ -415,7 +416,7 @@ function tradePage() {
     marketHeading(
       'Mira’s stall',
       'Today I pay extra for ' + economy.items[feature].name + '. One item per trade. Stock returns at dawn.',
-    ) + seedRow() + catalogControls(['Crops','Goods']) + rows.join('')
+    ) + seedRow() + freightBook() + catalogControls(['Crops','Goods']) + rows.join('')
   );
 }
 function makePage(v) {
@@ -444,7 +445,7 @@ function makePage(v) {
       'Village workshop · ' + v.jobs.length + '/' + slots,
       'Collect batches here, even after reloading. Pin a recipe to track supplies.',
     ) +
-    jobs + cellarRow(v) + catalogControls(['Cook','Craft']) +
+    jobs + cellarRow(v) + winePlanner() + catalogControls(['Cook','Craft']) +
     Object.entries(economy.recipes)
       .map(([k, r]) => {
         const can = economy.unlocked(v, r);
@@ -526,6 +527,25 @@ function ordersPage(v) {
       .join('')
   );
 }
+// Carry the pinned clock into a visit. Starter crops already ripe when the
+// farmer leaves must not mask the harvest they are waiting for.
+let outingClock = null;
+function takeClock(container, leave) {
+  if (!watchField || outingClock) return;
+  const button = document.createElement('button');
+  button.className = 'outingClock';
+  button.onclick = () => {
+    leave();
+    document.querySelector('[data-cam="farm"]').click();
+  };
+  outingClock = { button, growing: new Set(plots.filter(p=>p.status==='planted')), fresh: [] };
+  container.after(button);
+  fieldClock(Date.now());
+}
+function putClockBack() {
+  outingClock?.button.remove();
+  outingClock = null;
+}
 // Earliest harvest assumes the player leaves the field alone. Watering
 // or sleeping changes the projection, so use the actual next stage deadline.
 function fieldClock(now) {
@@ -549,6 +569,21 @@ function fieldClock(now) {
   const pin = byId('fieldHud');
   pin.hidden = !watchField;
   if (watchField) pin.textContent = title;
+  if (outingClock) {
+    const {button,growing,fresh} = outingClock;
+    for (const plot of growing) {
+      if (plot.status!=='ripe') continue;
+      growing.delete(plot);
+      fresh.push(plot.cropType);
+    }
+    const next = [...crops].find(([,c])=>c.next===earliest);
+    const caption = fresh.length
+      ? CROPS[fresh.at(-1)].name+' ripe'+(fresh.length>1?' +'+(fresh.length-1):'')
+      : isFinite(earliest) ? CROPS[next[0]].name+' in '+seconds(earliest) : ready+' ripe';
+    button.classList.toggle('ready', fresh.length>0);
+    button.textContent = caption+' · Back to field';
+    button.title = title;
+  }
   const list = byId('fieldTimers');
   if (!list) return;
   const v = state.village;
@@ -637,6 +672,7 @@ function renderMarket(note = '', keepScroll = false) {
     farm: farmPage,
     travel: journey.page,
   }[marketTab](state.village);
+  bindLedger();
   const find = byId('findGoods');
   if (find) {
     find.value = query;
@@ -736,6 +772,7 @@ function initMarket() {
     if (!b || b.disabled) return;
     const { page, person, action, key, ref } = b.dataset;
     if (page || action === 'tab') {
+      if (marketTab === 'travel' && key === 'trade') freightOpen = true;
       marketTab = page || key;
       renderMarket();
       return;
@@ -813,13 +850,14 @@ function initMarket() {
           : 'craft'
         : action === 'eat'
           ? 'pet'
-          : ['sell', 'buy'].includes(action)
+          : ['sell', 'buy','ship'].includes(action)
             ? 'trade'
             : action === 'story'
               ? 'quest_claim'
               : 'chest';
     playSfx(cue);
-    renderMarket(msg, true);
+    const firstLetter = action === 'story' && state.village.rep === 1;
+    renderMarket(msg + (firstLetter ? ' · New ferry trails in Travel!' : ''), true);
     if (action === 'start') byId('marketContent').scrollTop = 0;
     if (action === 'order' && key === '3') {
       closeModal('villageModal');

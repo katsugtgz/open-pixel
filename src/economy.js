@@ -127,6 +127,8 @@ function createEconomy(crops) {
     hearth: ['Copper stove', 'Halve all future production times.', { plank: 2, ore: 3 }, 165, 2],
     windmill: ['Wind mill', 'Collect one free loaf per new day.', { plank: 3, lens: 1 }, 235, 3],
   };
+  // Each resident keeps one design. Gifts are permanent, unlike a daily visit.
+  const keepsakeCosts = { bramble: ['wood','popberry'], copper: ['ore','honey'] };
   const skills = Object.keys(professions);
   const zeros = (keys) => Object.fromEntries(keys.map((k) => [k, 0]));
   const fresh = () => ({
@@ -149,8 +151,11 @@ function createEconomy(crops) {
     festival: 0,
     vintages: 0,
     visits: {},
+    keepsakes: {},
     seeds: {},
     seedDay: 0,
+    shipped: {},
+    closings: [],
     cellarDue: 0,
   });
   const maxEnergy = (v) => 100 + (v.story.pip === 3 ? 20 : 0);
@@ -186,10 +191,60 @@ function createEconomy(crops) {
   const cellarLabel = s => !s.village.cellarDue ? '' : s.village.cellarDue > s.day
     ? 'Aging until day ' + s.village.cellarDue : 'Aged bottle ready';
   const commission = day => day % 3 === 0 ? 300 : 235;
-  const focus = (s) => Object.keys(crops)[(s.day - 1) % Object.keys(crops).length];
-  const price = (s, k) =>
-    Math.round(items[k].value * (1 + (focus(s) === k ? 0.2 : 0) + (s.village.story.mira >= 2 ? 0.1 : 0)));
-  const buyPrice = (s, k) => Math.ceil(items[k].value * (s.village.story.mira >= 3 ? 1.45 : 1.65));
+  const cropKeys = Object.keys(crops);
+  const focus = s => cropKeys[(s.day - 1) % cropKeys.length];
+  const stallPrice = (day, rank, k) =>
+    Math.round(items[k].value * (1 + (focus({day}) === k ? 0.2 : 0) + (rank >= 2 ? 0.1 : 0)));
+  const shelfPrice = (rank,k) => Math.ceil(items[k].value * (rank >= 3 ? 1.45 : 1.65));
+  const price = (s,k) => stallPrice(s.day,s.village.story.mira,k);
+  const buyPrice = (s,k) => shelfPrice(s.village.story.mira,k);
+
+  // Each ferry has one cargo space. Raw goods always pay less than buying
+  // the same item back, including after Mira's discount.
+  const routes = {
+    bramble: { name:'Bramblebank', wants:['honey','plank','wine','ore','trout','bread','mushroom'] },
+    copper: { name:'Copperwick', wants:['popberry','wood','wheat','juice','sunflower','koi','wine'] },
+  };
+  function freightFor(day, rank) {
+    const result = {};
+    for (const [id,{name,wants}] of Object.entries(routes)) {
+      const key = wants[(day-1) % wants.length];
+      const rate = 140 + (day % 3) * 10;
+      const premium = Math.round(items[key].value * rate / 100);
+      const payout = recipes[key] ? premium : Math.min(premium,shelfPrice(rank,key)-1);
+      result[id] = { name, key, payout };
+    }
+    return result;
+  }
+  const freight = s => freightFor(s.day,s.village.story.mira);
+  function quotes(s,key) {
+    // Store only the day and friendship tier that actually closed. An old
+    // save starts with today instead of inventing previous quotes.
+    return [...(s.village.closings || []),{day:s.day,rank:s.village.story.mira}].map(({day,rank})=>{
+      const offer = Object.values(freightFor(day,rank)).find(o=>o.key===key);
+      return { day, stall:stallPrice(day,rank,key), offer:offer?.payout || 0 };
+    });
+  }
+  function planWine(s, count) {
+    const v=s.village, recipe=recipes.wine;
+    const cost={}, xp=15*count;
+    let energy=0,raw=0,shortfall=0,inStock=true;
+    for (const [key,amount] of Object.entries(recipe.cost)) {
+      cost[key]=amount*count;
+      raw+=price(s,key)*cost[key];
+      const missing=Math.max(0,cost[key]-stock(s,key));
+      shortfall+=buyPrice(s,key)*missing;
+      if (stockLeft(s,key)<missing) inStock=false;
+    }
+    // Sequential batches. Each collection may raise the next batch's skill.
+    const skills={...v.skills};
+    for(let i=0;i<count;i++){
+      energy+=productionCost({skills},recipe);
+      skills.cook+=15;
+    }
+    const seconds=count*recipe.seconds*(v.upgrades.hearth?0.5:1);
+    return {cost,energy,xp,seconds,raw,shortfall,inStock,sell:price(s,'wine')*count};
+  }
   const stockLeft = (s, k) => (recipes[k] ? 0 : Math.max(0, 3 - (s.village.bought[k] || 0)));
   const storyReady = (s, row) => !!row && has(s, row[2]) && (!row[5] || s.village.feats[row[5]] > 0);
   const productionCost = (v, r) => (level(v, r.skill) >= 3 ? 1 : 2);
@@ -254,6 +309,11 @@ function createEconomy(crops) {
     v.energy = maxEnergy(v);
     v.restAt = 0;
     v.bought = {};
+    v.shipped = {};
+    const yesterday = s.day - 1;
+    const previous = (v.closings || []).filter(c => c.day < yesterday && c.day >= s.day-6);
+    if (yesterday > 0) previous.push({day:yesterday,rank:v.story.mira});
+    v.closings = previous;
     v.delivered = [];
     v.camped = false;
     v.visits = {};
@@ -262,6 +322,12 @@ function createEconomy(crops) {
   function command(s, action, key, ref, now = Date.now()) {
     const v = s.village;
     const item = Object.hasOwn(items, key) ? items[key] : null;
+    if (action === 'ship' && ref === s.day && Object.hasOwn(routes,key) && !v.shipped?.[key]) {
+      const { name, key:good, payout } = freight(s)[key];
+      if (!trade(s,{[good]:1},payout)) return;
+      (v.shipped ??= {})[key]=true;
+      return items[good].name+' sent to '+name+' · +'+payout+'G';
+    }
     if (action === 'pouch' && ref === s.day && key === season(s.day).crop && v.seedDay !== s.day) {
       if (v.seeds?.[key] >= 2) return;
       (v.seeds ??= {})[key] = 2;
@@ -284,6 +350,11 @@ function createEconomy(crops) {
       if (festival) v.medals++;
       s.gold += commission(s.day);
       return '+' + commission(s.day) + 'G · ' + (festival ? 'Festival medal!' : 'Visiting cook served');
+    }
+    if (action === 'keepsake' && typeof key === 'string' && Object.hasOwn(keepsakeCosts, key)) {
+      if (v.keepsakes?.[key] || !keepsakeCosts[key].includes(ref) || !trade(s, { [ref]: 1 }, 0)) return;
+      (v.keepsakes ??= {})[key] = ref;
+      return 'Gifted ' + items[ref].name;
     }
     // Visits are part of the same ledger as production. Day guards reject stale clicks.
     if (action === 'visitFarm' && ref === s.day && !v.visits?.[key]) {
@@ -384,9 +455,14 @@ function createEconomy(crops) {
     const stats = (o, keys) => subset(o, keys, n) && keys.every((k) => Object.hasOwn(o, k));
     return (
       obj(v) &&
+      (v.shipped === undefined || subset(v.shipped,Object.keys(routes),x=>x===true)) &&
+      (v.closings === undefined || (Array.isArray(v.closings) && v.closings.length<=6 &&
+        v.closings.every((c,i,a)=>obj(c) && n(c.day) && c.day>(i?a[i-1].day:0) && n(c.rank) && c.rank<=3))) &&
       (v.seedDay === undefined || n(v.seedDay)) &&
       (v.cellarDue === undefined || n(v.cellarDue)) &&
       (v.seeds === undefined || subset(v.seeds, seasons.map(x => x.crop), x => n(x) && x <= 2)) &&
+      (v.keepsakes === undefined || (obj(v.keepsakes) && Object.entries(v.keepsakes).every(([stop, item]) =>
+        Object.hasOwn(keepsakeCosts, stop) && keepsakeCosts[stop].includes(item)))) &&
       (v.vintages === undefined || n(v.vintages)) &&
       (v.visits === undefined || subset(v.visits, ['bramble','copper','cellar'], x => x === true)) &&
       stats(v.skills, skills) &&
@@ -438,6 +514,7 @@ function createEconomy(crops) {
     canCarry,
     items,
     professions,
+    keepsakeCosts,
     people,
     recipes,
     stories,
@@ -452,6 +529,9 @@ function createEconomy(crops) {
     season,
     cellarLabel,
     commission,
+    freight,
+    quotes,
+    planWine,
     focus,
     price,
     buyPrice,

@@ -1,5 +1,4 @@
-// One illustrated sprite strip per neighbour. The portrait and the walking-world
-// billboard use the same drawing, so even at 1× the hat and clothes match.
+// Characters use the same generated artwork in the field, on the ferry and in Stories.
 const villagePeople = [
   {id:'mira', label:'Mira · Trader', x:-7.44, z:-4.94},
   {id:'pip', label:'Pip · Cook', x:23.85, z:-.2},
@@ -11,187 +10,12 @@ const marketUpgrades = [];
 let skywhale;
 function villagerPortrait(id) { return villagePortraits[id]; }
 
-function drawNeighbour(id, frame) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 40;
-  const g = canvas.getContext('2d');
-  const rect = (x,y,w,h,c) => {
-    g.fillStyle = '#'+c;
-    g.fillRect(x,y,w,h);
-  };
-  const oval = (x,y,w,h,c,cut=1) => {
-    rect(x,y+cut,w,h-2*cut,c);
-    for(let i=1; i<=cut; i++) {
-      rect(x+i,y+cut-i,w-2*i,1,c);
-      rect(x+i,y+h-cut+i-1,w-2*i,1,c);
-    }
-  };
-  const ink='352335', white='fff9dc', butter='ffda66', gold='e79032';
-  const mira=id==='mira', pip=id==='pip';
-  const [skin,shadow,shine,hair,light,suit,lapel] = mira ?
-    ['df895b','a54840','ffc17d','542846','904569','117374','51d9ba'] : pip ?
-    ['ffcf93','d68160','ffe6b3','b43d2e','f97938','b73b42','ff7954'] :
-    ['b2684b','753942','e09361','574254','bfa29b','314667','6785a0'];
-  const wave = frame===2 || frame===3;
-  // Boots, jacket and work apron.
-  for (const x of [13,21]) {
-    rect(x,32,6,6,ink);
-    rect(x+1,33,4,4,'664052');
-    rect(x,34,6,1,'a66244');
-    rect(x+1,36,2,1,'c78253');
-  }
-  oval(11,23,18,11,ink,2);
-  oval(12,23,16,10,suit,2);
-  rect(13,26,14,4,lapel);
-  if(pip) {
-    rect(15,26,10,7,white);
-    rect(16,30,8,3,'e8b793');
-    rect(17,30,6,2,'fff1d1');
-    rect(14,25,2,5,white);
-    rect(24,25,2,5,white);
-  } else {
-    rect(15,26,10,6,mira?gold:'834543');
-    rect(16,27,8,3,mira?butter:'c16b43');
-    rect(12,30,16,2,'603342');
-    rect(18,30,4,2,butter);
-    rect(19,30,2,1,gold);
-    if(!mira) for(const x of [15,24]) rect(x,26,1,2,butter);
-  }
-  oval(9,25,5,7,suit);
-  rect(10,25,2,4,lapel);
-  oval(9,30,5,4,shadow);
-  rect(10,30,4,2,skin);
-  const handX = wave ? 32 : 27, handY=frame===3 ? 18 : wave ? 21 : 29;
-  if(wave) {
-    rect(27,25,6,4,suit);
-    rect(30,handY+3,5,25-handY,suit);
-    rect(31,handY+3,2,24-handY,lapel);
-    rect(31,handY+3,4,1,white);
-  } else oval(26,24,5,7,suit);
-  oval(handX,handY,5,5,shadow);
-  oval(handX,handY,4,4,skin);
-  rect(handX+1,handY,2,1,shine);
-  if (mira) {
-    // Plait and gold clasps.
-    for(let i=0;i<3;i++) {
-      oval(7+i,17+4*i,6,5,hair);
-      rect(8+i,18+i*4,3,2,light);
-    }
-    rect(10,29,3,1,butter);
-  }
-  if(pip) {
-    // A buttered loaf held in the left hand.
-    oval(5,25,9,6,'8b4539',2);
-    oval(6,24,8,5,gold);
-    rect(7,25,1,2,white); rect(10,25,1,2,white);
-    rect(9,29,4,2,skin);
-  }
-  if (!mira && !pip) {
-    // Hammer, with a silver striking face.
-    rect(8,22,2,13,'753e34'); rect(9,24,1,10,gold);
-    oval(4,20,10,6,'414058'); rect(5,21,8,2,'849eac');
-    rect(4,21,2,4,'cce6e4'); rect(4,21,2,1,white);
-    rect(8,29,4,3,shadow); rect(8,29,3,2,skin);
-  }
-
-  // Kerchief, ears and face.
-  oval(13,22,14,5,mira?'aa3548':pip?'255552':'b33631');
-  rect(15,24,10,2,mira?'ff7760':pip?'50b883':'f26b35');
-  oval(9,8,22,14,hair,3);
-  oval(10,15,20,6,shadow,2);
-  rect(10,16,20,2,skin);
-  oval(12,10,16,15,shadow,3);
-  oval(13,11,14,13,skin,3);
-  rect(14,14,12,5,shine);
-  rect(13,18,14,4,skin);
-  for(const x of [15,23]) {
-    rect(x-1,14,4,1,hair);
-    if(frame===1) rect(x-1,18,4,1,ink);
-    else {
-      rect(x,16,2,4,ink); rect(x-1,16,3,1,ink); rect(x,16,1,1,white);
-    }
-    rect(x-1,20,3,1,pip?'f5896e':shadow);
-  }
-  rect(19,19,2,1,shadow);
-  rect(18,21,4,1,ink);
-  if(wave) rect(19,22,2,1,white);
-  if (mira) {
-    // Teal turban, gold coin hoop and a sun pin.
-    oval(8,4,23,10,'174752',3);
-    oval(9,3,21,9,suit,3);
-    oval(11,2,15,5,lapel,2);
-    rect(14,3,9,1,'b1f4cf'); rect(14,6,8,1,'25a79f');
-    for(let i=0;i<5;i++) {
-      rect(10+i*2,8+i,3,2,lapel);
-      rect(19+i*2,12-i,3,2,lapel);
-    }
-    for(const x of [10,27]) {
-      oval(x,18,3,4,butter); rect(x+1,19,1,2,hair);
-    }
-    oval(8,7,6,6,gold);
-    rect(10,6,2,8,butter); rect(7,9,8,2,butter);
-    rect(10,9,2,2,white);
-    rect(19,13,2,2,gold);
-  } else if(pip) {
-    // Flour-dusted curls and a three-lobed toque.
-    for (const x of [10,14,18,23,27]) {
-      oval(x-1,10,5,x===10||x===27 ? 6 : 4,light);
-      rect(x,11,3,1,'ffad4d');
-    }
-    oval(8,4,24,7,'d98d69',2);
-    for(const x of [8,15,22]) {
-      const h=x===15?2:4;
-      oval(x,h,10,7,'ffdfae',2);
-      oval(x+1,h,8,6,white,2);
-    }
-    rect(11,8,18,4,'e8bb95');
-    rect(12,8,16,3,white);
-    rect(14,9,1,2,'ffdda0'); rect(26,9,1,2,'ffdda0');
-    rect(17,20,1,1,shadow); rect(22,20,1,1,shadow);
-  } else {
-    // Coal beard, brushed silver quiff and skyglass goggles.
-    oval(12,19,16,7,hair,2); oval(14,22,12,5,hair,2);
-    oval(16,19,8,4,skin); rect(18,21,4,1,ink);
-    rect(15,22,1,2,light); rect(23,23,1,2,light);
-    oval(9,5,22,8,hair,3); oval(10,4,18,6,light,2);
-    rect(14,3,10,3,light); rect(16,2,6,1,light);
-    rect(11,5,8,2,'f2ddc0'); rect(18,3,3,1,'f2ddc0');
-    rect(9,10,22,3,ink);
-    for(const x of [12,21]){
-      oval(x,8,7,6,gold); rect(x+1,9,5,4,'264258');
-      rect(x+2,9,4,3,'4bd4db'); rect(x+2,9,2,2,white);
-    }
-  }
-  // Single pixel keyline stays readable on grass and in the portrait panel.
-  const outlined=canvas.cloneNode();
-  const o=outlined.getContext('2d');
-  for(const [x,y] of [[1,0],[-1,0],[0,-1],[0,1]]) o.drawImage(canvas,x,y);
-  o.globalCompositeOperation='source-in';
-  o.fillStyle='#271d35'; o.fillRect(0,0,40,40);
-  o.globalCompositeOperation='source-over'; o.drawImage(canvas,0,0);
-  return outlined;
-}
-
 function villageTexture(canvas) {
   const tex=new THREE.CanvasTexture(canvas);
   tex.generateMipmaps=false;
   tex.minFilter=tex.magFilter=THREE.NearestFilter;
   return tex;
 }
-function neighbourStrip(id) {
-  const atlas=document.createElement('canvas');
-  atlas.width=160; atlas.height=40;
-  const portrait=document.createElement('canvas');
-  portrait.width=portrait.height=32;
-  const idle=drawNeighbour(id,0);
-  portrait.getContext('2d').drawImage(idle,-4,0);
-  villagePortraits[id]=portrait.toDataURL('image/png');
-  for(let i=0;i<4;i++) atlas.getContext('2d').drawImage(i?drawNeighbour(id,i):idle,40*i,0);
-  const strip=villageTexture(atlas);
-  strip.repeat.x=.25;
-  return strip;
-}
-
 // Small world-space speech markers are part of the same clickable hitbox.
 function chatMarker() {
   const canvas=document.createElement('canvas');
@@ -335,7 +159,8 @@ function initVillagers() {
   const hitGeo=new THREE.BoxGeometry(1.02,2.04,.78);
   const hitMat=new THREE.MeshBasicMaterial({visible:false});
   for(const {id,label,x,z} of villagePeople) {
-    SPRITE_TEX[id]=neighbourStrip(id);
+    SPRITE_TEX[id]=SPRITE_TEX[id+'Idle'];
+    villagePortraits[id]=ASSETS[id+'Idle'];
     const {group,sprite,mat}=makeFootBillboard(id,1.57,1.57);
     // Mid-body sprite origin stops the countertop occluding Mira's face
     // when the player zooms into the overhead farm view.
@@ -355,7 +180,7 @@ function initVillagers() {
     group.add(hit,marker);
     interactables.push(hit);
     worldNodes.push(node);
-    villageActors.push({node,marker,frame:0});
+    villageActors.push({node,marker});
   }
   buildMarket();
 }
@@ -368,11 +193,7 @@ function tickVillagers(t,dt) {
     const s=t+2.5*i, pulse=Math.sin(s*2.7);
     const nearby=(farmerObj.x-node.x)**2 + (farmerObj.z-node.z)**2 < 6;
     const waving=(s%(nearby?3.5:9))<1.2;
-    const frame=waving?2+Math.floor(s*5)%2:s%4.1<.15?1:0;
-    if(frame!==actor.frame) {
-      actor.frame=frame;
-      node.mat.map.offset.x=frame*.25;
-    }
+    node.mat.map=SPRITE_TEX[node.villagerId+(waving?'Work':'Idle')];
     node.sprite.scale.y=1.57+.028*pulse;
     node.mat.rotation=waving?.048*Math.sin(s*5):0;
     marker.position.y=1.94+.063*Math.sin(s*3);
