@@ -13,8 +13,11 @@ const cloudroot = (() => {
   // should steal a tap intended for the soil when seen from the Farm camera.
   const home=[-9.35,2.7], dock=[52,3.8];
   const homeLanding=[-9.61,3.58];
-  const inWorld=x=>x>=31&&x<=73;
+  const reserveX={min:31,max:73}, homeCameraX={min:-29,max:32};
+  const inWorld=x=>x>=reserveX.min&&x<=reserveX.max;
   const inside=()=>inWorld(farmerObj.x);
+  // Use the farmer's destination, not the freely moved camera's target.
+  const cameraX=()=>inside()?reserveX:homeCameraX;
   const title='Cloudroot Reserve';
   const destination=(key)=>({grove:'Timber Grove',glade:'Honeycap Glade',ridge:'Prism Ridge',dock:'Skyhaven lift'})[key];
   let nav, accessibleBoard, homePort;
@@ -201,5 +204,5 @@ const cloudroot = (() => {
     reserveArt.mount(group,addWorldProp);
     port(group,...home,true);port(group,...dock,false);ui();
   }
-  return {isles,bridges,inWorld,inside,save,valid,restore,follow,enter,build,offerBoard};
+  return {isles,bridges,inWorld,inside,cameraX,save,valid,restore,follow,enter,build,offerBoard};
 })();

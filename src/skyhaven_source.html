@@ -5818,7 +5818,8 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
             const sinA = Math.sin(camState.azimuth);
             const wx = nmx * cosA + nmz * sinA;
             const wz = -nmx * sinA + nmz * cosA;
-            camState.targetX = Math.max(-29, Math.min(32, camState.targetX + wx * camSpd));
+            const {min,max} = cloudroot.cameraX();
+            camState.targetX = Math.max(min, Math.min(max, camState.targetX + wx * camSpd));
             camState.targetZ = Math.max(-25, Math.min(27, camState.targetZ + wz * camSpd));
           }
           if (my !== 0) {
