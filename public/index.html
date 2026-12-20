@@ -9669,6 +9669,8 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
             ? "pixel-btn !bg-amber-300 hover:!bg-amber-200 w-full py-1.5 text-xs font-black text-amber-950"
             : "w-full py-1.5 rounded bg-amber-200/50 text-[11px] font-bold text-amber-800/70 cursor-not-allowed";
           btn.textContent = canAfford ? "🔨 Craft & Place on Island" : "Need More Wood / Crystal / Gold";
+          // Keep the recipe and its missing-material hint discoverable by Tab.
+          if (!canAfford) btn.setAttribute("aria-disabled", "true");
           if (canAfford) {
             btn.addEventListener("click", () => {
               ensureAudio();
