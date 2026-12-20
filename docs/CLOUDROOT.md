@@ -17,3 +17,8 @@ Optional save fields preserve new resource HP by ID and the farmer’s position 
 
 Run `npm run bundle && npm run test:cloudroot` for a browser walkthrough with real actions, independent historical custom-tree/ore fixture and state checks. All runs use disposable browser progress.
 
+## Scenery
+
+Each clearing has three original decorations. Timber Grove has a log buck, fern stump and cairn; Honeycap Glade has clover, a closed wicker basket and stepping stones; Prism Ridge has an empty cart, tool roll and shale with weeds. These are transparent ImageGen PNG cutouts, not replacements for harvest targets. They neither collide with the farmer nor add an interaction, reward or save field. The nine 72 × 72 PNGs stay embedded in the same single-file offline bundle.
+
+The scenery regression verifies the packed raster, renders each sprite from the actual game trail, checks the farmer's head and resource click targets, and uses the lift to return. Run `npm run test:cloudroot-art` for mouse input and `SCENERY_PHONE=1 npm run test:cloudroot-art` for a 390 px touch session.
