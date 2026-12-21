@@ -200,6 +200,34 @@ function createEconomy(crops) {
     s.gold += reward;
     return true;
   }
+  // A world pickup is a single gold/item award, optionally paid for in energy.
+  // Plan both destinations before spending or writing either balance.
+  function worldCreditPlan(s,{gold=0,item,quantity=0}) {
+    if (!count(gold) || (gold && !canPay(s,gold))) return;
+    const stock = item === undefined ? null : positive(quantity) && stockChange(s,item,quantity);
+    if (item === undefined ? quantity !== 0 : !stock) return;
+    if (!gold && !stock) return;
+    return {gold,stock,item};
+  }
+  const canCreditWorld = (s, reward) => !!worldCreditPlan(s,reward);
+  function creditWorld(s,reward,cost=0,now=Date.now()) {
+    const plan = worldCreditPlan(s,reward);
+    if (!plan || !count(cost) || (cost && !spend(s.village,cost,now))) return;
+    if (plan.gold) s.gold += plan.gold;
+    if (plan.stock) plan.stock.bucket[plan.item] = plan.stock.after;
+    return plan.stock?.where ?? true;
+  }
+  function plant(s,key,day,cost=0,now=Date.now()) {
+    const v = s.village;
+    if (day !== s.day || !Object.hasOwn(crops,key) || !count(cost)) return;
+    const packed = v.seeds && Object.hasOwn(v.seeds,key) ? v.seeds[key] : 0;
+    const price = crops[key].cost;
+    if (!count(packed) || packed > 2 || (!packed && (!positive(price) || !canPay(s,-price)))) return;
+    if (cost && !spend(v,cost,now)) return;
+    if (packed) v.seeds[key]--;
+    else s.gold -= price;
+    return true;
+  }
   const seasons = [
     { name: 'Blossom', crop: 'popberry', row: 1 },
     { name: 'Suncrest', crop: 'sunflower', row: 2 },
@@ -337,9 +365,10 @@ function createEconomy(crops) {
     v.restAt = v.energy === maxEnergy(v) ? 0 : v.restAt + gain * 12000;
     return true;
   }
+  const canSpend = (v,n,now) => positive(n) && count(now) && validEnergy(v) &&
+    Math.min(maxEnergy(v),v.energy+restGain(v,now)) >= n;
   function spend(v, n, now) {
-    if (!positive(n) || !count(now) || !validEnergy(v) ||
-        Math.min(maxEnergy(v),v.energy+restGain(v,now)) < n) return false;
+    if (!canSpend(v,n,now)) return false;
     recover(v,now);
     v.energy -= n;
     if (!v.restAt) v.restAt = now;
@@ -375,15 +404,7 @@ function createEconomy(crops) {
       v.seedDay = s.day;
       return item.name + ' · Pouch filled to 2 seeds';
     }
-    if (action === 'sow' && ref === s.day && Object.hasOwn(crops, key)) {
-      const packed = v.seeds && Object.hasOwn(v.seeds,key) ? v.seeds[key] : 0;
-      const price = crops[key].cost;
-      if (!count(packed) || packed > 2) return;
-      if (packed) v.seeds[key]--;
-      else if (positive(price) && canPay(s,-price)) s.gold -= price;
-      else return;
-      return true;
-    }
+    if (action === 'sow') return plant(s,key,ref);
     if (action === 'age' && ref === s.day && !v.cellarDue && key === 'wine' && trade(s, { wine: 1 }, 0)) {
       v.cellarDue = s.day + 1;
       return cellarLabel(s);
@@ -575,6 +596,7 @@ function createEconomy(crops) {
     stock,
     has,
     change,
+    canCreditWorld, creditWorld, plant, canSpend, trade,
     season,
     cellarLabel,
     commission,

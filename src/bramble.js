@@ -28,8 +28,7 @@ const brambleGarden=(()=>{
       const seed=action.slice(5),c=CROPS[seed];
       if(!c||p.status!=='tilled')return '';
       if(!state.village.seeds?.[seed]&&state.gold<c.cost)return 'Not enough gold or packed seeds.';
-      if(!work(2,'farm',2))return 'Not enough energy to plant.';
-      economy.command(state,'sow',seed,state.day);
+      if(!plantWithWork(seed))return '';
       Object.assign(p,{status:'planted',cropType:seed,stage:0,watered:['rain','sunshower'].includes(state.weather)});
       economy.schedule(p,now);playSfx('seed');addCozyXp(10);
       return 'Planted '+c.name+'.';
@@ -39,9 +38,9 @@ const brambleGarden=(()=>{
       economy.water(p,now);playSfx('water');addCozyXp(8);return 'Watered.';
     }
     if(action==='harvest'&&p.status==='ripe'){
-      if(!work(1,'farm',6))return 'Not enough energy to harvest.';
-      const c=CROPS[p.cropType],qty=storeCrop({...p,row:Math.floor(i/3)});
-      state.harvested++;state.gold+=registerCombo();
+      const c=CROPS[p.cropType],qty=storeCrop({...p,row:Math.floor(i/3)},nextComboReward());
+      if(!qty)return '';
+      state.harvested++;registerCombo();
       if(c.regrows)Object.assign(p,{status:'planted',stage:1,watered:false,growAt:0});else Object.assign(p,blank());
       economy.schedule(p,now);playSfx('harvest');addCozyXp(18);return '+'+qty+' '+c.name+'.';
     }

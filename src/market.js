@@ -98,11 +98,17 @@ function marketHud() {
     badge.classList.toggle('packedSeed', !!count);
   }
 }
-function work(cost, skill, amount = 0) {
+function work(cost, skill, amount = 0, settle) {
   const v = state.village;
   if (skill && economy.level(v, skill) >= 3) cost = Math.max(1, cost - 1);
-  if (!economy.spend(v, cost, Date.now())) {
+  const now = Date.now();
+  if (!economy.canSpend(v,cost,now)) {
     showToast('Low energy · Eat from your bag, visit the fire or rest until tomorrow.', 'heart');
+    return false;
+  }
+  const result = settle ? settle(cost,now) : economy.spend(v,cost,now);
+  if (!result) {
+    showToast('Could not complete this action. Check your bag or supplies.','chest',true);
     return false;
   }
   if (amount) {
@@ -111,15 +117,22 @@ function work(cost, skill, amount = 0) {
     if (economy.level(v, skill) > prev)
       showToast(economy.professions[skill] + ' level ' + economy.level(v, skill) + '!', 'crestEmblem');
   }
-  return true;
+  return result;
 }
-function storeCrop(plot) {
+function workForReward(cost,skill,amount,reward) {
+  return work(cost,skill,amount,(energy,now)=>economy.creditWorld(state,reward,energy,now));
+}
+function plantWithWork(key) {
+  return work(2,'farm',2,(energy,now)=>economy.plant(state,key,state.day,energy,now));
+}
+function storeCrop(plot, comboBonus) {
   const v = state.village,
     key = plot.cropType;
   const season = economy.season(state.day);
   const bonus = plot.row === season.row && key === season.crop;
   const n = bonus || (v.upgrades.beds && plot.row === 4) ? 2 : 1;
-  const location = economy.change(state, key, n);
+  const location = workForReward(1,'farm',6,{item:key,quantity:n,gold:comboBonus});
+  if (!location) return;
   if (location === 'chest') showToast('Bag full · Crop sent to your home chest.', key);
   v.feats.harvest++;
   if (location === 'bag' && v.feats.harvest === 1)

@@ -343,10 +343,10 @@ const beacon = (() => {
       byId('beaconTree').textContent = tree || 'Open';
       byId('beaconCrystal').textContent = crystal || 'Open';
       byId('beaconRoster').textContent = 'Room ' + s.room + ' · ' + roster.join(' / ');
-      if (ready && contributed && !gifted && !preference('beaconGift',false)) {
-        gifted = true;
+      let collected = gifted || preference('beaconGift',false);
+      if (ready && contributed && !collected && economy.creditWorld(state,{gold:60})) {
+        gifted = collected = true;
         savePreference('beaconGift',true);
-        state.gold += 60;
         updateHud();
         showToast('Twinflame beacon lit! +60G','lantern');
         playSfx('quest_claim');
@@ -354,7 +354,8 @@ const beacon = (() => {
         showToast((tree || crystal) + ' finished a beacon task!','lantern');
       }
       byId('beaconStatus').textContent = ready
-        ? 'Beacon lit! ' + (contributed ? '60G first-beacon reward collected.' : 'Join a fresh room to contribute.')
+        ? 'Beacon lit! ' + (!contributed ? 'Join a fresh room to contribute.'
+          : collected ? '60G first-beacon reward collected.' : 'First-beacon reward not collected.')
         : contributed ? 'Your part is done. Another farmer can finish the beacon.'
         : 'Finish an open task while connected. Progress saves on the host.';
     }

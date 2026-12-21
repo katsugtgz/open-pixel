@@ -94,6 +94,13 @@ function approachPier(node) {
   const water = node.castWater ? new THREE.Vector3(...node.castWater) : node.lagoon ? new THREE.Vector3(22.95,.68,20.16) : new THREE.Vector3(.33,.4,4.94);
   const [sx,sz] = node.castStand || [node.x,node.z + (node.lagoon ? .85 : -.55)];
   walkFarmerSmart(sx, sz, 'farmerIdle', () => {
+    // Lock the species when the hook leaves the rod, even if the sky cycles
+    // before the reel animation finishes.
+    const species = pierCatch(node.lagoon);
+    if (!economy.canCreditWorld(state,{item:species,quantity:1})) {
+      showToast('No room for this catch.','chest',true);
+      return;
+    }
     if (!work(4, 'farm', 3)) return;
     if (!fishingRig) fishingRig = buildFishingRig();
     const f = farmerObj;
@@ -107,9 +114,6 @@ function approachPier(node) {
       f.spriteMat.map = orientedArt('farmerTorso', f.facing < 0);
     }
     node.sprite.visible = false;
-    // Lock the species when the hook leaves the rod, even if the sky cycles
-    // before the reel animation finishes.
-    const species = pierCatch(node.lagoon);
     const bite = rainyPier() ? 1.35+Math.random()*.35 : 1.75+Math.random()*.65;
     activeCast = {node, water, forward, species, time:0, bite, phase:'cast'};
     fishingRig.fish.material.map = SPRITE_TEX[species];
@@ -233,7 +237,12 @@ function tickFishing(dt) {
   reelButton.hidden = true;
   c.node.sprite.visible = true;
   const name = economy.items[c.species].name;
-  const destination = economy.change(state,c.species,1);
+  const destination = economy.creditWorld(state,{item:c.species,quantity:1});
+  if (!destination) {
+    showToast('No room for this catch.','chest',true);
+    finishFarmerAction();
+    return;
+  }
   state.harvested++;
   spawnFloatingWorldText('+1 '+name, bob.x,bob.y,bob.z,'#7dd3fc');
   bob.add(islandGroup.position).project(camera);

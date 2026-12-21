@@ -434,14 +434,14 @@ function buildOuterIsles({addWorldProp, addOreBoulder, addVoxelTree}) {
 }
 
 function collectOuterRelic(node) {
-  node.ready = false;
-  node.group.visible = false;
-  const claimed = worldNodes.filter(n=>n.type==='relic' && !n.ready).length;
+  if (!node.ready) return;
+  const claimed = 1+worldNodes.filter(n=>n.type==='relic' && !n.ready).length;
   const complete = claimed === 3;
   const reward = complete ? 95 : 20;
-  state.gold += reward;
+  if (!economy.creditWorld(state,complete ? {gold:reward,item:'ore',quantity:2} : {gold:reward})) return;
+  node.ready = false;
+  node.group.visible = false;
   state.harvested++;
-  if (complete) state.ore += 2;
   const y = getTerrainHeight(node.x,node.z);
   playSfx(complete ? 'chest' : 'harvest');
   spawnPooledBurst(node.x,y+.85,node.z,0xffc345,14);

@@ -85,6 +85,46 @@ assert(e.command(limits,'withdraw','carrot',1,100));
 assert.equal(e.stock(limits,'carrot'),1);
 assert.equal(limits.village.chest.carrot,undefined);
 
+// World grants settle before a caller marks the real-world feature used.
+const world = {village:e.fresh(),gold:100,wood:0,ore:0,day:1,itemsCrafted:0};
+let before = structuredClone(world);
+for (const award of [{gold:0.5},{gold:-1},{item:'carrot',quantity:0},{item:'ore',quantity:Infinity},{item:'unknown',quantity:1,gold:15}]) {
+  assert.equal(e.canCreditWorld(world,award),false);
+  assert.equal(e.creditWorld(world,award,3,100),undefined);
+  assert.deepEqual(world,before);
+}
+assert(e.canCreditWorld(world,{gold:15,item:'wood',quantity:3}));
+assert.deepEqual(world,before);
+assert.equal(e.creditWorld(world,{gold:15,item:'wood',quantity:3},3,100),'bag');
+assert.equal(world.wood,3);
+assert.equal(world.gold,115);
+assert.equal(world.village.energy,97);
+assert.equal(e.creditWorld(world,{gold:25,item:'ore',quantity:2},4,100),'bag');
+assert.equal(world.ore,2);
+assert.equal(world.gold,140);
+for (const key of Object.keys(e.items).filter(k=>!['wood','ore','carrot'].includes(k)).slice(0,e.slots(world.village))) {
+  assert.equal(e.creditWorld(world,{item:key,quantity:1}),'bag');
+}
+assert.equal(e.creditWorld(world,{item:'carrot',quantity:2,gold:6},1,100),'chest');
+assert.equal(world.village.chest.carrot,2);
+assert.equal(world.gold,146);
+assert.equal(world.village.energy,92);
+before=structuredClone(world);
+assert.equal(e.creditWorld(world,{gold:15,item:'wood',quantity:3},100,100),undefined);
+assert.equal(e.plant(world,'carrot',world.day,100,100),undefined);
+assert.equal(e.plant(world,'carrot',world.day+1,2,100),undefined);
+assert.deepEqual(world,before);
+assert(e.plant(world,'carrot',world.day,2,100));
+assert.equal(world.gold,146-crops.carrot.cost);
+assert.equal(world.village.energy,90);
+assert(e.command(world,'pouch',e.season(world.day).crop,world.day,100));
+const packedGold=world.gold;
+assert(e.plant(world,e.season(world.day).crop,world.day,2,100));
+assert.equal(world.village.seeds[e.season(world.day).crop],1);
+assert.equal(world.gold,packedGold);
+assert.equal(world.village.energy,88);
+console.log('World ledger: valid reward+work, full bag to chest, and atomic rejection; paid and packed sowing OK');
+
 const marketState = {village:e.fresh(),gold:200,wood:4,ore:2,day:1,itemsCrafted:0};
 const buyPrice = e.buyPrice(marketState,'carrot');
 for (let i=0;i<3;i++) assert(e.command(marketState,'buy','carrot',1,100));
