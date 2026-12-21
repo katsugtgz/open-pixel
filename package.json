@@ -49,7 +49,7 @@
     "test:coop": "node tests/cooperative.js",
     "test:menu-focus": "node tests/menu-focus.js",
     "test:story-input": "node tests/story-input.js && LETTER_FULL=1 node tests/story-input.js && LETTER_INPUT=keyboard node tests/story-input.js && LETTER_INPUT=touch node tests/story-input.js",
-    "test:all": "npm test && npm run test:story-input && npm run test:menu-focus && npm run test:district && npm run test:cellar-depth && npm run test:npc && npm run test:smith && npm run test:starfall && npm run test:quarry-overhead && npm run test:bramble-face && npm run test:copper-face && npm run test:wharf-garden && npm run test:plant-icons && npm run test:ferry-tools && npm run test:outing && npm run test:week && npm run test:stress && npm run test:cloudroot && npm run test:team-three-clarity && npm run test:handgather && npm run test:axe-grip",
+    "test:all": "npm test && npm run test:story-input && npm run test:menu-focus && npm run test:district && npm run test:cellar-depth && npm run test:npc && npm run test:smith && npm run test:starfall && npm run test:quarry-overhead && npm run test:bramble-face && npm run test:copper-face && npm run test:wharf-garden && npm run test:plant-icons && npm run test:ferry-tools && npm run test:outing && npm run test:week && npm run test:stress && npm run test:cloudroot && npm run test:team-three-clarity && npm run test:handgather && npm run test:axe-grip && npm run test:farmer-stride",
     "test:saves": "node tests/saves.js",
     "build": "npm run bundle",
     "site": "npm run bundle && node scripts/site.js",
@@ -57,7 +57,8 @@
     "test:cloudroot-camera": "node tests/reserve-home-click.js && node tests/reserve-camera.js && LIFT_TOUCH=1 node tests/reserve-camera.js && node tests/reserve-camera-parity.js && PARITY_TOUCH=1 node tests/reserve-camera-parity.js && node tests/reserve-touch-controls.js && npm run test:lift-transition",
     "test:cloudroot-art": "node tests/reserve-scenery.js",
     "test:team-three-clarity": "node tests/team-three-clarity.js story && node tests/team-three-clarity.js landing && node tests/team-three-clarity.js garden && node tests/team-three-clarity.js field",
-    "test:lift-transition": "node tests/reserve-lift-transition.js && LIFT_TOUCH=1 node tests/reserve-lift-transition.js && LIFT_REDUCED=1 node tests/reserve-lift-transition.js"
+    "test:lift-transition": "node tests/reserve-lift-transition.js && LIFT_TOUCH=1 node tests/reserve-lift-transition.js && LIFT_REDUCED=1 node tests/reserve-lift-transition.js",
+    "test:farmer-stride": "node tests/farmer-stride.js && STRIDE_TOUCH=1 node tests/farmer-stride.js"
   },
   "dependencies": {
     "express": "^4.21.2"

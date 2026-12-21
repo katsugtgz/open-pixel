@@ -4642,15 +4642,13 @@
       f.lastStepX = f.x;
       f.lastStepZ = f.z;
       const previous = Math.floor(f.stepDistAcc);
+      // Sweep the feet through the stride, not the entire character into the air.
       f.stepDistAcc += distance / length;
-      const phase = f.stepDistAcc * Math.PI;
-      f.hop = Math.abs(Math.sin(phase)) * 0.135;
-      f.spriteMat.rotation = Math.sin(phase) * 0.095;
-      f.spriteMat.map = orientedArt("farmerWalk", f.facing < 0);
-      f.sprite.scale.set(1.36, 1.30 + f.hop * 0.6, 1);
-      // Keep the shadow grounded as the feet lift.
+      f.spriteMat.rotation = 0;
+      f.spriteMat.map = farmerStride.imageAt(f.stepDistAcc, f.facing < 0);
+      f.sprite.position.y = 0.02;
+      f.sprite.scale.set(1.36, 1.36, 1);
       placeFootGroup(f.group, f.x, f.z);
-      f.sprite.position.y = 0.02 + f.hop;
       if (Math.floor(f.stepDistAcc) !== previous) {
         playSfx("footstep");
         spawnPooledBurst(f.x, getTerrainHeight(f.x, f.z) + 0.08, f.z, 0xfef3c7, 2);
@@ -7475,6 +7473,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
   <script src="handgather.js"></script>
   <script src="resources.js"></script>
   <script src="axegrip.js"></script>
+  <script src="farmerstride.js"></script>
   <script src="playtest.js"></script>
   <script src="reserveart.js"></script>
   <script src="reserve.js"></script>
