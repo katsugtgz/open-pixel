@@ -71,6 +71,8 @@
     "playwright": "^1.66.1",
     "pngjs": "^7.0.0",
     "postcss": "^8.5.35",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
     "tailwindcss": "^3.4.17",
     "three": "^0.128.0"
   },

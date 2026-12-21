@@ -20,6 +20,19 @@ async function run(){
     page.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
     await page.goto(root);
     await page.evaluate(()=>document.fonts.ready);
+    if(!published){
+      assert.match(await page.title(),/^Skyhaven/);
+      assert.equal(await page.getByRole('heading',{level:1}).count(),1);
+      assert.equal(await page.locator('script').count(),0,'Landing ships no client JavaScript');
+      assert.equal(await page.locator('img[fetchpriority=high]').count(),1);
+      await page.keyboard.press('Tab');
+      assert.equal(await page.locator(':focus').innerText(),'Skip to main content');
+      await page.keyboard.press('Enter');
+      assert.equal(await page.locator(':focus').getAttribute('id'),'content');
+      await page.emulateMedia({reducedMotion:'reduce'});
+      assert.equal(await page.locator('.postmark').evaluate(node=>getComputedStyle(node).animationName),'none');
+      await page.evaluate(()=>scrollTo(0,0));
+    }
     for(const [width,height] of [[1440,900],[1024,768],[800,1024],[390,844],[320,640]]){
       await page.setViewportSize({width,height});
       await page.screenshot({path:path.join(report,width+'.png')});
@@ -28,6 +41,10 @@ async function run(){
       assert(btn.y+btn.height<height,'Play visible at '+width);
     }
     await page.click('a[href="#guide"]');
+    for(const picture of await page.locator('img[loading=lazy]').all()){
+      await picture.scrollIntoViewIfNeeded();
+      assert(await picture.evaluate(async image=>{await image.decode();return image.naturalWidth>0;}));
+    }
     await page.waitForFunction(()=>[...document.images].every(i=>i.complete && i.naturalWidth));
     await page.screenshot({path:path.join(report,'guide.png'),fullPage:true});
     const [file]=await Promise.all([page.waitForEvent('download'),page.click('.download')]);
