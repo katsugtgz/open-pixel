@@ -51,6 +51,55 @@ e.dawn(s);
 assert.equal(v.energy, 100);
 assert.deepEqual(v.delivered, []);
 unchanged('order', 0, 1);
+// The ledger only accepts positive whole-number work requests. A rejected
+// request does not consume energy or move the legitimate recovery clock.
+const rest = e.fresh();
+rest.energy = 2;
+rest.restAt = 100;
+const restBefore = structuredClone(rest);
+for (const invalid of [-1, 0, 0.5, Infinity, NaN]) {
+  assert.equal(e.spend(rest,invalid,12100),false);
+  assert.deepEqual(rest,restBefore);
+}
+assert.equal(e.spend(rest,4,12100),false);
+assert.deepEqual(rest,restBefore);
+assert(e.spend(rest,3,12100));
+assert.equal(rest.energy,0);
+assert(e.recover(rest,12100+12000*101));
+assert.equal(rest.energy,e.maxEnergy(rest));
+assert.equal(rest.restAt,0);
+
+// Stock changes respect the existing persisted stack representation. These
+// are isolated ledger values, not game saves or changes to normal capacity.
+const limits = {village:e.fresh(),gold:160,wood:4,ore:2,day:1,itemsCrafted:0};
+const stockBefore = structuredClone(limits);
+for (const invalid of [0.5, Infinity, NaN]) {
+  assert.equal(e.change(limits,'carrot',invalid),undefined);
+  assert.deepEqual(limits,stockBefore);
+}
+assert.equal(e.change(limits,'carrot',-1),undefined);
+assert(e.change(limits,'carrot',1));
+assert.equal(e.stock(limits,'carrot'),1);
+assert(e.command(limits,'store','carrot',1,100));
+assert(e.command(limits,'withdraw','carrot',1,100));
+assert.equal(e.stock(limits,'carrot'),1);
+assert.equal(limits.village.chest.carrot,undefined);
+
+const marketState = {village:e.fresh(),gold:200,wood:4,ore:2,day:1,itemsCrafted:0};
+const buyPrice = e.buyPrice(marketState,'carrot');
+for (let i=0;i<3;i++) assert(e.command(marketState,'buy','carrot',1,100));
+const soldOut = structuredClone(marketState);
+assert.equal(e.command(marketState,'buy','carrot',1,100),undefined);
+assert.deepEqual(marketState,soldOut);
+assert.equal(marketState.gold,200-3*buyPrice);
+assert.equal(e.stock(marketState,'carrot'),3);
+marketState.day++;
+e.dawn(marketState);
+assert.equal(e.stockLeft(marketState,'carrot'),3);
+assert.equal(e.stock(marketState,'carrot'),3);
+assert.equal(marketState.gold,200-3*buyPrice);
+console.log('Bounded ledger: whole stock, atomic rejected energy and ordinary stock rollover OK');
+
 const field = { status: 'planted', cropType: 'eggplant', stage: 0 };
 e.schedule(field, 100);
 assert(!e.grow(field, 90099));
