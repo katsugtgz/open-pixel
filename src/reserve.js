@@ -13,11 +13,13 @@ const cloudroot = (() => {
   // should steal a tap intended for the soil when seen from the Farm camera.
   const home=[-9.35,2.7], dock=[52,3.8];
   const homeLanding=[-9.61,3.58];
-  const reserveX={min:31,max:73}, homeCameraX={min:-29,max:32};
+  const reserveX={min:31,max:73};
+  const freeCameraX={min:-29,max:reserveX.max};
   const inWorld=x=>x>=reserveX.min&&x<=reserveX.max;
   const inside=()=>inWorld(farmerObj.x);
-  // Use the farmer's destination, not the freely moved camera's target.
-  const cameraX=()=>inside()?reserveX:homeCameraX;
+  // Free Cam can survey both regions; this never changes the farmer's region.
+  const cameraX=()=>freeCameraX;
+  const isTerrain=origin=>isles.includes(origin)||bridges.includes(origin);
   const title='Cloudroot Reserve';
   const destination=(key)=>({grove:'Timber Grove',glade:'Honeycap Glade',ridge:'Prism Ridge',dock:'Skyhaven lift'})[key];
   let nav, accessibleBoard, homePort;
@@ -45,6 +47,12 @@ const cloudroot = (() => {
       showToast(outward?'Cloudroot Reserve · Timber west, ore east. Follow the signposts.':'Home again · Your gathered materials are in your inventory.',outward?'woodLog':'crestEmblem');
     },true);
   }
+  function approachFromHome(){
+    if(homePort&&!inside()&&!hasDialog()&&!state.pendingPlacement&&!activeCast&&!mailFlight&&
+        !journey.active&&!cottageRoom.active&&!quarryRoom.active&&!district.current){
+      interactWithNode(homePort);
+    }
+  }
   function ui(){
     nav=document.createElement('details');nav.id='reserveNav';nav.hidden=true;
     nav.innerHTML='<summary>Cloudroot trail map</summary><nav aria-label="Walk the Cloudroot trails">'+
@@ -54,7 +62,7 @@ const cloudroot = (() => {
     accessibleBoard=document.createElement('button');
     accessibleBoard.id='boardCloudroot';accessibleBoard.hidden=true;accessibleBoard.type='button';
     accessibleBoard.textContent='Walk to lift & board';
-    accessibleBoard.onclick=()=>{if(homePort&&!inside()&&!hasDialog()&&!state.pendingPlacement&&!activeCast)interactWithNode(homePort);};
+    accessibleBoard.onclick=approachFromHome;
     document.body.appendChild(accessibleBoard);
     nav.addEventListener('click',e=>{
       const key=e.target.closest('button')?.dataset.reserveWay;if(!Object.hasOwn(stops,key)||!inside()||hasDialog())return;
@@ -199,5 +207,5 @@ const cloudroot = (() => {
     reserveArt.mount(group,addWorldProp);
     port(group,...home,true);port(group,...dock,false);ui();
   }
-  return {isles,bridges,inWorld,inside,cameraX,save,valid,restore,enter,build,offerBoard};
+  return {isles,bridges,inWorld,inside,cameraX,isTerrain,save,valid,restore,enter,build,offerBoard,approachFromHome};
 })();

@@ -6594,10 +6594,16 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         if(handGather && hit?.node!==handGather.node)cancelHandGather();
         if (!hit) {
           // Accurate 3D Terrain Mesh Click-to-Move (works on Elevated Hill, Sakura Isle, Mountain Lookout & Meadows!)
-          const tHits = raycaster.intersectObjects(terrainWalkMeshes, false);
+          const groundHit = raycaster.intersectObjects(terrainWalkMeshes, false)[0];
+          // Only a real Cloudroot island/bridge hit can request its lift.
+          // Empty sky's virtual fallback plane must not trigger travel.
+          if (e.pointerType === "mouse" && !cloudroot.inside() && groundHit?.object.userData.cloudrootTerrain) {
+            cloudroot.approachFromHome();
+            return;
+          }
           let targetPt = null;
-          if (tHits.length > 0) {
-            targetPt = tHits[0].point;
+          if (groundHit) {
+            targetPt = groundHit.point;
           } else {
             const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5);
             const pt = new THREE.Vector3();

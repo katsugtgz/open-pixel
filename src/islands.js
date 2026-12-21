@@ -189,6 +189,7 @@ function buildOuterIsles({addWorldProp, addOreBoulder, addVoxelTree}) {
     const plane = new THREE.Mesh(new THREE.BoxGeometry(w,.04,d),invisible);
     plane.position.set(origin.x+x,origin.y-.02,origin.z+z);
     group.add(plane);
+    if (cloudroot.isTerrain(origin)) plane.userData.cloudrootTerrain=true;
     terrainWalkMeshes.push(plane);
   }
   function solid(x,z,w,d) {
