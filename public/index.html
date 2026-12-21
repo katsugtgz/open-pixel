@@ -4622,6 +4622,35 @@ body[data-npc-cinematic]::after { inset-block-end:0; height:clamp(74px,15dvh,155
       return tex;
     }
 
+    // Keep the actual seed sack, replacing only its generic printed stamp.
+    // Crop emblems are the project's existing raster art, cached at the sack's
+    // native resolution so the whole game remains self-contained and pixel-crisp.
+    const seedSackTextures = new Map();
+    function seedSackArt(cropKey) {
+      const sack = SPRITE_TEX.seed;
+      if (!Object.hasOwn(CROPS, cropKey)) return sack;
+      const cached = seedSackTextures.get(cropKey);
+      if (cached) return cached;
+      const base = sack?.image, emblem = SPRITE_TEX[cropKey]?.image;
+      if (!base?.width || !emblem?.width) return sack;
+      const texture = makePixelTexture(ctx => {
+        ctx.drawImage(base, 0, 0, 64, 64);
+        ctx.globalCompositeOperation = "source-atop";
+        // A stepped-edge sewn tag covers the generic seedling stamp, not the
+        // sack's transparent outline, tied top, or shaded cloth sides.
+        ctx.fillStyle = "#87623b";
+        ctx.fillRect(17, 30, 30, 23);
+        ctx.fillRect(19, 28, 26, 27);
+        ctx.fillStyle = "#f4dc9c";
+        ctx.fillRect(18, 31, 28, 21);
+        ctx.fillRect(20, 29, 24, 25);
+        ctx.drawImage(emblem, 21, 30, 22, 22);
+      }, 64);
+      texture.name = 'seed-sack:' + cropKey;
+      seedSackTextures.set(cropKey, texture);
+      return texture;
+    }
+
     function initTextures() {
       PIXEL_TEX.grass = makePixelTexture((ctx, s) => {
         ctx.fillStyle = "#75ad4f";
@@ -6748,7 +6777,7 @@ body[data-npc-cinematic]::after { inset-block-end:0; height:clamp(74px,15dvh,155
     }
 
     let queuedWalk = null;
-    function swingFarmerTool(toolTexKey, targetX, targetZ, slashColorHex, mode, onImpact) {
+    function swingFarmerTool(toolTexKey, targetX, targetZ, slashColorHex, mode, onImpact, seedCrop) {
       const f = farmerObj;
       const tool = f.toolSprite;
       const material = f.toolMat;
@@ -6772,7 +6801,7 @@ body[data-npc-cinematic]::after { inset-block-end:0; height:clamp(74px,15dvh,155
       tool.visible = true;
       tool.renderOrder = 2;
       material.depthWrite = false;
-      material.map = orientedArt(toolTexKey, pour ? dir > 0 : dir < 0);
+      material.map = toolTexKey === "seed" ? seedSackArt(seedCrop) : orientedArt(toolTexKey, pour ? dir > 0 : dir < 0);
       const twoHands = isAxe ? axeGripRig(f) : null;
       const arm = twoHands ? null : toolArm(f);
       if (arm) arm.visible = true;
@@ -6788,6 +6817,7 @@ body[data-npc-cinematic]::after { inset-block-end:0; height:clamp(74px,15dvh,155
       // One clock coordinates body weight, handle pivot, contact, sound and recovery.
       function pose() {
         const t = clock.time;
+        if (toolTexKey === "seed" && material.map === SPRITE_TEX.seed) material.map = seedSackArt(seedCrop);
         const lift = Math.sin(clamp(t / (impact * 0.56)) * Math.PI / 2);
         const strike = clamp((t / impact - 0.56) / 0.44) ** 2;
         const recovery = clamp((t - impact - (pour ? 0.27 : 0.06)) / (duration - impact - (pour ? 0.27 : 0.06)));
@@ -7362,7 +7392,7 @@ body[data-npc-cinematic]::after { inset-block-end:0; height:clamp(74px,15dvh,155
           } else if (tool === "water") {
             swingFarmerTool("watercan", plot.x, plot.z, 0x38bdf8, "pour", executeMutation);
           } else if (tool.startsWith("seed_")) {
-            swingFarmerTool("seed", plot.x, plot.z, 0x4ade80, "toss", executeMutation);
+            swingFarmerTool("seed", plot.x, plot.z, 0x4ade80, "toss", executeMutation, tool.slice(5));
           } else if (tool === "harvest" && plot.status === "ripe") {
             swingFarmerTool("basket", plot.x, plot.z, 0xfacc15, "toss", executeMutation);
           } else {
@@ -10736,25 +10766,22 @@ function axeGripRig(f) {
     // Keep the jacket and overalls; replace the pose's arms and held greenery.
     for(let y=46;y<82;y++){
       const left=y<49?35:y<52?37:y<66?36:y<72?33:32;
-      const right=y<49?59:y<54?60:y<62?61:y<69?62:59;
+      // The original outer palm occupies x >= 57 at y 59–68.
+      // Keep the jacket edge at x 56; only the rig draws hands.
+      const right=y<49?59:y<54?60:y<59?61:y<69?57:59;
       ctx.clearRect(0,y,left,1);
       ctx.clearRect(right,y,88-right,1);
     }
   },88);
-  function sleeve(skin){
+  function sleeve(){
     return makePixelTexture(ctx=>{
       ctx.fillStyle='#402728';ctx.fillRect(0,1,8,14);
       ctx.fillStyle='#683230';ctx.fillRect(1,0,6,16);
-      ctx.fillStyle='#9a3631';ctx.fillRect(1,1,5,skin?9:14);
-      ctx.fillStyle='#c65b49';ctx.fillRect(2,1,3,skin?7:13);
-      if(skin){
-        ctx.fillStyle='#ac6748';ctx.fillRect(1,10,6,5);
-        ctx.fillStyle='#f1b186';ctx.fillRect(2,11,4,4);
-        ctx.fillStyle='#f8c691';ctx.fillRect(2,11,2,3);
-      }
+      ctx.fillStyle='#9a3631';ctx.fillRect(1,1,5,14);
+      ctx.fillStyle='#c65b49';ctx.fillRect(2,1,3,13);
     },16);
   }
-  const upper=sleeve(false), lower=sleeve(true);
+  const cloth=sleeve();
   const fist=makePixelTexture(ctx=>{
     ctx.fillStyle='#51312b';ctx.fillRect(1,2,6,4);ctx.fillRect(2,1,4,6);
     ctx.fillStyle='#a86144';ctx.fillRect(2,2,4,4);
@@ -10767,7 +10794,7 @@ function axeGripRig(f) {
     o.renderOrder=order;o.center.set(.5,cy);o.visible=false;f.group.add(o);
     return o;
   }
-  const arms=[0,1].map(i=>[sprite(upper,1,.96),sprite(lower,1,.96)]);
+  const arms=[0,1].map(i=>[sprite(cloth,1,.96),sprite(cloth,1,.96)]);
   const hands=[sprite(fist,3),sprite(fist,3)];
   return f.axeGrip={arms,hands};
 }
@@ -15723,7 +15750,7 @@ const district = (() => {
         if(!tool.visible){for(const grain of grains)grain.visible=false;return;}
         const [tx,tz]=brambleGarden.pos(+match[2]),u=Math.max(0,Math.min(1,elapsed/.56));
         const sx=actor.position.x+.28,sz=actor.position.z+.10;
-        tool.material.map=SPRITE_TEX[match[1]==='seed'?'seed':match[1]==='water'?'watercan':'basket'];
+        tool.material.map=match[1]==='seed' ? seedSackArt(a.actionCrop) : SPRITE_TEX[match[1]==='water'?'watercan':'basket'];
         tool.position.set(sx+(tx-sx)*u,.8+Math.sin(Math.PI*u)*.52-u*.58,sz+(tz-sz)*u);
         tool.material.rotation=-.4*Math.sin(Math.PI*u);
         a.body.position.y-=.17*Math.sin(Math.PI*u);
@@ -15825,7 +15852,7 @@ const district = (() => {
     const x=Math.round((v.x+1)*innerWidth/2),y=Math.round((1-v.y)*innerHeight/2);
     return {x,y,visible:!!document.elementFromPoint(x,y)?.classList.contains('roomView') && pick(x,y).id===id};
   }
-  return {enter,step,bind,project,dispose,react(actionName){if(active){active.pulse=1.25;active.actionName=actionName;}},
+  return {enter,step,bind,project,dispose,react(actionName,cropKey){if(active){active.pulse=1.25;active.actionName=actionName;active.actionCrop=cropKey;}},
     get current(){return active;}};
 })();
 
@@ -16089,7 +16116,8 @@ const journey = (() => {
     if(action.startsWith('bed/')){
       const [,id,verb]=action.split('/');
       tending={i:Number(id),verb,elapsed:0,applied:false};
-      district.react(verb.split(':')[0]+':'+id);
+      const [tool,cropKey]=verb.split(':');
+      district.react(tool+':'+id,cropKey);
       return;
     }
     if(['yard','house','lookout'].includes(action))return enter(action);

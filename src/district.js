@@ -180,7 +180,7 @@ const district = (() => {
         if(!tool.visible){for(const grain of grains)grain.visible=false;return;}
         const [tx,tz]=brambleGarden.pos(+match[2]),u=Math.max(0,Math.min(1,elapsed/.56));
         const sx=actor.position.x+.28,sz=actor.position.z+.10;
-        tool.material.map=SPRITE_TEX[match[1]==='seed'?'seed':match[1]==='water'?'watercan':'basket'];
+        tool.material.map=match[1]==='seed' ? seedSackArt(a.actionCrop) : SPRITE_TEX[match[1]==='water'?'watercan':'basket'];
         tool.position.set(sx+(tx-sx)*u,.8+Math.sin(Math.PI*u)*.52-u*.58,sz+(tz-sz)*u);
         tool.material.rotation=-.4*Math.sin(Math.PI*u);
         a.body.position.y-=.17*Math.sin(Math.PI*u);
@@ -282,7 +282,7 @@ const district = (() => {
     const x=Math.round((v.x+1)*innerWidth/2),y=Math.round((1-v.y)*innerHeight/2);
     return {x,y,visible:!!document.elementFromPoint(x,y)?.classList.contains('roomView') && pick(x,y).id===id};
   }
-  return {enter,step,bind,project,dispose,react(actionName){if(active){active.pulse=1.25;active.actionName=actionName;}},
+  return {enter,step,bind,project,dispose,react(actionName,cropKey){if(active){active.pulse=1.25;active.actionName=actionName;active.actionCrop=cropKey;}},
     get current(){return active;}};
 })();
 

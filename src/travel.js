@@ -241,7 +241,8 @@ const journey = (() => {
     if(action.startsWith('bed/')){
       const [,id,verb]=action.split('/');
       tending={i:Number(id),verb,elapsed:0,applied:false};
-      district.react(verb.split(':')[0]+':'+id);
+      const [tool,cropKey]=verb.split(':');
+      district.react(tool+':'+id,cropKey);
       return;
     }
     if(['yard','house','lookout'].includes(action))return enter(action);

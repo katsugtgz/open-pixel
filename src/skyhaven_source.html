@@ -2106,6 +2106,35 @@
       return tex;
     }
 
+    // Keep the actual seed sack, replacing only its generic printed stamp.
+    // Crop emblems are the project's existing raster art, cached at the sack's
+    // native resolution so the whole game remains self-contained and pixel-crisp.
+    const seedSackTextures = new Map();
+    function seedSackArt(cropKey) {
+      const sack = SPRITE_TEX.seed;
+      if (!Object.hasOwn(CROPS, cropKey)) return sack;
+      const cached = seedSackTextures.get(cropKey);
+      if (cached) return cached;
+      const base = sack?.image, emblem = SPRITE_TEX[cropKey]?.image;
+      if (!base?.width || !emblem?.width) return sack;
+      const texture = makePixelTexture(ctx => {
+        ctx.drawImage(base, 0, 0, 64, 64);
+        ctx.globalCompositeOperation = "source-atop";
+        // A stepped-edge sewn tag covers the generic seedling stamp, not the
+        // sack's transparent outline, tied top, or shaded cloth sides.
+        ctx.fillStyle = "#87623b";
+        ctx.fillRect(17, 30, 30, 23);
+        ctx.fillRect(19, 28, 26, 27);
+        ctx.fillStyle = "#f4dc9c";
+        ctx.fillRect(18, 31, 28, 21);
+        ctx.fillRect(20, 29, 24, 25);
+        ctx.drawImage(emblem, 21, 30, 22, 22);
+      }, 64);
+      texture.name = 'seed-sack:' + cropKey;
+      seedSackTextures.set(cropKey, texture);
+      return texture;
+    }
+
     function initTextures() {
       PIXEL_TEX.grass = makePixelTexture((ctx, s) => {
         ctx.fillStyle = "#75ad4f";
@@ -4232,7 +4261,7 @@
     }
 
     let queuedWalk = null;
-    function swingFarmerTool(toolTexKey, targetX, targetZ, slashColorHex, mode, onImpact) {
+    function swingFarmerTool(toolTexKey, targetX, targetZ, slashColorHex, mode, onImpact, seedCrop) {
       const f = farmerObj;
       const tool = f.toolSprite;
       const material = f.toolMat;
@@ -4256,7 +4285,7 @@
       tool.visible = true;
       tool.renderOrder = 2;
       material.depthWrite = false;
-      material.map = orientedArt(toolTexKey, pour ? dir > 0 : dir < 0);
+      material.map = toolTexKey === "seed" ? seedSackArt(seedCrop) : orientedArt(toolTexKey, pour ? dir > 0 : dir < 0);
       const twoHands = isAxe ? axeGripRig(f) : null;
       const arm = twoHands ? null : toolArm(f);
       if (arm) arm.visible = true;
@@ -4272,6 +4301,7 @@
       // One clock coordinates body weight, handle pivot, contact, sound and recovery.
       function pose() {
         const t = clock.time;
+        if (toolTexKey === "seed" && material.map === SPRITE_TEX.seed) material.map = seedSackArt(seedCrop);
         const lift = Math.sin(clamp(t / (impact * 0.56)) * Math.PI / 2);
         const strike = clamp((t / impact - 0.56) / 0.44) ** 2;
         const recovery = clamp((t - impact - (pour ? 0.27 : 0.06)) / (duration - impact - (pour ? 0.27 : 0.06)));
@@ -4846,7 +4876,7 @@
           } else if (tool === "water") {
             swingFarmerTool("watercan", plot.x, plot.z, 0x38bdf8, "pour", executeMutation);
           } else if (tool.startsWith("seed_")) {
-            swingFarmerTool("seed", plot.x, plot.z, 0x4ade80, "toss", executeMutation);
+            swingFarmerTool("seed", plot.x, plot.z, 0x4ade80, "toss", executeMutation, tool.slice(5));
           } else if (tool === "harvest" && plot.status === "ripe") {
             swingFarmerTool("basket", plot.x, plot.z, 0xfacc15, "toss", executeMutation);
           } else {
