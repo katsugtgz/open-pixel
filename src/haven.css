@@ -120,10 +120,11 @@ body:has(#cancelPlacement:not(.hidden)) #farmingHotbar,body.zen-hud :is(#hudTopC
 }
 @media(max-width:760px) {
   #hudTopContainer {padding:8px;gap:7px}
-  #hudTopContainer header {display:grid;grid-template-columns:1fr auto}
-  #profile {padding:4px 8px 4px 4px; gap:6px; width:max-content}
+  #hudTopContainer header {display:grid;grid-template-columns:minmax(0,1fr) auto}
+  #profile {padding:4px 8px 4px 4px; gap:6px; width:max-content; max-width:100%; min-width:0}
+  #profile > div {min-width:0}
   #hudFarmName {font-size:16px;max-width:105px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-  #calendar {font-size:10px}
+  #calendar {font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #btnWeather {display:none}
   #resources {grid-column:1 / -1; width:max-content}
   #camBarPanel {top:57px}
@@ -144,9 +145,12 @@ body:has(#cancelPlacement:not(.hidden)) #farmingHotbar,body.zen-hud :is(#hudTopC
   #questCardWrap img {width:19px;height:19px}
 }
 @media(max-width:380px) {
+  #hudTopContainer {padding:6px}
+  #hudTopContainer header {gap:4px}
+  #profile {padding:4px 6px 4px 4px;gap:5px}
   #actions button,#actions #btnToggleAudio,#actions #hideHud {width:32px;height:35px}
   #hudCrestCanvas {width:28px;height:28px}
-  #hudFarmName {font-size:14px;max-width:78px}
+  #hudFarmName {font-size:14px;max-width:100%}
   #actions {gap:3px}
 }
 #mapPins { position:fixed; inset:0; pointer-events:none }
@@ -177,3 +181,7 @@ body:has(#cancelPlacement:not(.hidden)) #farmingHotbar,body.zen-hud :is(#hudTopC
 @media(max-width:650px){#reserveNav{bottom:144px;right:6px;max-width:174px;padding:4px 8px}#reserveNav button{min-height:44px}}
 #boardCloudroot{position:fixed;right:8px;bottom:145px;z-index:15;max-width:168px;min-height:44px;padding:6px 10px;border:2px solid #59442d;border-radius:10px;color:#fff1ce;background:#35564b;font:bold 12px Nunito,system-ui,sans-serif}
 #boardCloudroot[hidden],.zen-hud #boardCloudroot,body:has([id$="Modal"]:not(.hidden),#ferryBoard[open]) #boardCloudroot{display:none}
+
+/* Keep Cloudroot actions in the opposite lane from the optional movement pad. */
+body.pad :is(#reserveNav,#boardCloudroot){left:8px;right:auto;max-width:min(174px,calc(100vw - 142px))}
+body.pad #reserveNav{max-height:calc(100dvh - 160px);overflow-y:auto}

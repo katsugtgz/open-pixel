@@ -53,7 +53,7 @@
     "build": "npm run bundle",
     "site": "npm run bundle && node scripts/site.js",
     "test:cloudroot": "node tests/reserve.js && node tests/reserve-legacy.js && node tests/resource-face.js && npm run test:cloudroot-art && npm run test:cloudroot-camera",
-    "test:cloudroot-camera": "node tests/reserve-home-click.js && node tests/reserve-camera.js && LIFT_TOUCH=1 node tests/reserve-camera.js && node tests/reserve-camera-parity.js && PARITY_TOUCH=1 node tests/reserve-camera-parity.js",
+    "test:cloudroot-camera": "node tests/reserve-home-click.js && node tests/reserve-camera.js && LIFT_TOUCH=1 node tests/reserve-camera.js && node tests/reserve-camera-parity.js && PARITY_TOUCH=1 node tests/reserve-camera-parity.js && node tests/reserve-touch-controls.js",
     "test:cloudroot-art": "node tests/reserve-scenery.js",
     "test:team-three-clarity": "node tests/team-three-clarity.js story && node tests/team-three-clarity.js landing && node tests/team-three-clarity.js garden && node tests/team-three-clarity.js field"
   },
