@@ -49,7 +49,7 @@ session(async({act,page,snapshot,stage,confirm,shot})=>{
     await step('masked-world-target','Open the real Game Menu, then request a known world plot; dispatch nothing to a blocked point',async()=>{
       await act(['key','Escape']);
       confirm(await page.locator('#gameMenuModal').isVisible(),true,'The game menu obscures the target');
-      await act(['hit',hit]); 
+      await act(['hit',hit]);
     });
     throw Error('Masked target was incorrectly accepted');
   }
