@@ -62,7 +62,7 @@ function observe() {
 }
 
 async function session(run, options={}) {
-  const browser=await launch();
+  const browser=await launch(options.launch);
   const suite=path.parse(process.argv[1]).name;
   const dir=path.resolve(process.env.REPORT || path.join('test-results',suite));
   fs.mkdirSync(dir,{recursive:true});

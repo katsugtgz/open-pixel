@@ -49,6 +49,9 @@ Run `node tests/play.js tests/example.json` for a full delivery. Pass a JSON act
 
 ## Checks
 
+* `node tests/npc-garbled-speech.js` checks native-generated dialogue waveform, mute, skip, and the synthetic visibility handler. This is not an OS-tab visibility pass.
+* `NPC_NATIVE_TAB=1 node tests/npc-garbled-speech.js` opts into the real document-visibility gate in an isolated headed Chrome instance. A pass needs a trusted same-window tab switch during measured active dialogue, sampled silence in the hidden voice and output mix, no stale speech on a trusted return, and fresh waveform after Next. Read `native-hidden-tab.json` in the report folder. No trusted event, no interrupted speech, or no sampled hidden output is `UNREACHED`, not a pass; the opt-in run exits nonzero. `NPC_NATIVE_HEADLESS=1` explicitly tries headless delivery, but the same proof applies. Use a disposable profile and never run this against a user's open game or browser.
+
 * `npm test` rebuilds and runs the farming, interface, sound and island suites. The sound suite checks impacts and measures distinct bite/sip cues through the gameplay audio bus with real Bag clicks; full energy and mute do not produce the consumption sound.
 * `npm run test:stress` drives 12 rounds of five row sweeps. Set ROUNDS to change the duration. It checks state invariants, WebGL availability, harvest progression and geometry and texture growth after warm-up. Counts are sampled in stress.json. This is a regression check, not a full memory profiler.
 * `npm run test:server` uses a temporary localhost port for the source page, packed page, health and manifest checks. It also checks export validation. No world database writes are made.

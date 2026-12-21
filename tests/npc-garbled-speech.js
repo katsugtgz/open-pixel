@@ -5,6 +5,8 @@ const path=require('node:path');
 const {session}=require('./play');
 const characters=[['mira','farm','villager:0'],['pip','orchard','villager:1'],['flint','quarry','villager:2']];
 const baseline=process.env.VOICE_BASELINE==='1';
+const nativeRequested=process.env.NPC_NATIVE_TAB==='1';
+const headed=nativeRequested && process.env.NPC_NATIVE_HEADLESS!=='1';
 function wav(samples,rate){
   const out=Buffer.alloc(44+samples.length*2);
   out.write('RIFF');out.writeUInt32LE(out.length-8,4);out.write('WAVEfmt ',8);
@@ -15,8 +17,15 @@ function wav(samples,rate){
   return out;
 }
 session(async({page,act,snapshot,dir})=>{
-  await page.evaluate(()=>{
-    const A=window.__npcPCM={events:[],blocks:[],attempts:[],visibility:[],record:false};
+  await page.evaluate(nativeProof=>{
+    const A=window.__npcPCM={events:[],blocks:[],mix:[],attempts:[],visibility:[],record:false,nativeProof};
+    document.addEventListener('visibilitychange', e=>{
+      const index=A.visibility.length;
+      A.visibility.push({hidden:document.hidden,trusted:e.isTrusted,wall:Date.now(),
+        audio:foleyCtx?.currentTime ?? null, typing:byId('npcDialogueModal').dataset.typing==='true',
+        line:byId('npcDialogueModal').dataset.line,eventCount:A.events.length,
+        index});
+    },{capture:true});
     const connect=AudioNode.prototype.connect, create=AudioContext.prototype.createOscillator;
     let onVoice=false;
     for(const name of ['play','glyph']){
@@ -31,19 +40,36 @@ session(async({page,act,snapshot,dir})=>{
     AudioContext.prototype.createOscillator=function(...args){
       const osc=create.apply(this,args);
       if(onVoice){
-        const start=osc.start;
+        const start=osc.start, stop=osc.stop;
+        let event;
         osc.start=function(time){
           const modal=byId('npcDialogueModal');
-          A.events.push({speaker:modal.dataset.speaker,time:performance.now(),audioTime:time,
+          event={speaker:modal.dataset.speaker,time:performance.now(),audioTime:time,
             ahead:(time-this.context.currentTime),line:modal.dataset.line,glyphs:byId('npcDialogueLine').textContent.length,
-            type:this.type});
+            type:this.type};
+          A.events.push(event);
           return start.call(this,time);
+        };
+        osc.stop=function(time){
+          if(event && event.plannedEnd===undefined)event.plannedEnd=time;
+          return stop.call(this,time);
         };
       }
       return osc;
     };
     AudioNode.prototype.connect=function(destination,...args){
       const ret=connect.call(this,destination,...args);
+      if(A.nativeProof && destination===this.context.destination && !A.mixTap){
+        const ctx=this.context, proc=ctx.createScriptProcessor(512,1,1), zero=ctx.createGain();
+        zero.gain.value=0;connect.call(this,proc);connect.call(proc,zero);connect.call(zero,ctx.destination);
+        proc.onaudioprocess=e=>{
+          if(!A.record)return;
+          let peak=0;
+          for(const x of e.inputBuffer.getChannelData(0))peak=Math.max(peak,Math.abs(x));
+          A.mix.push({t:e.playbackTime,dataLength:e.inputBuffer.length,peak});
+        };
+        A.mixTap=proc;
+      }
       if(!onVoice || destination!==foleyMaster || !(this instanceof GainNode))return ret;
       if(!A.tap){
         const ctx=this.context, mixer=ctx.createGain(), proc=ctx.createScriptProcessor(512,1,1), zero=ctx.createGain();
@@ -56,8 +82,7 @@ session(async({page,act,snapshot,dir})=>{
       connect.call(this,A.tap);
       return ret;
     };
-    document.addEventListener('visibilitychange',e=>A.visibility.push({hidden:document.hidden,trusted:e.isTrusted}));
-  });
+  }, nativeRequested);
   const frame=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   const count=()=>page.evaluate(()=>window.__npcPCM.events.length);
   const record=()=>page.evaluate(()=>{window.__npcPCM.blocks=[];window.__npcPCM.record=true;});
@@ -110,12 +135,13 @@ session(async({page,act,snapshot,dir})=>{
   await page.locator('#npcDialogueNext').click();await finished();
   const skipped=await count();
   await record();await page.waitForTimeout(240);
-  const skipPeak=await page.evaluate(()=>{
+  const skip=await page.evaluate(()=>{
     const A=window.__npcPCM;A.record=false;
-    return A.blocks.slice(-9).flatMap(x=>x.data).reduce((p,x)=>Math.max(p,Math.abs(x)),0);
+    const samples=A.blocks.slice(-9).flatMap(x=>x.data);
+    return {frames:samples.length,peak:samples.reduce((p,x)=>Math.max(p,Math.abs(x)),0)};
   });
   assert.equal(await count(),skipped,'Skip must not queue remaining letters');
-  assert(skipPeak<.00015,'Skip releases real speech output');
+  assert(skip.frames>=3*512&&skip.peak<.00015,'Skip has measured silent speech PCM');
   await page.locator('#npcDialogueNext').click();
   await page.waitForFunction(()=>byId('npcDialogueModal').dataset.line==='2');
   await page.keyboard.press('Escape');
@@ -136,34 +162,122 @@ session(async({page,act,snapshot,dir})=>{
   });
   assert(accentPeak>.01,'reduced motion retains actual audible NPC texture');
   await page.keyboard.press('Escape');await page.emulateMedia({reducedMotion:'no-preference'});
-  await open(characters[0]);await page.waitForFunction(()=>byId('npcDialogueLine').textContent.length>=4);
-  const front=await page.context().newPage();
-  try{
-    await front.goto('about:blank');await front.bringToFront();
-    const hidden=()=>page.waitForFunction(()=>document.hidden&&window.__npcPCM.visibility.some(e=>e.hidden&&e.trusted),null,{timeout:2000}).then(()=>true,()=>false);
-    let native=await hidden();
-    const session=await page.context().newCDPSession(page);
-    const window=await session.send('Browser.getWindowForTarget').catch(()=>null);
-    if(!native&&window){
-      await session.send('Browser.setWindowBounds',{windowId:window.windowId,bounds:{windowState:'minimized'}}).catch(()=>{});
-      native=await hidden();
+  const nativeReport={kind:'native-hidden-tab',status:'UNREACHED',headed,attempts:[]};
+  if(!nativeRequested)nativeReport.reason='Opt in with NPC_NATIVE_TAB=1; no OS/browser visibility claim.';
+  if(nativeRequested){
+    const context=page.context();
+    let gameCdp, info, front, targetId, w, frontWindow;
+    const activate=id=>gameCdp.send('Target.activateTarget',{targetId:id});
+    const trustedHidden=(after)=>page.waitForFunction(after=>window.__npcPCM.visibility
+      .find(e=>e.index>=after && e.hidden && e.trusted),after,{timeout:2000,polling:30})
+      .then(h=>h.jsonValue(),()=>null);
+    const peak=async(from,to=null)=>page.evaluate(({from,to})=>{
+      const A=window.__npcPCM, inside=b=>b.t>=from&&(to===null||b.t<=to);
+      const voice=A.blocks.filter(inside), mix=A.mix.filter(inside);
+      return {
+        voiceFrames:voice.reduce((n,b)=>n+b.data.length,0),
+        voicePeak:voice.reduce((p,b)=>b.data.reduce((q,x)=>Math.max(q,Math.abs(x)),p),0),
+        mixFrames:mix.reduce((n,b)=>n+b.dataLength,0),
+        mixPeak:mix.reduce((p,b)=>Math.max(p,b.peak),0)
+      };
+    },{from,to});
+    try{
+      try{
+        gameCdp=await context.newCDPSession(page);
+        await gameCdp.send('Emulation.setFocusEmulationEnabled',{enabled:false});
+        info=(await gameCdp.send('Target.getTargetInfo')).targetInfo;
+        w=await gameCdp.send('Browser.getWindowForTarget',{targetId:info.targetId});
+        const pageCreated=context.waitForEvent('page',{timeout:3000});
+        // Attach a rejection handler immediately in case target creation fails.
+        pageCreated.catch(()=>{});
+        ({targetId}=await gameCdp.send('Target.createTarget',{url:'about:blank',
+          browserContextId:info.browserContextId,background:true,newWindow:false}));
+        front=await pageCreated;
+        const frontCdp=await context.newCDPSession(front);
+        await frontCdp.send('Emulation.setFocusEmulationEnabled',{enabled:false});
+        frontWindow=await gameCdp.send('Browser.getWindowForTarget',{targetId});
+        await frontCdp.detach();
+      }catch(e){nativeReport.reason='Native tab setup unavailable: '+e.message;}
+      if(!nativeReport.reason && frontWindow.windowId!==w.windowId)
+        nativeReport.reason='Other tab not created in the same native window';
+      for(let i=0;front && w?.windowId===frontWindow?.windowId && i<3 && nativeReport.status!=='PASS';i++){
+        const a={attempt:i+1};nativeReport.attempts.push(a);
+        await activate(info.targetId);
+        const foreground=await page.waitForFunction(()=>!document.hidden&&document.hasFocus(),null,{timeout:2000,polling:30}).then(()=>true,()=>false);
+        if(!foreground){nativeReport.reason='Game never received real foreground focus';break;}
+        if(await page.locator('#npcDialogueModal').isVisible())await page.keyboard.press('Escape');
+        const before=await page.evaluate(()=>{
+          const A=window.__npcPCM;A.blocks=[];A.mix=[];A.record=true;
+          return {vis:A.visibility.length,eventCount:A.events.length};
+        });
+        await open(characters[0]);
+        await page.waitForFunction(before=>{
+          const A=window.__npcPCM, audio=foleyCtx?.currentTime;
+          return byId('npcDialogueModal').dataset.typing==='true' &&
+            A.events.slice(before.eventCount).some(e=>e.audioTime<=audio&&e.plannedEnd>audio+.022) &&
+            A.blocks.some(b=>b.data.some(x=>Math.abs(x)>.003));
+        },before,{timeout:3500,polling:7});
+        await activate(targetId);
+        const hidden=await trustedHidden(before.vis);
+        a.hidden=hidden;
+        if(!hidden){nativeReport.reason='No trusted hidden event after activating the other tab';break;}
+        const hadActiveSpeech=await page.evaluate(({before,hidden})=>window.__npcPCM.events
+          .slice(before.eventCount,hidden.eventCount).some(e=>e.line===hidden.line &&
+            e.audioTime<=hidden.audio&&e.plannedEnd>hidden.audio),{before,hidden});
+        a.before=await peak(hidden.audio-.11,hidden.audio);
+        if(!(hidden.typing&&hadActiveSpeech&&a.before.voicePeak>.003&&a.before.mixPeak>.003)){
+          nativeReport.reason='Trusted hide did not interrupt measured, scheduled speech';continue;
+        }
+        await front.waitForTimeout(650);
+        const during=await page.evaluate(()=>({hidden:document.hidden,eventCount:window.__npcPCM.events.length,
+          measuredTime:foleyCtx.currentTime,rate:foleyCtx.sampleRate}));
+        if(!during.hidden){nativeReport.reason='Background interval ended before measurement';continue;}
+        a.hiddenPCM=await peak(hidden.audio+.16,during.measuredTime-.05);
+        if(a.hiddenPCM.voiceFrames<during.rate*.20||a.hiddenPCM.mixFrames<during.rate*.20){
+          nativeReport.reason='Background PCM sampling stalled; silence cannot be proven';continue;
+        }
+        assert.equal(during.eventCount,hidden.eventCount,'trusted hidden tab must schedule no NPC speech');
+        assert(a.hiddenPCM.voicePeak<.00015&&a.hiddenPCM.mixPeak<.00015,'actual voice and destination mix silence while hidden');
+
+        await activate(info.targetId);
+        const h=await page.waitForFunction(i=>window.__npcPCM.visibility.find(e=>e.index>i && !e.hidden && e.trusted),
+          hidden.index,{timeout:2500,polling:30}).then(x=>x.jsonValue(),()=>null);
+        a.shown=h;
+        if(!h){nativeReport.reason='No trusted foreground return event';continue;}
+        await page.waitForTimeout(450);
+        a.resumedPCM=await peak(h.audio+.04);
+        if(a.resumedPCM.voiceFrames<during.rate*.20){nativeReport.reason='Foreground PCM sampling stalled';continue;}
+        assert.equal(await count(),hidden.eventCount,'trusted return must not schedule stale speech');
+        assert(a.resumedPCM.voicePeak<.00015,'trusted return must not replay stale speech PCM');
+        await finished();
+        const nextAt=await page.evaluate(()=>foleyCtx.currentTime);
+        await page.locator('#npcDialogueNext').click();
+        await page.waitForFunction(nextAt=>{
+          const A=window.__npcPCM;
+          return byId('npcDialogueModal').dataset.line==='1' &&
+            A.blocks.some(b=>b.t>nextAt && b.data.some(x=>Math.abs(x)>.003)) &&
+            A.mix.some(b=>b.t>nextAt && b.peak>.003);
+        },nextAt,{timeout:2500,polling:20});
+        a.nextPCM=await peak(nextAt);
+        assert(a.nextPCM.voicePeak>.003&&a.nextPCM.mixPeak>.003,'fresh Next action reaches the destination mix');
+        nativeReport.status='PASS';delete nativeReport.reason;
+      }
+    }catch(e){
+      nativeReport.status='FAIL';nativeReport.reason=e.message;
+      throw e;
+    }finally{
+      if(info)await activate(info.targetId).catch(()=>{});
+      await front?.close().catch(()=>{});
+      await gameCdp?.detach().catch(()=>{});
+      fs.writeFileSync(path.join(dir,'native-hidden-tab.json'),JSON.stringify(nativeReport,null,2)+'\n');
+      console.log(JSON.stringify(nativeReport));
     }
-    if(native){
-      const hiddenCount=await count();await page.waitForTimeout(500);
-      assert.equal(await count(),hiddenCount,'hidden tab schedules no subsequent voice');
-      if(window)await session.send('Browser.setWindowBounds',{windowId:window.windowId,bounds:{windowState:'normal'}}).catch(()=>{});
-      await page.bringToFront();await page.waitForFunction(()=>!document.hidden);
-      const resumeCount=await count();await page.waitForTimeout(240);
-      assert.equal(await count(),resumeCount,'natural visibility resume does not replay the canceled line');
-    }
-    if(window)await session.send('Browser.setWindowBounds',{windowId:window.windowId,bounds:{windowState:'normal'}}).catch(()=>{});
-    await session.detach();
-    console.log(JSON.stringify({kind:'cancellation',skipPeak,accentPeak,nativeHiddenTabVerified:native}));
-  }finally{await front.close();}
+    if(nativeReport.status!=='PASS')throw Error('Native audio gate '+nativeReport.status+': '+nativeReport.reason);
+  }else console.log(JSON.stringify(nativeReport));
   // This separate test exercises the real event handler through a clearly
   // simulated visibility event. It is not proof of the OS/tab delivery seam.
   await page.bringToFront();
-  await page.keyboard.press('Escape');
+  if(await page.locator('#npcDialogueModal').isVisible())await page.keyboard.press('Escape');
   await open(characters[0]);
   await page.waitForFunction(()=>byId('npcDialogueLine').textContent.length>=4);
   await page.evaluate(()=>{
@@ -178,15 +292,18 @@ session(async({page,act,snapshot,dir})=>{
   const cutoff=await count();
   await record();await page.waitForTimeout(235);
   assert.equal(await count(),cutoff,'visibility handler stops text-driven voices while hidden');
-  const invisiblePeak=await page.evaluate(()=>{
+  const invisible=await page.evaluate(()=>{
     const A=window.__npcPCM;A.record=false;
-    const peak=A.blocks.slice(-10).flatMap(x=>x.data).reduce((p,x)=>Math.max(p,Math.abs(x)),0);
+    const samples=A.blocks.slice(-10).flatMap(x=>x.data);
     A.simulateVisibility(false);
-    return peak;
+    return {frames:samples.length,peak:samples.reduce((p,x)=>Math.max(p,Math.abs(x)),0)};
   });
   await page.waitForTimeout(235);
   assert.equal(await count(),cutoff,'showing the same simulated hidden line does not replay stale voice');
-  assert(invisiblePeak<.00015,'simulated hide silences native speech PCM');
-  console.log(JSON.stringify({kind:'synthetic-only-visibility-handler',invisiblePeak}));
+  assert(invisible.frames>=3*512&&invisible.peak<.00015,'simulated hide has measured silent speech PCM');
+  console.log(JSON.stringify({kind:'synthetic-only-visibility-handler',...invisible}));
   console.log('PASS actual glyph-paced NPC PCM, skip, Escape, mute, unmute and synthetic handler cancellation.');
-},{multiPage:true,bundle:process.env.VOICE_BUNDLE}).catch(e=>{console.error(e);process.exitCode=1});
+},{multiPage:true,bundle:process.env.VOICE_BUNDLE,launch:nativeRequested ? {
+  headless:!headed,
+  ignoreDefaultArgs:['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling'],
+} : undefined}).catch(e=>{console.error(e);process.exitCode=1});
