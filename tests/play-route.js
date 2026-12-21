@@ -30,10 +30,11 @@ session(async({act,page,snapshot,stage,confirm,shot})=>{
   const energy=async(before,after,spent)=>{
     // Natural idle recovery is part of the game: only permit +1 for each
     // elapsed 12s since the recorded rest frontier, never an arbitrary gain.
-    const now=await page.evaluate(()=>Date.now()), rest=before.village.restAt;
+    const [now,cap]=await page.evaluate(()=>[Date.now(),economy.maxEnergy(state.village)]), rest=before.village.restAt;
     const restored=rest>0?Math.max(0,Math.floor((now-rest)/12000)):0;
     const floor=before.village.energy-spent;
-    confirm(after.village.energy>=floor && after.village.energy<=floor+restored,true,
+    const ceiling=Math.min(cap,before.village.energy+restored)-spent;
+    confirm(after.village.energy>=floor && after.village.energy<=ceiling,true,
       'Energy changes only by the intended action cost and elapsed natural recovery');
   };
   const at=(p,x,z,r=.2)=>Math.hypot(p[0]-x,p[1]-z)<r;

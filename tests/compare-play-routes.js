@@ -17,7 +17,7 @@ const normalize=(run,mode)=>{
   });
 };
 const totals=arr=>({
-  planned:arr.length,reached:arr.filter(x=>x.status!=='NOT_RUN').length,
+  planned:arr.length,entered:arr.filter(x=>x.status!=='NOT_RUN').length,
   pass:arr.filter(x=>x.status==='PASS').length,
   fixture:arr.filter(x=>x.status==='FIXTURE').length,
   unreached:arr.filter(x=>x.status==='UNREACHED').length,
@@ -47,13 +47,14 @@ const rows=modes.map(mode=>{
 });
 for(const side of ['before','after'])assert.equal(new Set(rows.map(x=>x[side].bundle)).size,1,'Use one pinned '+side+' product bundle across all modes');
 assert.equal(new Set(rows.map(x=>x.harness)).size,1,'Do not combine different harness revisions');
+assert.notEqual(rows[0].before.bundle,rows[0].after.bundle,'Product A/B requires two different pinned bundles');
 const result={protocol:'same test code / authored Day 1 on fresh browser storage / one run per mode and variant',
   caveat:'Timing is one wall-clock observation including UI waits and evidence capture. It is not a performance claim.',
   rows,iterations:iterationLog?JSON.parse(fs.readFileSync(iterationLog)):[]};
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const meter=(n,max)=>'<meter min="0" max="'+max+'" value="'+n+'"></meter> '+n+'/'+max;
 const summaries=rows.map(r=>{
-  const cols=['pass','reached','fixture','unreached','product','unclassified','notRun'];
+  const cols=['pass','entered','fixture','unreached','product','unclassified','notRun'];
   return '<tr><th>'+esc(r.mode)+'</th><td>'+cols.map(c=>esc(c)+': '+meter(r.before.totals[c],r.before.totals.planned)).join('<br>')+'</td><td>'+
     cols.map(c=>esc(c)+': '+meter(r.after.totals[c],r.after.totals.planned)).join('<br>')+'</td></tr>';
 }).join('');
