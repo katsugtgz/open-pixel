@@ -58,15 +58,18 @@ const summaries=rows.map(r=>{
   return '<tr><th>'+esc(r.mode)+'</th><td>'+cols.map(c=>esc(c)+': '+meter(r.before.totals[c],r.before.totals.planned)).join('<br>')+'</td><td>'+
     cols.map(c=>esc(c)+': '+meter(r.after.totals[c],r.after.totals.planned)).join('<br>')+'</td></tr>';
 }).join('');
+const duration=(c,i)=>c.comparable
+  ? '<meter min="0" max="'+Math.max(...c.pairedMs,1)+'" value="'+c.pairedMs[i]+'"></meter> '+c.pairedMs[i]+' ms'
+  : '';
 const durations=rows.flatMap(r=>r.checkpoints.map(c=>'<tr><td>'+esc(r.mode)+'</td><th>'+esc(c.name)+'</th><td>'+
-  esc(c.before.status)+(c.comparable?' · '+c.pairedMs[0]+' ms':'')+'</td><td>'+esc(c.after.status)+(c.comparable?' · '+c.pairedMs[1]+' ms':'')+'</td></tr>')).join('');
+  esc(c.before.status)+' '+duration(c,0)+'</td><td>'+esc(c.after.status)+' '+duration(c,1)+'</td></tr>')).join('');
 const history=result.iterations.map(x=>'<li><strong>'+esc(x.mode)+'</strong> '+esc(x.diagnosis)+' → '+esc(x.adjustment)+' → '+esc(x.rerun)+'</li>').join('');
 const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Skyhaven route A/B</title>'
   +'<style>body{font:16px system-ui;margin:2rem auto;padding:0 1rem;max-width:960px;color:#e8eee9;background:#13251e}table{border-collapse:collapse;width:100%;margin:1rem 0}td,th{border-bottom:1px solid #76927d;padding:.5rem;text-align:left;vertical-align:top}code{overflow-wrap:anywhere}meter{width:7em}</style>'
   +'<h1>Skyhaven route A/B</h1><p>'+esc(result.protocol)+'</p><p>'+esc(result.caveat)+'</p>'
   +'<p>Before <code>'+esc(rows[0].before.label)+' · '+esc(rows[0].before.bundle)+'</code><br>After <code>'+esc(rows[0].after.label)+' · '+esc(rows[0].after.bundle)+'</code><br>Harness <code>'+esc(rows[0].harness)+'</code></p>'
   +'<h2>Coverage by control mode</h2><table><tr><th>Mode</th><th>Before</th><th>After</th></tr>'+summaries+'</table>'
-  +'<h2>Paired checkpoint durations</h2><p>Durations are shown only where both identical checkpoints passed.</p><table><tr><th>Mode</th><th>Checkpoint</th><th>Before</th><th>After</th></tr>'+durations+'</table>'
+  +'<h2>Paired checkpoint durations</h2><p>Durations appear only where both identical checkpoints passed. Each pair uses its own shared scale.</p><table><tr><th>Mode</th><th>Checkpoint</th><th>Before</th><th>After</th></tr>'+durations+'</table>'
   +'<h2>Diagnosed adjustments</h2><ul>'+history+'</ul><h2>Out of scope</h2><ul>'+rows[0].uncovered.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></html>';
 fs.mkdirSync(out,{recursive:true});
 fs.writeFileSync(path.join(out,'compare.json'),JSON.stringify(result,null,2)+'\n');
