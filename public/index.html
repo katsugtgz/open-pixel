@@ -1775,6 +1775,10 @@ body:has(#cancelPlacement:not(.hidden)) #farmingHotbar,body.zen-hud :is(#hudTopC
 /* Keep Cloudroot actions in the opposite lane from the optional movement pad. */
 body.pad :is(#reserveNav,#boardCloudroot){left:8px;right:auto;max-width:min(174px,calc(100vw - 142px))}
 body.pad #reserveNav{max-height:calc(100dvh - 160px);overflow-y:auto}
+
+/* The lift briefly covers the cross-region cut; no scene stills are used. */
+#cloudrootLiftCurtain{position:fixed;inset:0;z-index:90;background:#172535;touch-action:none}
+#cloudrootLiftCurtain[hidden]{display:none}
 </style>
   <style>#villageButton {
   position: relative;
@@ -6492,6 +6496,11 @@ body:has(#npcDialogueModal[open][data-mode=delivery]) #villageModal { visibility
       });
     }
 
+    function nextComboReward() {
+      const n = state.comboCount + 1;
+      return n >= 3 ? Math.min(15,n * 2) : 0;
+    }
+
     function registerCombo() {
       state.comboCount += 1;
       state.comboTimer = 2.8;
@@ -6500,7 +6509,6 @@ body:has(#npcDialogueModal[open][data-mode=delivery]) #villageModal { visibility
         badge.textContent = `COMBO x${state.comboCount}!`;
         badge.classList.remove("hidden");
       }
-      return state.comboCount >= 3 ? Math.min(15, state.comboCount * 2) : 0;
     }
 
     function addCozyXp(amount) {
@@ -6508,8 +6516,8 @@ body:has(#npcDialogueModal[open][data-mode=delivery]) #villageModal { visibility
       while (state.cozyXp >= 100) {
         state.cozyXp -= 100;
         state.cozyLevel += 1;
-        state.gold += 35;
-        showToast(`Cozy Level Up! Lv.${state.cozyLevel} ♥ (+35G)`, "heart");
+        const credited = economy.creditWorld(state,{gold:35});
+        showToast(`Cozy Level Up! Lv.${state.cozyLevel} ♥${credited ? " (+35G)" : ""}`, "heart");
       }
       updateHud();
     }
@@ -7004,7 +7012,10 @@ body:has(#npcDialogueModal[open][data-mode=delivery]) #villageModal { visibility
         if (tree.felled || !tree.root.parent || !resourceToolReady(tree)) return;
         swingFarmerTool("axe", tree.x, tree.z, 0xfef08a, "cleave", () => {
           if (tree.felled || !tree.root.parent || !resourceToolReady(tree)) return;
-          if(!work(3,"wood",5)) return;
+          const accepted = tree.hp === 1
+            ? workForReward(3,"wood",5,{gold:15,item:"wood",quantity:3})
+            : work(3,"wood",5);
+          if(!accepted) return;
           playSfx("chop");
           tree.hp -= 1;
           focusResource(tree);
@@ -7061,8 +7072,6 @@ body:has(#npcDialogueModal[open][data-mode=delivery]) #villageModal { visibility
               }
             });
 
-            state.wood += 3;
-            state.gold += 15;
             state.treesChopped += 1;
             state.village.feats.chop++;
             // 3 physical 3D Oak Wood Logs pop out & bounce on the grass!
@@ -7086,7 +7095,11 @@ body:has(#npcDialogueModal[open][data-mode=delivery]) #villageModal { visibility
         if (ore.mined || !ore.group.parent || !resourceToolReady(ore)) return;
         swingFarmerTool("pickaxe", ore.x, ore.z, 0x38bdf8, "cleave", () => {
           if (ore.mined || !ore.group.parent || !resourceToolReady(ore)) return;
-          if(!work(state.village.story.flint>=2?2:4,"ore",8)) return;
+          const cost = state.village.story.flint>=2?2:4;
+          const accepted = ore.hp === 1
+            ? workForReward(cost,"ore",8,{gold:25,item:"ore",quantity:2})
+            : work(cost,"ore",8);
+          if(!accepted) return;
           playSfx("mine");
           ore.hp -= 1;
           focusResource(ore);
@@ -7111,8 +7124,6 @@ body:has(#npcDialogueModal[open][data-mode=delivery]) #villageModal { visibility
             triggerCameraImpulse(0.18);
             spawnPooledBurst(ore.x, oy + 0.6, ore.z, 0x7dd3fc, 16);
 
-            state.ore += 2;
-            state.gold += 25;
             state.oresMined += 1;
             state.village.feats.mine++;
             // Physical bouncing Crystal Ore & Coin pickups!
@@ -7280,11 +7291,10 @@ body:has(#npcDialogueModal[open][data-mode=delivery]) #villageModal { visibility
         if (tool === "sprinkler") {
           if (plot.hasSprinkler) return;
           if (plot.cropType) { showToast("Choose an empty plot first.", "sprinkler"); return; }
-          if (state.gold < 60) {
+          if (!economy.trade(state,{},-60)) {
             if (!isBrushDrag) showToast("Need 60G for an Auto-Sprinkler!", "coin");
             return;
           }
-          state.gold -= 60;
           plot.hasSprinkler = true;
           plot.status = "tilled";
           plot.cropType = null;
@@ -7295,8 +7305,8 @@ body:has(#npcDialogueModal[open][data-mode=delivery]) #villageModal { visibility
           addCozyXp(25, "Awesome! Sprinklers auto-water 3×3 neighbors every morning.");
         } else if (tool === "hoe") {
           if (plot.hasSprinkler) {
+            if (!economy.creditWorld(state,{gold:30})) return;
             plot.hasSprinkler = false;
-            state.gold += 30;
             refreshPlotVisual(plot, true);
             showToast("Removed Sprinkler (+30G refund)", "hoe");
             updateHud();
@@ -7320,8 +7330,7 @@ body:has(#npcDialogueModal[open][data-mode=delivery]) #villageModal { visibility
             if (!isBrushDrag) showToast(`Not enough gold (${info.cost}G)! Sell goods at the Village.`, "coin");
             return;
           }
-          if(!work(2,"farm",2)) return;
-          economy.command(state, "sow", cropKey, state.day);
+          if(!plantWithWork(cropKey)) return;
           plot.status = "planted";
           plot.cropType = cropKey;
           plot.stage = 0;
@@ -7348,10 +7357,10 @@ body:has(#npcDialogueModal[open][data-mode=delivery]) #villageModal { visibility
         } else if (tool === "harvest") {
           if (plot.status !== "ripe") return;
           const info = CROPS[plot.cropType] || CROPS.wheat;
-          if(!work(1,"farm",6)) return;
-          const count=storeCrop(plot);
-          const comboBonus = registerCombo();
-          state.gold += comboBonus;
+          const comboBonus=nextComboReward();
+          const count=storeCrop(plot,comboBonus);
+          if(!count) return;
+          registerCombo();
           if (!isBrushDrag) spawnPhysicalWorldDrop(plot.cropType, plot.x, 0.85, plot.z, "harvestHudBox", 0);
           state.harvested += 1;
 
@@ -7448,8 +7457,8 @@ body:has(#npcDialogueModal[open][data-mode=delivery]) #villageModal { visibility
           spawnFloatingWorldText("♥",animal.x,getTerrainHeight(animal.x,animal.z)+1.35,animal.z,"#ff9ccc");
           return;
         }
+        if (!economy.creditWorld(state,{gold:animal.reward})) return;
         animal.lastGift=state.day;
-        state.gold += animal.reward;
         state.animalsPetted += 1;
         spawnFloatingWorldText(`♥ +${animal.reward}G`, animal.x, getTerrainHeight(animal.x, animal.z) + 1.35, animal.z, "#f9a8d4");
         if (screenX && screenY) spawnFlyingHudIcon(ASSETS.coin, screenX, screenY, "goldHudBox");
@@ -7459,10 +7468,11 @@ body:has(#npcDialogueModal[open][data-mode=delivery]) #villageModal { visibility
     }
 
     function awardWorldForage(node, screenX, screenY) {
-      if (!node.ready || !node.group.parent || !work(2,"farm",3)) return;
+      if (!node.ready || !node.group.parent) return;
       const honey=node.type==="beehive", item=honey?"honey":"mushroom";
+      const destination=workForReward(2,"farm",3,{item,quantity:1});
+      if (!destination) return;
       startResourceCooldown(node);
-      const destination=economy.change(state,item,1);
       state.harvested += 1;
       const y=getTerrainHeight(node.x,node.z);
       if(honey){
@@ -7522,9 +7532,9 @@ body:has(#npcDialogueModal[open][data-mode=delivery]) #villageModal { visibility
             showToast("Daily Sky Chest refills tomorrow morning! ☀️", "chest");
             return;
           }
+          if (!economy.creditWorld(state,{gold:node.reward})) return;
           node.ready = false;
           if (node.badge) node.badge.visible = false;
-          state.gold += node.reward;
           playSfx("chest");
           gsap.fromTo(node.sprite.scale, { x: 1.35, y: 0.8 }, { x: 1.15, y: 1.15, duration: 0.35, ease: "elastic.out(1.3, 0.4)" });
           spawnPhysicalWorldDrop("coin", node.x, getTerrainHeight(node.x, node.z) + 0.8, node.z, "goldHudBox", 60);
@@ -8337,6 +8347,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
     }
 
     function moveFarmerByKeyboard(dt) {
+      if (cloudroot.transitioning()) return;
       let mx = 0;
       let mz = 0;
       let my = 0;
@@ -9063,7 +9074,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         pointerMode = "none";
         brushedPlotsThisStroke.clear();
 
-        if (!wasOrbitClick || state.remotionOpen) return;
+        if (!wasOrbitClick || state.remotionOpen || cloudroot.transitioning()) return;
         // Handle Active 3D Engine Prefab Placement / Crafted Structure Placement / Bulldoze!
         if (state.pendingPlacement) {
           const mode = state.pendingPlacement;
@@ -9107,14 +9118,14 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
             const pz = Number(th[0].point.z.toFixed(2));
             if (mode.fromCraft) {
               const recipe = CRAFT_RECIPES.find(r=>r.id===mode.prefabId);
-              if (!recipe || state.gold<recipe.gold || state.wood<recipe.wood || state.ore<recipe.ore) {
+              const materials = {};
+              if (recipe?.wood) materials.wood=recipe.wood;
+              if (recipe?.ore) materials.ore=recipe.ore;
+              if (!recipe || !economy.trade(state,materials,-recipe.gold)) {
                 cancelCraft();
                 showToast("Insufficient materials", "workbench");
                 return;
               }
-              state.gold-=recipe.gold;
-              state.wood-=recipe.wood;
-              state.ore-=recipe.ore;
               cancelCraft();
             }
             const cid = "ent_" + Date.now() + "_" + Math.floor(Math.random() * 999);
@@ -9244,7 +9255,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       };
       window.addEventListener("keydown", (e) => {
         if (e.target && e.target.tagName === "INPUT") return;
-        if (e.altKey || e.ctrlKey || e.metaKey || hasDialog()) return;
+        if (e.altKey || e.ctrlKey || e.metaKey || hasDialog() || cloudroot.transitioning()) return;
         if (e.repeat && !["KeyW","KeyA","KeyS","KeyD"].includes(e.code)) return;
         if (e.code === "KeyV" || e.code === "KeyI") {openVillage(e.code==="KeyI"?"bag":"stories");return;}
         if (e.code === "KeyH") { setZenHud(!document.body.classList.contains("zen-hud")); return; }
@@ -9516,7 +9527,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       // Escape / M Shortcut for Zen Exit, Modal Close, or Game Menu Toggle
       window.addEventListener("keydown", (e) => {
         if (e.target && e.target.tagName === "INPUT" && e.code!=="Escape") return;
-        if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || cloudroot.transitioning()) return;
         if (e.code === "Escape") {
           pendingPlots.length = 0;
           if(cancelHandGather())return;
@@ -9673,9 +9684,10 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
             btn.addEventListener("click", () => {
               if(state.claimedQuests[q.id] || q.progressFn()<q.target) return;
               ensureAudio();
+              const reward = q.rewardWood
+                ? {gold:q.rewardGold,item:"wood",quantity:q.rewardWood} : {gold:q.rewardGold};
+              if (!economy.creditWorld(state,reward)) return;
               state.claimedQuests[q.id] = true;
-              state.gold += q.rewardGold;
-              state.wood += q.rewardWood;
               playSfx("quest_claim");
               addCozyXp(q.rewardXp, `Completed: ${q.title}!`);
               showToast(`Quest Claimed: +${q.rewardGold}G!`, "questScroll");
@@ -11017,11 +11029,14 @@ const cloudroot = (() => {
   const isTerrain=origin=>isles.includes(origin)||bridges.includes(origin);
   const title='Cloudroot Reserve';
   const destination=(key)=>({grove:'Timber Grove',glade:'Honeycap Glade',ridge:'Prism Ridge',dock:'Skyhaven lift'})[key];
-  let nav, accessibleBoard, homePort;
+  let nav, accessibleBoard, homePort, curtain;
+  let liftCrossing=false;
+  const transitioning=()=>liftCrossing;
   function offerBoard(offer){if(accessibleBoard)accessibleBoard.hidden=!offer||inside();}
+  const frame=(x,z,distance,azimuth)=>({targetX:x,targetY:.85,targetZ:z,azimuth,polar:.92,distance});
   const focus=(x,z,dist=11.9,azimuth=.18)=>{
     gsap.killTweensOf(camState);
-    Object.assign(camState,{targetX:x,targetY:.85,targetZ:z,azimuth,polar:.92,distance:dist});
+    Object.assign(camState,frame(x,z,dist,azimuth));
     updateCameraFromState();
   };
   function view(){
@@ -11032,23 +11047,49 @@ const cloudroot = (() => {
     for(const b of document.querySelectorAll('.cam-preset-btn'))b.classList.remove('active-tool');
   }
   function enter(node){
-    if(hasDialog()||activeCast||mailFlight||state.pendingPlacement||inWorld(node.x)!==inside())return;
+    if(liftCrossing||hasDialog()||activeCast||mailFlight||state.pendingPlacement||inWorld(node.x)!==inside())return;
     const outward=!inside();
     const [x,z]=outward?[50.8,4.45]:homeLanding;
-    pendingPlots.length=0; queuedWalk=null; clearMovement();resourceHover=resourceFocus=null;
-    walkFarmerSmart(x,z,'farmerIdle',()=>{
-      // Look across the lift platform on return, not through the oak canopy.
-      view();focus(x,z,11.9,outward ? .18 : -1.25);targetHint(null);playSfx('chest');updateHud();
-      showToast(outward?'Cloudroot Reserve · Timber west, ore east. Follow the signposts.':'Home again · Your gathered materials are in your inventory.',outward?'woodLog':'crestEmblem');
-    },true);
+    if(!isWalkable(x,z))return;
+    const azimuth=outward?.18:-1.25; // At Home, look across the lift, not through the oak.
+    const landing=frame(x,z,11.9,azimuth);
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    pendingPlots.length=0;queuedWalk=null;clearMovement();resourceHover=resourceFocus=null;
+    function land(){
+      walkFarmerSmart(x,z,'farmerIdle',()=>{
+        view();
+        // Cut only while the old scene is covered, then ease the new frame locally.
+        Object.assign(camState,reduced?landing:frame(x+.65,z-.55,14.7,azimuth));
+        updateCameraFromState();
+        targetHint(null);playSfx('chest');updateHud();
+        showToast(outward?'Cloudroot Reserve · Timber west, ore east. Follow the signposts.':'Home again · Your gathered materials are in your inventory.',outward?'woodLog':'crestEmblem');
+      },true);
+    }
+    gsap.killTweensOf(camState);
+    if(reduced){land();return;}
+    liftCrossing=true;
+    curtain.style.opacity='0';
+    curtain.hidden=false;
+    const transition=gsap.timeline({onComplete:()=>{
+      curtain.hidden=true;
+      clearMovement();
+      liftCrossing=false;
+    }});
+    transition.to(curtain,{opacity:1,duration:.14,ease:'sine.inOut'},0)
+      .to(camState,{distance:Math.min(82,camState.distance+.75),duration:.14,ease:'power2.in',onUpdate:updateCameraFromState},0)
+      .call(land,[],.14)
+      .to(camState,{...landing,duration:.45,ease:'power2.out',onUpdate:updateCameraFromState},.15)
+      .to(curtain,{opacity:0,duration:.31,ease:'sine.inOut'},.235);
   }
   function approachFromHome(){
-    if(homePort&&!inside()&&!hasDialog()&&!state.pendingPlacement&&!activeCast&&!mailFlight&&
+    if(!liftCrossing&&homePort&&!inside()&&!hasDialog()&&!state.pendingPlacement&&!activeCast&&!mailFlight&&
         !journey.active&&!cottageRoom.active&&!quarryRoom.active&&!district.current){
       interactWithNode(homePort);
     }
   }
   function ui(){
+    curtain=document.createElement('div');curtain.id='cloudrootLiftCurtain';curtain.hidden=true;
+    curtain.setAttribute('aria-hidden','true');document.body.appendChild(curtain);
     nav=document.createElement('details');nav.id='reserveNav';nav.hidden=true;
     nav.innerHTML='<summary>Cloudroot trail map</summary><nav aria-label="Walk the Cloudroot trails">'+
       Object.keys(stops).map(key=>'<button type="button" data-reserve-way="'+key+'">'+destination(key)+'</button>').join('')+
@@ -11202,7 +11243,7 @@ const cloudroot = (() => {
     reserveArt.mount(group,addWorldProp);
     port(group,...home,true);port(group,...dock,false);ui();
   }
-  return {isles,bridges,inWorld,inside,cameraX,isTerrain,save,valid,restore,enter,build,offerBoard,approachFromHome};
+  return {isles,bridges,inWorld,inside,cameraX,isTerrain,transitioning,save,valid,restore,enter,build,offerBoard,approachFromHome};
 })();
 
 </script>
@@ -11642,14 +11683,14 @@ function buildOuterIsles({addWorldProp, addOreBoulder, addVoxelTree}) {
 }
 
 function collectOuterRelic(node) {
-  node.ready = false;
-  node.group.visible = false;
-  const claimed = worldNodes.filter(n=>n.type==='relic' && !n.ready).length;
+  if (!node.ready) return;
+  const claimed = 1+worldNodes.filter(n=>n.type==='relic' && !n.ready).length;
   const complete = claimed === 3;
   const reward = complete ? 95 : 20;
-  state.gold += reward;
+  if (!economy.creditWorld(state,complete ? {gold:reward,item:'ore',quantity:2} : {gold:reward})) return;
+  node.ready = false;
+  node.group.visible = false;
   state.harvested++;
-  if (complete) state.ore += 2;
   const y = getTerrainHeight(node.x,node.z);
   playSfx(complete ? 'chest' : 'harvest');
   spawnPooledBurst(node.x,y+.85,node.z,0xffc345,14);
@@ -11797,6 +11838,13 @@ function approachPier(node) {
   const water = node.castWater ? new THREE.Vector3(...node.castWater) : node.lagoon ? new THREE.Vector3(22.95,.68,20.16) : new THREE.Vector3(.33,.4,4.94);
   const [sx,sz] = node.castStand || [node.x,node.z + (node.lagoon ? .85 : -.55)];
   walkFarmerSmart(sx, sz, 'farmerIdle', () => {
+    // Lock the species when the hook leaves the rod, even if the sky cycles
+    // before the reel animation finishes.
+    const species = pierCatch(node.lagoon);
+    if (!economy.canCreditWorld(state,{item:species,quantity:1})) {
+      showToast('No room for this catch.','chest',true);
+      return;
+    }
     if (!work(4, 'farm', 3)) return;
     if (!fishingRig) fishingRig = buildFishingRig();
     const f = farmerObj;
@@ -11810,9 +11858,6 @@ function approachPier(node) {
       f.spriteMat.map = orientedArt('farmerTorso', f.facing < 0);
     }
     node.sprite.visible = false;
-    // Lock the species when the hook leaves the rod, even if the sky cycles
-    // before the reel animation finishes.
-    const species = pierCatch(node.lagoon);
     const bite = rainyPier() ? 1.35+Math.random()*.35 : 1.75+Math.random()*.65;
     activeCast = {node, water, forward, species, time:0, bite, phase:'cast'};
     fishingRig.fish.material.map = SPRITE_TEX[species];
@@ -11936,7 +11981,12 @@ function tickFishing(dt) {
   reelButton.hidden = true;
   c.node.sprite.visible = true;
   const name = economy.items[c.species].name;
-  const destination = economy.change(state,c.species,1);
+  const destination = economy.creditWorld(state,{item:c.species,quantity:1});
+  if (!destination) {
+    showToast('No room for this catch.','chest',true);
+    finishFarmerAction();
+    return;
+  }
   state.harvested++;
   spawnFloatingWorldText('+1 '+name, bob.x,bob.y,bob.z,'#7dd3fc');
   bob.add(islandGroup.position).project(camera);
@@ -12149,6 +12199,34 @@ function createEconomy(crops) {
     s.gold += reward;
     return true;
   }
+  // A world pickup is a single gold/item award, optionally paid for in energy.
+  // Plan both destinations before spending or writing either balance.
+  function worldCreditPlan(s,{gold=0,item,quantity=0}) {
+    if (!count(gold) || (gold && !canPay(s,gold))) return;
+    const stock = item === undefined ? null : positive(quantity) && stockChange(s,item,quantity);
+    if (item === undefined ? quantity !== 0 : !stock) return;
+    if (!gold && !stock) return;
+    return {gold,stock,item};
+  }
+  const canCreditWorld = (s, reward) => !!worldCreditPlan(s,reward);
+  function creditWorld(s,reward,cost=0,now=Date.now()) {
+    const plan = worldCreditPlan(s,reward);
+    if (!plan || !count(cost) || (cost && !spend(s.village,cost,now))) return;
+    if (plan.gold) s.gold += plan.gold;
+    if (plan.stock) plan.stock.bucket[plan.item] = plan.stock.after;
+    return plan.stock?.where ?? true;
+  }
+  function plant(s,key,day,cost=0,now=Date.now()) {
+    const v = s.village;
+    if (day !== s.day || !Object.hasOwn(crops,key) || !count(cost)) return;
+    const packed = v.seeds && Object.hasOwn(v.seeds,key) ? v.seeds[key] : 0;
+    const price = crops[key].cost;
+    if (!count(packed) || packed > 2 || (!packed && (!positive(price) || !canPay(s,-price)))) return;
+    if (cost && !spend(v,cost,now)) return;
+    if (packed) v.seeds[key]--;
+    else s.gold -= price;
+    return true;
+  }
   const seasons = [
     { name: 'Blossom', crop: 'popberry', row: 1 },
     { name: 'Suncrest', crop: 'sunflower', row: 2 },
@@ -12286,9 +12364,10 @@ function createEconomy(crops) {
     v.restAt = v.energy === maxEnergy(v) ? 0 : v.restAt + gain * 12000;
     return true;
   }
+  const canSpend = (v,n,now) => positive(n) && count(now) && validEnergy(v) &&
+    Math.min(maxEnergy(v),v.energy+restGain(v,now)) >= n;
   function spend(v, n, now) {
-    if (!positive(n) || !count(now) || !validEnergy(v) ||
-        Math.min(maxEnergy(v),v.energy+restGain(v,now)) < n) return false;
+    if (!canSpend(v,n,now)) return false;
     recover(v,now);
     v.energy -= n;
     if (!v.restAt) v.restAt = now;
@@ -12324,15 +12403,7 @@ function createEconomy(crops) {
       v.seedDay = s.day;
       return item.name + ' · Pouch filled to 2 seeds';
     }
-    if (action === 'sow' && ref === s.day && Object.hasOwn(crops, key)) {
-      const packed = v.seeds && Object.hasOwn(v.seeds,key) ? v.seeds[key] : 0;
-      const price = crops[key].cost;
-      if (!count(packed) || packed > 2) return;
-      if (packed) v.seeds[key]--;
-      else if (positive(price) && canPay(s,-price)) s.gold -= price;
-      else return;
-      return true;
-    }
+    if (action === 'sow') return plant(s,key,ref);
     if (action === 'age' && ref === s.day && !v.cellarDue && key === 'wine' && trade(s, { wine: 1 }, 0)) {
       v.cellarDue = s.day + 1;
       return cellarLabel(s);
@@ -12524,6 +12595,7 @@ function createEconomy(crops) {
     stock,
     has,
     change,
+    canCreditWorld, creditWorld, plant, canSpend, trade,
     season,
     cellarLabel,
     commission,
@@ -12718,11 +12790,17 @@ function marketHud() {
     badge.classList.toggle('packedSeed', !!count);
   }
 }
-function work(cost, skill, amount = 0) {
+function work(cost, skill, amount = 0, settle) {
   const v = state.village;
   if (skill && economy.level(v, skill) >= 3) cost = Math.max(1, cost - 1);
-  if (!economy.spend(v, cost, Date.now())) {
+  const now = Date.now();
+  if (!economy.canSpend(v,cost,now)) {
     showToast('Low energy · Eat from your bag, visit the fire or rest until tomorrow.', 'heart');
+    return false;
+  }
+  const result = settle ? settle(cost,now) : economy.spend(v,cost,now);
+  if (!result) {
+    showToast('Could not complete this action. Check your bag or supplies.','chest',true);
     return false;
   }
   if (amount) {
@@ -12731,15 +12809,22 @@ function work(cost, skill, amount = 0) {
     if (economy.level(v, skill) > prev)
       showToast(economy.professions[skill] + ' level ' + economy.level(v, skill) + '!', 'crestEmblem');
   }
-  return true;
+  return result;
 }
-function storeCrop(plot) {
+function workForReward(cost,skill,amount,reward) {
+  return work(cost,skill,amount,(energy,now)=>economy.creditWorld(state,reward,energy,now));
+}
+function plantWithWork(key) {
+  return work(2,'farm',2,(energy,now)=>economy.plant(state,key,state.day,energy,now));
+}
+function storeCrop(plot, comboBonus) {
   const v = state.village,
     key = plot.cropType;
   const season = economy.season(state.day);
   const bonus = plot.row === season.row && key === season.crop;
   const n = bonus || (v.upgrades.beds && plot.row === 4) ? 2 : 1;
-  const location = economy.change(state, key, n);
+  const location = workForReward(1,'farm',6,{item:key,quantity:n,gold:comboBonus});
+  if (!location) return;
   if (location === 'chest') showToast('Bag full · Crop sent to your home chest.', key);
   v.feats.harvest++;
   if (location === 'bag' && v.feats.harvest === 1)
@@ -14659,10 +14744,10 @@ const beacon = (() => {
       byId('beaconTree').textContent = tree || 'Open';
       byId('beaconCrystal').textContent = crystal || 'Open';
       byId('beaconRoster').textContent = 'Room ' + s.room + ' · ' + roster.join(' / ');
-      if (ready && contributed && !gifted && !preference('beaconGift',false)) {
-        gifted = true;
+      let collected = gifted || preference('beaconGift',false);
+      if (ready && contributed && !collected && economy.creditWorld(state,{gold:60})) {
+        gifted = collected = true;
         savePreference('beaconGift',true);
-        state.gold += 60;
         updateHud();
         showToast('Twinflame beacon lit! +60G','lantern');
         playSfx('quest_claim');
@@ -14670,7 +14755,8 @@ const beacon = (() => {
         showToast((tree || crystal) + ' finished a beacon task!','lantern');
       }
       byId('beaconStatus').textContent = ready
-        ? 'Beacon lit! ' + (contributed ? '60G first-beacon reward collected.' : 'Join a fresh room to contribute.')
+        ? 'Beacon lit! ' + (!contributed ? 'Join a fresh room to contribute.'
+          : collected ? '60G first-beacon reward collected.' : 'First-beacon reward not collected.')
         : contributed ? 'Your part is done. Another farmer can finish the beacon.'
         : 'Finish an open task while connected. Progress saves on the host.';
     }
@@ -14934,8 +15020,7 @@ const brambleGarden=(()=>{
       const seed=action.slice(5),c=CROPS[seed];
       if(!c||p.status!=='tilled')return '';
       if(!state.village.seeds?.[seed]&&state.gold<c.cost)return 'Not enough gold or packed seeds.';
-      if(!work(2,'farm',2))return 'Not enough energy to plant.';
-      economy.command(state,'sow',seed,state.day);
+      if(!plantWithWork(seed))return '';
       Object.assign(p,{status:'planted',cropType:seed,stage:0,watered:['rain','sunshower'].includes(state.weather)});
       economy.schedule(p,now);playSfx('seed');addCozyXp(10);
       return 'Planted '+c.name+'.';
@@ -14945,9 +15030,9 @@ const brambleGarden=(()=>{
       economy.water(p,now);playSfx('water');addCozyXp(8);return 'Watered.';
     }
     if(action==='harvest'&&p.status==='ripe'){
-      if(!work(1,'farm',6))return 'Not enough energy to harvest.';
-      const c=CROPS[p.cropType],qty=storeCrop({...p,row:Math.floor(i/3)});
-      state.harvested++;state.gold+=registerCombo();
+      const c=CROPS[p.cropType],qty=storeCrop({...p,row:Math.floor(i/3)},nextComboReward());
+      if(!qty)return '';
+      state.harvested++;registerCombo();
       if(c.regrows)Object.assign(p,{status:'planted',stage:1,watered:false,growAt:0});else Object.assign(p,blank());
       economy.schedule(p,now);playSfx('harvest');addCozyXp(18);return '+'+qty+' '+c.name+'.';
     }

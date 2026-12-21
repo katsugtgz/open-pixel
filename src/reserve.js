@@ -22,11 +22,14 @@ const cloudroot = (() => {
   const isTerrain=origin=>isles.includes(origin)||bridges.includes(origin);
   const title='Cloudroot Reserve';
   const destination=(key)=>({grove:'Timber Grove',glade:'Honeycap Glade',ridge:'Prism Ridge',dock:'Skyhaven lift'})[key];
-  let nav, accessibleBoard, homePort;
+  let nav, accessibleBoard, homePort, curtain;
+  let liftCrossing=false;
+  const transitioning=()=>liftCrossing;
   function offerBoard(offer){if(accessibleBoard)accessibleBoard.hidden=!offer||inside();}
+  const frame=(x,z,distance,azimuth)=>({targetX:x,targetY:.85,targetZ:z,azimuth,polar:.92,distance});
   const focus=(x,z,dist=11.9,azimuth=.18)=>{
     gsap.killTweensOf(camState);
-    Object.assign(camState,{targetX:x,targetY:.85,targetZ:z,azimuth,polar:.92,distance:dist});
+    Object.assign(camState,frame(x,z,dist,azimuth));
     updateCameraFromState();
   };
   function view(){
@@ -37,23 +40,49 @@ const cloudroot = (() => {
     for(const b of document.querySelectorAll('.cam-preset-btn'))b.classList.remove('active-tool');
   }
   function enter(node){
-    if(hasDialog()||activeCast||mailFlight||state.pendingPlacement||inWorld(node.x)!==inside())return;
+    if(liftCrossing||hasDialog()||activeCast||mailFlight||state.pendingPlacement||inWorld(node.x)!==inside())return;
     const outward=!inside();
     const [x,z]=outward?[50.8,4.45]:homeLanding;
-    pendingPlots.length=0; queuedWalk=null; clearMovement();resourceHover=resourceFocus=null;
-    walkFarmerSmart(x,z,'farmerIdle',()=>{
-      // Look across the lift platform on return, not through the oak canopy.
-      view();focus(x,z,11.9,outward ? .18 : -1.25);targetHint(null);playSfx('chest');updateHud();
-      showToast(outward?'Cloudroot Reserve · Timber west, ore east. Follow the signposts.':'Home again · Your gathered materials are in your inventory.',outward?'woodLog':'crestEmblem');
-    },true);
+    if(!isWalkable(x,z))return;
+    const azimuth=outward?.18:-1.25; // At Home, look across the lift, not through the oak.
+    const landing=frame(x,z,11.9,azimuth);
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    pendingPlots.length=0;queuedWalk=null;clearMovement();resourceHover=resourceFocus=null;
+    function land(){
+      walkFarmerSmart(x,z,'farmerIdle',()=>{
+        view();
+        // Cut only while the old scene is covered, then ease the new frame locally.
+        Object.assign(camState,reduced?landing:frame(x+.65,z-.55,14.7,azimuth));
+        updateCameraFromState();
+        targetHint(null);playSfx('chest');updateHud();
+        showToast(outward?'Cloudroot Reserve · Timber west, ore east. Follow the signposts.':'Home again · Your gathered materials are in your inventory.',outward?'woodLog':'crestEmblem');
+      },true);
+    }
+    gsap.killTweensOf(camState);
+    if(reduced){land();return;}
+    liftCrossing=true;
+    curtain.style.opacity='0';
+    curtain.hidden=false;
+    const transition=gsap.timeline({onComplete:()=>{
+      curtain.hidden=true;
+      clearMovement();
+      liftCrossing=false;
+    }});
+    transition.to(curtain,{opacity:1,duration:.14,ease:'sine.inOut'},0)
+      .to(camState,{distance:Math.min(82,camState.distance+.75),duration:.14,ease:'power2.in',onUpdate:updateCameraFromState},0)
+      .call(land,[],.14)
+      .to(camState,{...landing,duration:.45,ease:'power2.out',onUpdate:updateCameraFromState},.15)
+      .to(curtain,{opacity:0,duration:.31,ease:'sine.inOut'},.235);
   }
   function approachFromHome(){
-    if(homePort&&!inside()&&!hasDialog()&&!state.pendingPlacement&&!activeCast&&!mailFlight&&
+    if(!liftCrossing&&homePort&&!inside()&&!hasDialog()&&!state.pendingPlacement&&!activeCast&&!mailFlight&&
         !journey.active&&!cottageRoom.active&&!quarryRoom.active&&!district.current){
       interactWithNode(homePort);
     }
   }
   function ui(){
+    curtain=document.createElement('div');curtain.id='cloudrootLiftCurtain';curtain.hidden=true;
+    curtain.setAttribute('aria-hidden','true');document.body.appendChild(curtain);
     nav=document.createElement('details');nav.id='reserveNav';nav.hidden=true;
     nav.innerHTML='<summary>Cloudroot trail map</summary><nav aria-label="Walk the Cloudroot trails">'+
       Object.keys(stops).map(key=>'<button type="button" data-reserve-way="'+key+'">'+destination(key)+'</button>').join('')+
@@ -207,5 +236,5 @@ const cloudroot = (() => {
     reserveArt.mount(group,addWorldProp);
     port(group,...home,true);port(group,...dock,false);ui();
   }
-  return {isles,bridges,inWorld,inside,cameraX,isTerrain,save,valid,restore,enter,build,offerBoard,approachFromHome};
+  return {isles,bridges,inWorld,inside,cameraX,isTerrain,transitioning,save,valid,restore,enter,build,offerBoard,approachFromHome};
 })();

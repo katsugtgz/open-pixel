@@ -185,3 +185,7 @@ body:has(#cancelPlacement:not(.hidden)) #farmingHotbar,body.zen-hud :is(#hudTopC
 /* Keep Cloudroot actions in the opposite lane from the optional movement pad. */
 body.pad :is(#reserveNav,#boardCloudroot){left:8px;right:auto;max-width:min(174px,calc(100vw - 142px))}
 body.pad #reserveNav{max-height:calc(100dvh - 160px);overflow-y:auto}
+
+/* The lift briefly covers the cross-region cut; no scene stills are used. */
+#cloudrootLiftCurtain{position:fixed;inset:0;z-index:90;background:#172535;touch-action:none}
+#cloudrootLiftCurtain[hidden]{display:none}

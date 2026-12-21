@@ -5826,6 +5826,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
     }
 
     function moveFarmerByKeyboard(dt) {
+      if (cloudroot.transitioning()) return;
       let mx = 0;
       let mz = 0;
       let my = 0;
@@ -6552,7 +6553,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         pointerMode = "none";
         brushedPlotsThisStroke.clear();
 
-        if (!wasOrbitClick || state.remotionOpen) return;
+        if (!wasOrbitClick || state.remotionOpen || cloudroot.transitioning()) return;
         // Handle Active 3D Engine Prefab Placement / Crafted Structure Placement / Bulldoze!
         if (state.pendingPlacement) {
           const mode = state.pendingPlacement;
@@ -6733,7 +6734,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       };
       window.addEventListener("keydown", (e) => {
         if (e.target && e.target.tagName === "INPUT") return;
-        if (e.altKey || e.ctrlKey || e.metaKey || hasDialog()) return;
+        if (e.altKey || e.ctrlKey || e.metaKey || hasDialog() || cloudroot.transitioning()) return;
         if (e.repeat && !["KeyW","KeyA","KeyS","KeyD"].includes(e.code)) return;
         if (e.code === "KeyV" || e.code === "KeyI") {openVillage(e.code==="KeyI"?"bag":"stories");return;}
         if (e.code === "KeyH") { setZenHud(!document.body.classList.contains("zen-hud")); return; }
@@ -7005,7 +7006,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       // Escape / M Shortcut for Zen Exit, Modal Close, or Game Menu Toggle
       window.addEventListener("keydown", (e) => {
         if (e.target && e.target.tagName === "INPUT" && e.code!=="Escape") return;
-        if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || cloudroot.transitioning()) return;
         if (e.code === "Escape") {
           pendingPlots.length = 0;
           if(cancelHandGather())return;
