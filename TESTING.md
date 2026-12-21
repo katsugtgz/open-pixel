@@ -165,5 +165,9 @@ Then run `node tests/compare-play-routes.js before after comparison` (an optiona
 fourth argument is a JSON array of adjustment history objects with keys
 `mode`, `diagnosis`, `adjustment`, and `rerun`). This writes a local HTML chart
 and JSON. It rejects cross-harness/device-profile timing comparisons, labels
-sample size, and pairs durations only where both equivalent checkpoints pass.
+sample size, and pairs durations only when both full runs pass. Duplicate or
+malformed checkpoints are rejected; a non-passing session remains visible even
+if all checkpoints passed before a final gate failed. Run
+  node tests/compare-play-routes-test.js
+for the deterministic report controls.
 Keep earlier reports intact when changing a fixture or gameplay behavior.
