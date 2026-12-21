@@ -13,7 +13,7 @@ const normalize=(run,mode)=>{
   return stages(mode).map(name=>{
     const hit=seen[name];
     return {name,status:hit?.status||'NOT_RUN',intent:hit?.intent,
-      elapsedMs:hit?hit.ended-hit.began:null,reason:hit?.error};
+      elapsedMs:hit?hit.ended-hit.began:null,reason:hit?.error?.split('\n')[0]};
   });
 };
 const totals=arr=>({
@@ -52,11 +52,12 @@ const result={protocol:'same test code / authored Day 1 on fresh browser storage
   caveat:'Timing is one wall-clock observation including UI waits and evidence capture. It is not a performance claim.',
   rows,iterations:iterationLog?JSON.parse(fs.readFileSync(iterationLog)):[]};
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const labels={pass:'Lulus',entered:'Tahap dimulai',fixture:'Masalah setup',unreached:'Tidak tercapai',product:'Hasil aplikasi menyimpang',unclassified:'Belum diklasifikasi',notRun:'Belum dijalankan'};
 const meter=(n,max)=>'<meter min="0" max="'+max+'" value="'+n+'"></meter> '+n+'/'+max;
 const summaries=rows.map(r=>{
   const cols=['pass','entered','fixture','unreached','product','unclassified','notRun'];
-  return '<tr><th>'+esc(r.mode)+'</th><td>'+cols.map(c=>esc(c)+': '+meter(r.before.totals[c],r.before.totals.planned)).join('<br>')+'</td><td>'+
-    cols.map(c=>esc(c)+': '+meter(r.after.totals[c],r.after.totals.planned)).join('<br>')+'</td></tr>';
+  return '<tr><th>'+esc(r.mode)+'</th><td>'+cols.map(c=>esc(labels[c])+': '+meter(r.before.totals[c],r.before.totals.planned)).join('<br>')+'</td><td>'+
+    cols.map(c=>esc(labels[c])+': '+meter(r.after.totals[c],r.after.totals.planned)).join('<br>')+'</td></tr>';
 }).join('');
 const duration=(c,i)=>c.comparable
   ? '<meter min="0" max="'+Math.max(...c.pairedMs,1)+'" value="'+c.pairedMs[i]+'"></meter> '+c.pairedMs[i]+' ms'
@@ -64,13 +65,13 @@ const duration=(c,i)=>c.comparable
 const durations=rows.flatMap(r=>r.checkpoints.map(c=>'<tr><td>'+esc(r.mode)+'</td><th>'+esc(c.name)+'</th><td>'+
   esc(c.before.status)+' '+duration(c,0)+'</td><td>'+esc(c.after.status)+' '+duration(c,1)+'</td></tr>')).join('');
 const history=result.iterations.map(x=>'<li><strong>'+esc(x.mode)+'</strong> '+esc(x.diagnosis)+' → '+esc(x.adjustment)+' → '+esc(x.rerun)+'</li>').join('');
-const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Skyhaven route A/B</title>'
+const html='<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Skyhaven: uji rute A/B</title>'
   +'<style>body{font:16px system-ui;margin:2rem auto;padding:0 1rem;max-width:960px;color:#e8eee9;background:#13251e}table{border-collapse:collapse;width:100%;margin:1rem 0}td,th{border-bottom:1px solid #76927d;padding:.5rem;text-align:left;vertical-align:top}code{overflow-wrap:anywhere}meter{width:7em}</style>'
-  +'<h1>Skyhaven route A/B</h1><p>'+esc(result.protocol)+'</p><p>'+esc(result.caveat)+'</p>'
-  +'<p>Before <code>'+esc(rows[0].before.label)+' · '+esc(rows[0].before.bundle)+'</code><br>After <code>'+esc(rows[0].after.label)+' · '+esc(rows[0].after.bundle)+'</code><br>Harness <code>'+esc(rows[0].harness)+'</code></p>'
-  +'<h2>Coverage by control mode</h2><table><tr><th>Mode</th><th>Before</th><th>After</th></tr>'+summaries+'</table>'
-  +'<h2>Paired checkpoint durations</h2><p>Durations appear only where both identical checkpoints passed. Each pair uses its own shared scale.</p><table><tr><th>Mode</th><th>Checkpoint</th><th>Before</th><th>After</th></tr>'+durations+'</table>'
-  +'<h2>Diagnosed adjustments</h2><ul>'+history+'</ul><h2>Out of scope</h2><ul>'+rows[0].uncovered.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></html>';
+  +'<h1>Skyhaven: uji rute A/B</h1><p>Kedua build memakai alat uji, browser, mode kontrol, dan save baru Hari 1 yang sama. Satu percobaan per mode pada setiap build.</p><p>Waktu mencakup tunggu UI dan pencatatan bukti. Ini observasi, bukan klaim performa.</p>'
+  +'<p>Sebelum <code>'+esc(rows[0].before.label)+' · '+esc(rows[0].before.bundle)+'</code><br>Sesudah <code>'+esc(rows[0].after.label)+' · '+esc(rows[0].after.bundle)+'</code><br>Versi alat uji <code>'+esc(rows[0].harness)+'</code></p>'
+  +'<h2>Cakupan per mode kontrol</h2><table><tr><th>Mode</th><th>Sebelum</th><th>Sesudah</th></tr>'+summaries+'</table>'
+  +'<h2>Waktu per tahap</h2><p>Hanya dibandingkan jika tahap yang sama lulus di kedua build. Dua batang per tahap memakai skala yang sama.</p><table><tr><th>Mode</th><th>Tahap</th><th>Sebelum</th><th>Sesudah</th></tr>'+durations+'</table>'
+  +'<h2>Temuan, koreksi, uji ulang</h2><ul>'+history+'</ul><h2>Di luar cakupan</h2><ul>'+rows[0].uncovered.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></html>';
 fs.mkdirSync(out,{recursive:true});
 fs.writeFileSync(path.join(out,'compare.json'),JSON.stringify(result,null,2)+'\n');
 fs.writeFileSync(path.join(out,'compare.html'),html+'\n');
