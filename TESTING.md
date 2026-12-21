@@ -132,3 +132,42 @@ Open [playtest mode](https://katsugtgz.github.io/open-pixel/game/?playtest) in a
 Record any difference between expectation and outcome in the player's words. A useful finding includes the moment, expected behavior, what happened and whether they recovered without help. Leave unanswered prompts marked unknown.
 
 - `npm run test:cellar-depth` walks to the cellar, then up against its aisle limit. A GPU comparison from three camera angles checks the farmer stays fully visible in front. A synthetic position behind the barrel guards against drawing the farmer on top of everything; it is not a claim that players can walk behind the barrels.
+
+
+### One pinned, actual-play route
+
+Run `npm run test:play-route` on Node 24 with a bundled build. It starts a fresh
+offline Chromium context with the authored Day 1 save, plants/waters a bed,
+walks via the Cloudroot map, chops a real oak and verifies the lift return plus
+a saved-page reload. The keyboard route specifically verifies three nearby E
+trips; farming and map navigation still use real pointer controls in that
+variant. The mobile route uses actual touchscreen input dispatched by Chromium
+at 390 × 844; no conclusion about physical phones, controllers, multiplayer,
+native background-tab audio, or production.
+
+Set `PLAY_MODE=mouse|keyboard-lift|touch`, optional `PLAY_BUNDLE`,
+`PLAY_BUNDLE_SHA`, and a dedicated `REPORT` directory for a pinned standalone
+run of `node tests/play-route.js`. Use a unique report directory per run.
+`run.json` records bundle SHA, browser/Node, empty startup storage, named stage
+intent, observed outcome, actual trusted event recipients, and an uncovered
+list. Existing `actions.json` and `timeline.json` remain available.
+Failures retain stage, action ledger, state, screenshot when a page exists,
+and blocker class (`FIXTURE`, `UNREACHED`, `PRODUCT_POSTCONDITION`,
+`UNCLASSIFIED`). Missing postconditions are not marked pass; first isolate the
+failed stage and compare target, recipient, and resulting state. Rerun the
+exact mode/fixture after a diagnosed correction, not a blanket retry.
+
+
+For product A/B, run the same version of this harness against each exact bundle
+in all three modes. Save receipts in separate `before/{mode}` and
+`after/{mode}` directories. Set `PLAY_BUILD_LABEL` to the evaluated Git revision.
+Then run `node tests/compare-play-routes.js before after comparison` (an optional
+fourth argument is a JSON array of adjustment history objects with keys
+`mode`, `diagnosis`, `adjustment`, and `rerun`). This writes a local HTML chart
+and JSON. It rejects cross-harness/device-profile timing comparisons, labels
+sample size, and pairs durations only when both full runs pass. Duplicate or
+malformed checkpoints are rejected; a non-passing session remains visible even
+if all checkpoints passed before a final gate failed. Run
+  node tests/compare-play-routes-test.js
+for the deterministic report controls.
+Keep earlier reports intact when changing a fixture or gameplay behavior.
