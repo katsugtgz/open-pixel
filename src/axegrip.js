@@ -10,25 +10,22 @@ function axeGripRig(f) {
     // Keep the jacket and overalls; replace the pose's arms and held greenery.
     for(let y=46;y<82;y++){
       const left=y<49?35:y<52?37:y<66?36:y<72?33:32;
-      const right=y<49?59:y<54?60:y<62?61:y<69?62:59;
+      // The original outer palm occupies x >= 57 at y 59–68.
+      // Keep the jacket edge at x 56; only the rig draws hands.
+      const right=y<49?59:y<54?60:y<59?61:y<69?57:59;
       ctx.clearRect(0,y,left,1);
       ctx.clearRect(right,y,88-right,1);
     }
   },88);
-  function sleeve(skin){
+  function sleeve(){
     return makePixelTexture(ctx=>{
       ctx.fillStyle='#402728';ctx.fillRect(0,1,8,14);
       ctx.fillStyle='#683230';ctx.fillRect(1,0,6,16);
-      ctx.fillStyle='#9a3631';ctx.fillRect(1,1,5,skin?9:14);
-      ctx.fillStyle='#c65b49';ctx.fillRect(2,1,3,skin?7:13);
-      if(skin){
-        ctx.fillStyle='#ac6748';ctx.fillRect(1,10,6,5);
-        ctx.fillStyle='#f1b186';ctx.fillRect(2,11,4,4);
-        ctx.fillStyle='#f8c691';ctx.fillRect(2,11,2,3);
-      }
+      ctx.fillStyle='#9a3631';ctx.fillRect(1,1,5,14);
+      ctx.fillStyle='#c65b49';ctx.fillRect(2,1,3,13);
     },16);
   }
-  const upper=sleeve(false), lower=sleeve(true);
+  const cloth=sleeve();
   const fist=makePixelTexture(ctx=>{
     ctx.fillStyle='#51312b';ctx.fillRect(1,2,6,4);ctx.fillRect(2,1,4,6);
     ctx.fillStyle='#a86144';ctx.fillRect(2,2,4,4);
@@ -41,7 +38,7 @@ function axeGripRig(f) {
     o.renderOrder=order;o.center.set(.5,cy);o.visible=false;f.group.add(o);
     return o;
   }
-  const arms=[0,1].map(i=>[sprite(upper,1,.96),sprite(lower,1,.96)]);
+  const arms=[0,1].map(i=>[sprite(cloth,1,.96),sprite(cloth,1,.96)]);
   const hands=[sprite(fist,3),sprite(fist,3)];
   return f.axeGrip={arms,hands};
 }

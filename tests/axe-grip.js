@@ -50,7 +50,20 @@ const capture=async(page,id,tree)=>{
         }
         return ink;
       });
-      const frame={phase,shaft,gloves,glovesInk,angle:t,t:Math.round(performance.now()-started),png:snap.toDataURL().split(',')[1]};
+      // The axe body is derived from the held-crop idle pose. The original
+      // palm and the forearms must not supply additional skin sprites.
+      const skinPalette=new Set([0xf8c691,0xf1b186,0xac6748,0xe5b868,0xdb9d67]);
+      function countSkin(image,x,y,w,h){
+        const rgba=image.getContext("2d").getImageData(x,y,w,h).data;
+        let count=0;
+        for(let k=0;k<rgba.length;k+=4){
+          if(rgba[k+3]&&skinPalette.has(rgba[k]*65536+rgba[k+1]*256+rgba[k+2]))count++;
+        }
+        return count;
+      }
+      const fixedPalm=gloves.length?countSkin(SPRITE_TEX.farmerAxeTorso.image,57,59,5,9):0;
+      const sleeveSkin=gloves.length?f.axeGrip.arms.flat().map(o=>countSkin(o.material.map.image,0,0,o.material.map.image.width,o.material.map.image.height)):[];
+      const frame={phase,shaft,gloves,glovesInk,fixedPalm,sleeveSkin,facing,polar:camState.polar,angle:t,t:Math.round(performance.now()-started),png:snap.toDataURL().split(',')[1]};
       if(prior>=0)frames[prior]=frame;
       else frames.push(frame);
       return result;
@@ -78,9 +91,12 @@ const runTest=async({page,act,dir,snapshot})=>{
     const measurements=frames.map(({png,...row})=>row);reports.push({label,measurements});
     fs.writeFileSync(path.join(dir,'contacts.json'),JSON.stringify(reports,null,2));
     assert.deepEqual(frames.map(x=>x.phase),['windup','impact','recovery']);
-    for(const {shaft,gloves,glovesInk,phase} of frames){
+    for(const {shaft,gloves,glovesInk,phase,fixedPalm,sleeveSkin} of frames){
       assert.equal(gloves.length,control?0:label==='pickaxe'?0:2,label+': '+phase+' must show both axe gloves and no mining gloves');
       if(!gloves.length)continue;
+      assert.equal(fixedPalm,0,label+": "+phase+" must hide the baked idle palm");
+      assert(sleeveSkin.every(n=>n===0),label+": "+phase+" sleeve ends cannot look like spare hands: "+sleeveSkin);
+
       const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
       assert(distance(...gloves)>4,'Separate hands must not blend as one');
       gloves.forEach((g,i)=>{
