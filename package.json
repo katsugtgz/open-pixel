@@ -11,6 +11,7 @@
     "play": "node tests/play.js",
     "test": "npm run bundle && npm run test:e2e && npm run test:feel && npm run test:resources && npm run test:fishing && npm run test:travel && npm run test:neighbours && npm run test:cottage && npm run test:season && npm run test:freight && npm run test:notes && npm run test:prices && npm run test:islands && npm run test:ui && npm run test:economy && npm run test:server && npm run test:village && npm run test:coop && npm run test:room && npm run test:saves",
     "test:e2e": "node tests/e2e.js",
+    "test:play-route": "node tests/play-route.js && PLAY_MODE=keyboard-lift node tests/play-route.js && PLAY_MODE=touch node tests/play-route.js && node tests/play-route-negative.js",
     "test:resource-real": "node tests/resourcetouch.js",
     "test:handgather": "node tests/handgather.js && TOUCH=1 node tests/handgather.js && REDUCED=1 node tests/handgather.js",
     "test:resources": "node tests/resources.js && node tests/resourcegather.js",

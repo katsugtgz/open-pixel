@@ -1,0 +1,73 @@
+'use strict';
+// Pure reporting: compare two sets of existing, exact, per-mode browser receipts.
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const [before,after,out,iterationLog]=process.argv.slice(2);
+assert(before&&after&&out,'usage: node tests/compare-play-routes.js <before dir> <after dir> <output dir> [iteration-log.json]');
+const modes=['mouse','keyboard-lift','touch'];
+const base=['frame-farm','plant-carrot','water-carrot','ride-to-cloudroot','gather-cloudroot-timber','return-via-lift','reload-save'];
+const stages=mode=>mode==='touch'?[...base.slice(0,3),'enable-dpad',...base.slice(3)]:base;
+const read=(root,mode)=>JSON.parse(fs.readFileSync(path.join(root,mode,'run.json')));
+const normalize=(run,mode)=>{
+  const seen=Object.fromEntries(run.stages.map(a=>[a.name,a]));
+  return stages(mode).map(name=>{
+    const hit=seen[name];
+    return {name,status:hit?.status||'NOT_RUN',intent:hit?.intent,
+      elapsedMs:hit?hit.ended-hit.began:null,reason:hit?.error};
+  });
+};
+const totals=arr=>({
+  planned:arr.length,reached:arr.filter(x=>x.status!=='NOT_RUN').length,
+  pass:arr.filter(x=>x.status==='PASS').length,
+  fixture:arr.filter(x=>x.status==='FIXTURE').length,
+  unreached:arr.filter(x=>x.status==='UNREACHED').length,
+  product:arr.filter(x=>x.status==='PRODUCT_POSTCONDITION').length,
+  unclassified:arr.filter(x=>x.status==='UNCLASSIFIED').length,
+  notRun:arr.filter(x=>x.status==='NOT_RUN').length
+});
+const rows=modes.map(mode=>{
+  const a=read(before,mode),b=read(after,mode);
+  assert.match(a.harnessSha256,/^[0-9a-f]{64}$/);
+  assert.match(a.bundleSha256,/^[0-9a-f]{64}$/);assert.match(b.bundleSha256,/^[0-9a-f]{64}$/);
+  for(const key of ['harnessSha256','mode','fixture','chromium','node','inputSurface','viewport'])
+    assert.deepEqual(a[key],b[key],mode+': no timing comparison across different '+key);
+  assert.equal(a.mode,mode);
+  assert.equal(a.boot.storageKeysBeforeGame,0);assert.equal(b.boot.storageKeysBeforeGame,0);
+  const left=normalize(a,mode),right=normalize(b,mode);
+  return {mode,fixture:a.fixture,viewport:a.viewport,harness:a.harnessSha256,chromium:a.chromium,node:a.node,
+    before:{label:a.buildLabel||a.bundleSha256,bundle:a.bundleSha256,result:a.status,totals:totals(left)},
+    after:{label:b.buildLabel||b.bundleSha256,bundle:b.bundleSha256,result:b.status,totals:totals(right)},
+    checkpoints:left.map((x,i)=>{
+      const y=right[i];
+      if(x.intent&&y.intent)assert.equal(x.intent,y.intent);
+      const comparable=x.status==='PASS'&&y.status==='PASS'&&x.intent===y.intent;
+      return {name:x.name,intent:x.intent||y.intent,before:x,after:y,comparable,
+        pairedMs:comparable?[x.elapsedMs,y.elapsedMs]:null};
+    }),uncovered:a.uncovered};
+});
+for(const side of ['before','after'])assert.equal(new Set(rows.map(x=>x[side].bundle)).size,1,'Use one pinned '+side+' product bundle across all modes');
+assert.equal(new Set(rows.map(x=>x.harness)).size,1,'Do not combine different harness revisions');
+const result={protocol:'same test code / authored Day 1 on fresh browser storage / one run per mode and variant',
+  caveat:'Timing is one wall-clock observation including UI waits and evidence capture. It is not a performance claim.',
+  rows,iterations:iterationLog?JSON.parse(fs.readFileSync(iterationLog)):[]};
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const meter=(n,max)=>'<meter min="0" max="'+max+'" value="'+n+'"></meter> '+n+'/'+max;
+const summaries=rows.map(r=>{
+  const cols=['pass','reached','fixture','unreached','product','unclassified','notRun'];
+  return '<tr><th>'+esc(r.mode)+'</th><td>'+cols.map(c=>esc(c)+': '+meter(r.before.totals[c],r.before.totals.planned)).join('<br>')+'</td><td>'+
+    cols.map(c=>esc(c)+': '+meter(r.after.totals[c],r.after.totals.planned)).join('<br>')+'</td></tr>';
+}).join('');
+const durations=rows.flatMap(r=>r.checkpoints.map(c=>'<tr><td>'+esc(r.mode)+'</td><th>'+esc(c.name)+'</th><td>'+
+  esc(c.before.status)+(c.comparable?' · '+c.pairedMs[0]+' ms':'')+'</td><td>'+esc(c.after.status)+(c.comparable?' · '+c.pairedMs[1]+' ms':'')+'</td></tr>')).join('');
+const history=result.iterations.map(x=>'<li><strong>'+esc(x.mode)+'</strong> '+esc(x.diagnosis)+' → '+esc(x.adjustment)+' → '+esc(x.rerun)+'</li>').join('');
+const html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Skyhaven route A/B</title>'
+  +'<style>body{font:16px system-ui;margin:2rem auto;padding:0 1rem;max-width:960px;color:#e8eee9;background:#13251e}table{border-collapse:collapse;width:100%;margin:1rem 0}td,th{border-bottom:1px solid #76927d;padding:.5rem;text-align:left;vertical-align:top}code{overflow-wrap:anywhere}meter{width:7em}</style>'
+  +'<h1>Skyhaven route A/B</h1><p>'+esc(result.protocol)+'</p><p>'+esc(result.caveat)+'</p>'
+  +'<p>Before <code>'+esc(rows[0].before.label)+' · '+esc(rows[0].before.bundle)+'</code><br>After <code>'+esc(rows[0].after.label)+' · '+esc(rows[0].after.bundle)+'</code><br>Harness <code>'+esc(rows[0].harness)+'</code></p>'
+  +'<h2>Coverage by control mode</h2><table><tr><th>Mode</th><th>Before</th><th>After</th></tr>'+summaries+'</table>'
+  +'<h2>Paired checkpoint durations</h2><p>Durations are shown only where both identical checkpoints passed.</p><table><tr><th>Mode</th><th>Checkpoint</th><th>Before</th><th>After</th></tr>'+durations+'</table>'
+  +'<h2>Diagnosed adjustments</h2><ul>'+history+'</ul><h2>Out of scope</h2><ul>'+rows[0].uncovered.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></html>';
+fs.mkdirSync(out,{recursive:true});
+fs.writeFileSync(path.join(out,'compare.json'),JSON.stringify(result,null,2)+'\n');
+fs.writeFileSync(path.join(out,'compare.html'),html+'\n');
+console.log(rows.map(x=>x.mode+': '+x.before.totals.pass+'/'+x.before.totals.planned+' → '+x.after.totals.pass+'/'+x.after.totals.planned).join('\n'));
