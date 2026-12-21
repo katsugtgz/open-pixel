@@ -1,6 +1,6 @@
 // A complete solo campaign with pointer and keyboard input and no seeded save.
 // After all nine letters, advance only the clock to revisit depleted resources.
-const {finishNpcDialogue}=require('./npc-dialogue-helper');
+const {finishNpcDialogue,finishDeliveryDialogue}=require('./npc-dialogue-helper');
 const { session } = require('./play');
 const assert = require('node:assert/strict');
 session(async ({ page, act, snapshot, shot }) => {
@@ -46,6 +46,8 @@ session(async ({ page, act, snapshot, shot }) => {
     assert.equal(s.village.rep, at);
     assert.equal(s.village.story[id], before.village.story[id] + 1);
     assert(s.gold > before.gold);
+    assert.equal(await page.locator('#npcDialogueModal[open][data-mode=delivery]').getAttribute('data-speaker'),id);
+    await finishDeliveryDialogue(page,click);
     console.log(id, at, 'letter(s) delivered');
     return s;
   }
@@ -84,6 +86,7 @@ session(async ({ page, act, snapshot, shot }) => {
   await hit('villager:1');await finishNpcDialogue(page,click);
   assert.equal(await page.getAttribute('#villageModal','data-speaker'),'pip');
   assert.equal((await doIt('story','pip')).village.rep,2);
+  await finishDeliveryDialogue(page,click);
   await key('Escape');
   await cam('iso');
   await key('x');

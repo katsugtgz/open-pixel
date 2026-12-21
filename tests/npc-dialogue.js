@@ -1,4 +1,4 @@
-const {finishNpcDialogue}=require('./npc-dialogue-helper');
+const {finishNpcDialogue,finishDeliveryDialogue}=require('./npc-dialogue-helper');
 const assert=require('node:assert/strict');
 const {session}=require('./play');
 session(async({page,act,shot})=>{
@@ -36,6 +36,7 @@ session(async({page,act,shot})=>{
   assert.match(await page.innerText('#marketContent'),/Windproof crates/);
   const after=await click('[data-action=story][data-key=mira]');assert.equal(after.village.rep,3);
   assert.equal(after.village.story.mira,2);assert.equal(after.village.bag.plank,0);
+  await finishDeliveryDialogue(page,click);
   assert(await page.isDisabled('[data-action=story][data-key=mira]'));await key('Escape');
   console.log('Three actual NPC targets open own quest and service; global Village, tracking, focus, mobile and Escape OK');
 }).catch(e=>{console.error(e);process.exitCode=1;});

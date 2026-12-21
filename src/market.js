@@ -800,20 +800,20 @@ function initMarket() {
   byId('harvestHudBox').onclick = () => openVillage('bag');
   byId('closeMarket').onclick = e => closeModal('villageModal',e.detail>0);
   byId('villageModal').addEventListener('keydown',e=>{
-    if(!localSpeaker)return;
     if(e.repeat && (e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();return;}
-    if(e.key!=='Tab')return;
+    if(!localSpeaker||e.key!=='Tab')return;
     const buttons=[...byId('marketBook').querySelectorAll('button:enabled,input:enabled')].filter(canFocusMenuItem);
     if(buttons.length && (e.shiftKey?document.activeElement===buttons[0]:document.activeElement===buttons.at(-1))){
       e.preventDefault();(e.shiftKey?buttons.at(-1):buttons[0]).focus();
     }
   });
   byId('villageModal').onclick = (e) => {
+    if (!npcDialogue.allowsAction()) return;
     if (e.target === byId('villageModal')) closeModal('villageModal',e.detail>0);
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
     const { page, person, action, key, ref } = b.dataset;
-    if (localSpeaker && (page || person || !npcDialogue.allowsAction())) return;
+    if (localSpeaker && (page || person)) return;
     if (page || action === 'tab') {
       if(localSpeaker){
         if(!['stories',localSpeaker==='mira'?'trade':'make'].includes(key))return;
@@ -934,13 +934,15 @@ function initMarket() {
         );
       }
     }
-    if (launch) {
+    const announceFlight = () => {
+      if (!launch) return;
       closeModal('villageModal');
       document.querySelector('[data-cam="iso"]').click();
       applyTimeOfDay(2, true);
       showToast('Skywhale flights unlocked! Fly from Village → Stories. 3 letters left.', 'lantern');
       showToast(msg, 'questScroll');
-    }
+    };
+    if (action !== 'story' || !npcDialogue.thank(key,Number(ref),announceFlight)) announceFlight();
   };
   marketHud();
 }

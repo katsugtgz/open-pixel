@@ -77,6 +77,7 @@ session(async ({page, act, shot})=>{
   await click('[data-person=mira]');
   const letter=await click('[data-action=story][data-key=mira]');
   assert.equal(letter.village.rep,1);
+  await require('./npc-dialogue-helper').finishDeliveryDialogue(page,click);
   await click('[data-page=travel]');
   await board('copper');
   await zone('lookout');

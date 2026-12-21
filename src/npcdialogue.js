@@ -39,7 +39,35 @@ const npcDialogue=(()=>{
       ["The light is steady and the rail has stopped rattling.", "All my letters are sent. Good work.", "Need the forge again? It's yours to use."]
     ]
   };
-  let current=null, timeout, unlockTimer, modal, worldInputAfter=0;
+  // Read the completed letter index, not the freshly incremented quest stage.
+  const thanks={
+    mira:[
+      ["Look at that color. You grew this here? Thank you.",
+       "I'll put it right at the front of the stall."],
+      ["That crate's not going anywhere, even in a gale.",
+       "Now I can pack the mail without losing it to the falls."],
+      ["A little taste of home, ready to travel.",
+       "Thanks for helping me send every letter."]
+    ],
+    pip:[
+      ["That's a bright start to the day. Thank you!",
+       "Here, take my stew recipe. Don't skimp on the moon cap."],
+      ["That'll keep the lookout warm. It smells wonderful.",
+       "One bowl for the watch and one for the road."],
+      ["The bread's still warm. That's a proper picnic.",
+       "Thanks for bringing the kitchen back to life."]
+    ],
+    flint:[
+      ["Clear as a bell. That lens will cut right through the fog.",
+       "Good work. I'll fit it before the light fades."],
+      ["The lantern stands steady. That's what matters.",
+       "I'll raise it where the pilot can see."],
+      ["Solid timber. The landing rail won't rattle again.",
+       "That's my last letter. You've earned a rest."]
+    ]
+  };
+  let current=null, timeout, unlockTimer, modal, worldInputAfter=0, choicesAfter=0;
+  const speaks=()=>current?.phase==='lines'||current?.phase==='delivery';
   const motion=()=>!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const before=()=>byId('npcDialogueLine');
   const next=()=>byId('npcDialogueNext');
@@ -54,7 +82,7 @@ const npcDialogue=(()=>{
   function showWhole(){
     clearTimeout(timeout);
     npcSpeech.stop();
-    if(!current || current.phase!=='lines')return;
+    if(!speaks())return;
     before().textContent=current.lines[current.index];
     modal.dataset.typing='false';
   }
@@ -64,7 +92,7 @@ const npcDialogue=(()=>{
     modal.dataset.typing=motion()?'true':'false';
     byId('npcDialogueAnnouncement').textContent=line;
     byId('npcDialogueCount').textContent=(scene.index+1)+' / '+scene.lines.length;
-    next().textContent=scene.index===scene.lines.length-1?'Show choices':'Next';
+    next().textContent=scene.index===scene.lines.length-1?(scene.phase==='delivery'?'Done':'Show choices'):'Next';
     npcSpeech.play(scene.id);
     if(!motion()){
       before().textContent=line;
@@ -75,7 +103,7 @@ const npcDialogue=(()=>{
     before().textContent=letters[0];
     npcSpeech.glyph(letters[0]);
     const tick=()=>{
-      if(current!==scene || scene.phase!=='lines')return;
+      if(current!==scene || !speaks())return;
       index++;
       before().textContent=letters.slice(0,index).join('');
       npcSpeech.glyph(letters[index-1]);
@@ -92,9 +120,8 @@ const npcDialogue=(()=>{
   function restore(fromPointer=false){
     if(!current)return;
     const scene=current;
-    current=null;disconnect();clearTimeout(unlockTimer);clearMovement();
+    current=null;disconnect();releaseChoices();clearMovement();
     worldInputAfter=fromPointer ? performance.now()+175 : 0;
-    byId('marketContent').inert=false;
     removeIntro();
     delete document.body.dataset.npcCinematic;
     scene.actor.marker.visible=scene.markerVisible;
@@ -107,32 +134,61 @@ const npcDialogue=(()=>{
     if(modal.open)modal.close();
     modal.classList.add('hidden');
     delete modal.dataset.speaker;
+    delete modal.dataset.mode;
   }
-  function holdChoices(scene){
+  function releaseChoices(){
     clearTimeout(unlockTimer);
-    scene.blockUntil=performance.now()+360;
+    choicesAfter=0;
+    byId('marketContent').inert=false;
+  }
+  function holdChoices(){
+    clearTimeout(unlockTimer);
+    choicesAfter=performance.now()+360;
     byId('marketContent').inert=true;
-    unlockTimer=setTimeout(()=>{if(current===scene)byId('marketContent').inert=false;},360);
+    unlockTimer=setTimeout(releaseChoices,360);
   }
   function showOptions(){
     const scene=current;
     scene.phase='options';
     disconnect();removeIntro();scene.onOptions();
     // A sequence of quick taps must settle before the new panel accepts transactions.
-    holdChoices(scene);
+    holdChoices();
   }
-  function advance(){
-    if(!current || current.phase!=='lines')return;
+  function finishDelivery(fromPointer){
+    const scene=current;
+    disconnect();removeIntro();
+    if(scene.delivery.resumeLocal){
+      scene.phase='options';
+      scene.delivery=null;
+    }else restore(fromPointer);
+    holdChoices();
+    byId('closeMarket').focus({preventScroll:true});
+    const done=scene.deliveryDone;
+    scene.deliveryDone=null;
+    done?.();
+    if(fromPointer)worldInputAfter=performance.now()+175;
+  }
+  function dismiss(fromPointer=false){
+    if(current?.phase==='delivery')finishDelivery(fromPointer);
+    else restore(fromPointer);
+  }
+  function advance(fromPointer=false){
+    if(!speaks())return;
     if(modal.dataset.typing==='true'){showWhole();return;}
-    if(current.index+1===current.lines.length){showOptions();return;}
+    if(current.index+1===current.lines.length){
+      if(current.phase==='delivery')finishDelivery(fromPointer);
+      else showOptions();
+      return;
+    }
     current.index++;showLine();
   }
-  function begin(id,onOptions){
+  function begin(id,onOptions,delivery=null){
     const actor=villageActors.find(({node})=>node.villagerId===id);
-    if(!actor || current || hasDialog())return;
-    current={actor,id,onOptions,index:0,phase:'lines',camera:{...camState},
+    if(!actor || current || (!delivery&&hasDialog()))return false;
+    current={actor,id,onOptions,index:0,phase:delivery?'delivery':'lines',camera:{...camState},delivery,
+      deliveryDone:delivery?.done,
       markerVisible:actor.marker.visible,farmerVisible:farmerObj.group.visible,origin:document.activeElement,
-      lines:words[id][Math.min(state.village.story[id]||0,3)]};
+      lines:delivery?.lines||words[id][Math.min(state.village.story[id]||0,3)]};
     gsap.killTweensOf(camState);clearMovement();pendingPlots.length=0;queuedWalk=null;targetHint(null);
     if(selectionRing)selectionRing.visible=false;
     actor.marker.visible=false;
@@ -143,21 +199,38 @@ const npcDialogue=(()=>{
     byId('npcDialogueName').textContent=economy.people[id].name;
     byId('npcDialogueRole').textContent=economy.people[id].role;
     byId('npcDialoguePortrait').src=villagerPortrait(id);
-    modal.classList.remove('hidden');modal.showModal();next().focus({preventScroll:true});
+    openIntro();
     const pose=cut();
     if(motion())gsap.to(camState,{...pose,duration:.44,ease:'power2.inOut',onUpdate:updateCameraFromState});
     else{Object.assign(camState,pose);updateCameraFromState();}
+    return true;
+  }
+  function openIntro(){
+    modal.dataset.speaker=current.id;
+    modal.dataset.mode=current.phase==='delivery'?'delivery':'intro';
+    if(current.phase==='delivery')byId('marketContent').inert=true;
+    modal.classList.remove('hidden');modal.showModal();next().focus({preventScroll:true});
     showLine();
+  }
+  function thank(id,ref,done){
+    const lines=thanks[id]?.[ref];
+    if(!lines)return false;
+    if(!current)return begin(id,null,{lines,done,resumeLocal:false});
+    if(current.id!==id||current.phase!=='options')return false;
+    clearTimeout(unlockTimer);
+    Object.assign(current,{index:0,phase:'delivery',lines,delivery:{resumeLocal:true},deliveryDone:done});
+    openIntro();
+    return true;
   }
   function init(){
     modal=byId('npcDialogueModal');
     modal.addEventListener('click',e=>{
-      if(e.target.closest('#npcDialogueClose'))restore(e.detail>0);
-      else advance();
+      if(e.target.closest('#npcDialogueClose'))dismiss(e.detail>0);
+      else advance(e.detail>0);
     });
-    modal.addEventListener('cancel',e=>{e.preventDefault();restore();});
+    modal.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
     modal.addEventListener('keydown',e=>{
-      if(e.key==='Escape'){e.stopPropagation();e.preventDefault();restore();return;}
+      if(e.key==='Escape'){e.stopPropagation();e.preventDefault();dismiss();return;}
       if(e.key==='Tab'){
         const close=byId('npcDialogueClose'),active=document.activeElement;
         if(e.shiftKey?active===close:active===next()){
@@ -173,12 +246,12 @@ const npcDialogue=(()=>{
     });
     const options=byId('villageModal');
     options.addEventListener('pointerdown',()=>{
-      if(current?.phase==='options'&&!allowsAction())holdChoices(current);
+      if((!current||current.phase==='options')&&performance.now()<choicesAfter)holdChoices();
     },true);
     options.addEventListener('click',e=>{
       // Same-coordinate taps can fall outside the newly placed book, on its
       // backdrop or Close. The entire pointer surface waits for a fresh gesture.
-      if(e.detail && current?.phase==='options'&&!allowsAction()){
+      if(e.detail && !allowsAction()){
         e.preventDefault();e.stopImmediatePropagation();
       }
     },true);
@@ -193,6 +266,6 @@ const npcDialogue=(()=>{
       Object.assign(camState,cut());updateCameraFromState();
     });
   }
-  const allowsAction=()=>!current || current.phase!=='options' || performance.now()>=current.blockUntil;
-  return {init,begin,restore,allowsAction};
+  const allowsAction=()=>(!current||current.phase==='options')&&performance.now()>=choicesAfter;
+  return {init,begin,thank,restore,allowsAction};
 })();

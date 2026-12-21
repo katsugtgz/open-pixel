@@ -1,5 +1,5 @@
 'use strict';
-const {finishNpcDialogue}=require('./npc-dialogue-helper');
+const {finishNpcDialogue,finishDeliveryDialogue}=require('./npc-dialogue-helper');
 const assert=require('node:assert/strict');
 const {session}=require('./play');
 
@@ -10,6 +10,7 @@ process.env.REPORT ||= 'test-results/story-input/'+recorded+(full?'-full':'');
 
 session(async ({page,act,shot,snapshot})=>{
   const click=s=>act(['click',s]);
+  if(process.env.LETTER_REDUCED==='1')await page.emulateMedia({reducedMotion:'reduce'});
   await click('#btnOpenGameMenu');await click('[data-menu-tab="studios"]');await click('#btnToggleEngine');
   const [download]=await Promise.all([page.waitForEvent('download'),click('#btnEngineExportJson')]);
   const fs=require('node:fs'),payload=JSON.parse(fs.readFileSync(await download.path()));
@@ -71,9 +72,18 @@ session(async ({page,act,shot,snapshot})=>{
   await shot('after-one-gesture');
   assert(trace.length && trace.every(e=>e.trusted),'Delivery events must be native');
   if(recorded==='touch')assert(trace.every(e=>e.pointer==='touch'),'Touch path must not be a mouse emulation');
-  if(recorded==='pointer'||recorded==='touch')assert.deepEqual(trace.map(e=>[e.stage,e.detail]),[['0',1],['1',2]],'Same native gesture reaches the replacement stage');
+  if(recorded==='pointer'||recorded==='touch')assert.deepEqual(trace.map(e=>[e.stage,e.detail]),[['0',1]],'Receipt catches the second pointer input before another quest');
+  const receipt=page.locator('#npcDialogueModal[open][data-mode=delivery][data-speaker=mira]');
+  await receipt.waitFor({timeout:6000});
+  assert(await page.locator('#villageModal').isHidden(),'Next quest choices remain hidden while Mira speaks');
+  assert.equal(await page.locator('#marketContent').evaluate(el=>el.inert),true,'Next quest is inert until receipt closes');
   assert.equal(await visibleGold(),before+42,'One deliberate gesture earns only Letter 1');
   assert.deepEqual(after,{...old,stage:1,rep:old.rep+1,plank:2,carrot:0,xp:old.xp+15});
+  if(recorded==='keyboard'){
+    await page.keyboard.press('Escape');
+    await receipt.waitFor({state:'hidden'});
+    await page.waitForFunction(()=>!byId('marketContent').inert);
+  }else await finishDeliveryDialogue(page,sel=>recorded==='touch'?page.locator(sel).tap():page.locator(sel).click());
   assert.equal(await deliver.getAttribute('data-ref'),'1');
   assert(await deliver.isEnabled(),'The next letter stays available without a cooldown');
   assert.match(await page.locator('#marketContent').textContent(),/Letter 2 of 3/);
@@ -96,5 +106,12 @@ session(async ({page,act,shot,snapshot})=>{
   assert.deepEqual(await read(),{...old,stage:2,rep:old.rep+2,plank:0,carrot:0,xp:old.xp+30});
   console.log(JSON.stringify({deliberate:await read(),gold:await visibleGold(),trace:await page.evaluate(()=>window.__letterInputs)}));
   await shot('deliberate-second-letter');
+  await finishDeliveryDialogue(page,sel=>recorded==='touch'?page.locator(sel).tap():page.locator(sel).click());
+  assert(await deliver.isDisabled(),'Letter 3 without jam stays unavailable');
+  const poor=await deliver.boundingBox();
+  if(recorded==='touch')await page.touchscreen.tap(poor.x+poor.width/2,poor.y+poor.height/2);
+  else await page.mouse.click(poor.x+poor.width/2,poor.y+poor.height/2);
+  assert.equal(await receipt.count(),0,'Failed or disabled delivery never opens thanks');
+  assert.equal(await visibleGold(),before+42+105,'No reward for insufficient items');
   console.log('PASS: exact two-stage rewards/materials, but never both in one action');
 },recorded==='touch'?{hasTouch:true,viewport:{width:390,height:844}}:{}).catch(e=>{console.error(e);process.exitCode=1;});

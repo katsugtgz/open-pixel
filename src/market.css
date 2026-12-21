@@ -790,6 +790,7 @@ body[data-npc-cinematic]::after { inset-block-end:0; height:clamp(74px,15dvh,155
   border:0; background:transparent; padding:0; color:#fff2d2; overflow:hidden;
 }
 #npcDialogueModal::backdrop { background:rgba(23,15,26,.15); }
+body:has(#npcDialogueModal[open][data-mode=delivery]) #villageModal { visibility:hidden; }
 #npcDialogueBox {
   position:absolute; inset-inline:0; inset-block-end:max(17px,env(safe-area-inset-bottom));
   width:min(calc(100% - 28px),710px); margin-inline:auto; padding:14px 17px 12px;

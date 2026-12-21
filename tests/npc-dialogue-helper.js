@@ -9,4 +9,16 @@ async function finishNpcDialogue(page, press=sel=>page.locator(sel).click()) {
   await page.locator('#villageModal[data-speaker]').waitFor();
   await page.waitForFunction(()=>!document.querySelector('#marketContent').inert);
 }
-module.exports={finishNpcDialogue};
+async function finishDeliveryDialogue(page, press=sel=>page.locator(sel).click()) {
+  const receipt=page.locator('#npcDialogueModal[open][data-mode=delivery]');
+  await receipt.waitFor({timeout:6000});
+  const count=Number((await page.locator('#npcDialogueCount').innerText()).split('/')[1]);
+  if(![2,3].includes(count))throw Error('Expected 2–3 delivery pages; got '+count);
+  for(let line=0;line<count;line++){
+    await receipt.and(page.locator('[data-line="'+line+'"][data-typing=false]')).waitFor();
+    await press('#npcDialogueNext');
+  }
+  await receipt.waitFor({state:'hidden'});
+  await page.waitForFunction(()=>!document.querySelector('#marketContent').inert);
+}
+module.exports={finishNpcDialogue,finishDeliveryDialogue};
