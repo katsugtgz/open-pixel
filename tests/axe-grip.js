@@ -63,7 +63,28 @@ const capture=async(page,id,tree)=>{
       }
       const fixedPalm=gloves.length?countSkin(SPRITE_TEX.farmerAxeTorso.image,57,59,5,9):0;
       const sleeveSkin=gloves.length?f.axeGrip.arms.flat().map(o=>countSkin(o.material.map.image,0,0,o.material.map.image.width,o.material.map.image.height)):[];
-      const frame={phase,shaft,gloves,glovesInk,fixedPalm,sleeveSkin,facing,polar:camState.polar,angle:t,t:Math.round(performance.now()-started),png:snap.toDataURL().split(',')[1]};
+      const sleeveOutline=gloves.length?f.axeGrip.arms.map(parts=>parts.map(({visible,material})=>{
+        const image=material.map.image,w=image.width,h=image.height;
+        const rgba=image.getContext('2d').getImageData(0,0,w,h).data;
+        const filled=new Set();
+        for(let i=0;i<w*h;i++)if(rgba[i*4+3]>180)filled.add(i);
+        const area=filled.size;
+        let connected=0;
+        if(area){
+          const stack=[filled.values().next().value];filled.delete(stack[0]);
+          while(stack.length){
+            const j=stack.pop(),x=j%w,y=Math.floor(j/w);
+            connected++;
+            for(const [nx,ny] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){
+              if(nx<0||nx>=w||ny<0||ny>=h)continue;
+              const n=ny*w+nx;
+              if(filled.delete(n))stack.push(n);
+            }
+          }
+        }
+        return {visible,area,connected};
+      })):[];
+      const frame={phase,shaft,gloves,glovesInk,fixedPalm,sleeveSkin,sleeveOutline,facing,polar:camState.polar,angle:t,t:Math.round(performance.now()-started),png:snap.toDataURL().split(',')[1]};
       if(prior>=0)frames[prior]=frame;
       else frames.push(frame);
       return result;
@@ -91,12 +112,17 @@ const runTest=async({page,act,dir,snapshot})=>{
     const measurements=frames.map(({png,...row})=>row);reports.push({label,measurements});
     fs.writeFileSync(path.join(dir,'contacts.json'),JSON.stringify(reports,null,2));
     assert.deepEqual(frames.map(x=>x.phase),['windup','impact','recovery']);
-    for(const {shaft,gloves,glovesInk,phase,fixedPalm,sleeveSkin} of frames){
+    for(const {shaft,gloves,glovesInk,phase,fixedPalm,sleeveSkin,sleeveOutline} of frames){
       assert.equal(gloves.length,control?0:label==='pickaxe'?0:2,label+': '+phase+' must show both axe gloves and no mining gloves');
       if(!gloves.length)continue;
       assert.equal(fixedPalm,0,label+": "+phase+" must hide the baked idle palm");
       assert(sleeveSkin.every(n=>n===0),label+": "+phase+" sleeve ends cannot look like spare hands: "+sleeveSkin);
 
+      assert.deepEqual(sleeveOutline.map(parts=>parts.length),[1,1],phase+' uses one continuous sleeve per shoulder, not four separate bars');
+      for(const [{visible,area,connected}] of sleeveOutline){
+        assert(visible&&area>=45,phase+' shows both arms, not just the floating hands');
+        assert.equal(connected,area,phase+' must not disconnect sleeve pixels at the elbow');
+      }
       const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
       assert(distance(...gloves)>4,'Separate hands must not blend as one');
       gloves.forEach((g,i)=>{
@@ -122,4 +148,4 @@ const runTest=async({page,act,dir,snapshot})=>{
   assert.equal(await page.evaluate(()=>farmerObj.toolSprite.visible||farmerObj.axeGrip?.hands.some(g=>g.visible) || false),false,'cleanup restored idle');
   console.log('PASS real tree impacts/wood exactly once, ore unchanged, render contacts, and tool idle.');
 };
-session(runTest).catch(e=>{console.error(e);process.exitCode=1;});
+session(runTest,{bundle:process.env.AXE_BUNDLE}).catch(e=>{console.error(e);process.exitCode=1;});
