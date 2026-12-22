@@ -1,0 +1,18 @@
+tests/resource-energy-witness.js
+  h_cc1f32aec57e6b 1-55
+tests/resourcegather.js
+  h_cc1f32aec57e6b 3,17
+tests/resources.js
+  h_cc1f32aec57e6b 3,37-39,46-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "34850a7670b74bed642c26863987f0991c969269",
+  "prompts": {},
+  "humans": {
+    "h_cc1f32aec57e6b": {
+      "author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
