@@ -78,7 +78,14 @@ session(async ({page,act,snapshot,shot}) => {
     assert.deepEqual(panned.person,landed.person,'camera keys do not walk the farmer');
     assert(panned.looking[0]>landed.looking[0]+.18,'D pans towards Prism Ridge, not Skyhaven');
     assert(visible(panned),'farmer stays visible after a small pan');
-    await hold('d',1060);
+    // Wait for the camera's actual frame-driven pan, not a wall-clock hold.
+    await page.keyboard.down('d');
+    try {
+      await page.waitForFunction(()=>camState.targetX>62,null,{polling:100,timeout:15000});
+    } finally {
+      await page.keyboard.up('d');
+    }
+    await frame();
     const cameraRidge=await pose();
     assert(cameraRidge.looking[0]>62,'free camera reaches the next island');
     assert.deepEqual(cameraRidge.person,landed.person,'panning does not board or move the avatar');

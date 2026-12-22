@@ -9,7 +9,26 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skyhaven-beacon-'));
 process.env.SKYHAVEN_COOP_DIR = dir;
 const app = require('../server');
 
-const ready = page => page.waitForFunction(()=>document.body.dataset.ready && renderer.info.render.calls);
+// Software rendering may take longer to finish the first frame in CI.
+const ready = async page => {
+  const started = Date.now();
+  try {
+    await page.waitForFunction(() => document.body.dataset.ready && typeof renderer !== 'undefined' &&
+      renderer && renderer.info.render.calls > 0 && !renderer.getContext().isContextLost(),
+    null, {timeout:45000,polling:100});
+    console.log('BOOT READY',Date.now()-started,'ms',await page.evaluate(()=>({
+      v:document.visibilityState,calls:renderer.info.render.calls,
+    })));
+  } catch(e) {
+    const snapshot=await page.evaluate(()=>({
+      documentReady:document.readyState,visible:document.visibilityState,gameReady:document.body?.dataset.ready,
+      renderCalls:typeof renderer!=='undefined'&&renderer?.info.render.calls,
+      contextLost:typeof renderer!=='undefined'&&renderer?.getContext().isContextLost(),
+    })).catch(e=>String(e));
+    console.error('BOOT FAIL',JSON.stringify(snapshot));
+    throw e;
+  }
+};
 const panel = async page => {
   await page.click('#villageButton');
   await page.click('#coopButton');

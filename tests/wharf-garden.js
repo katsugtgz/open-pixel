@@ -34,13 +34,26 @@ session(async ({act,page,shot})=>{
   assert.equal(s.gold,money-6*12);assert.deepEqual(s.field.map(p=>p.cropType),homeField.map(p=>p.cropType));
   for(const id of ids)await hit(id);
   s=await snap();assert(s.brambleBeds.every(p=>p.watered&&p.status==='planted'));
-  const due=s.brambleBeds.map(p=>p.growAt);const energy=s.village.energy,wetGold=s.gold;
+  const wetBeds=s.brambleBeds;
+  const due=wetBeds.map(p=>p.growAt);const energy=s.village.energy,wetGold=s.gold;
+  const savedWet=await page.evaluate(()=>JSON.parse(localStorage.getItem(localKey('skyhaven_save_v2')))?.brambleBeds);
+  assert.deepEqual(savedWet,wetBeds,'All six watered beds and original deadlines are saved');
   for(let n=0;n<3;n++)await hit('bed:1');
   s=await snap();assert.deepEqual(s.brambleBeds.map(p=>p.growAt),due);
   assert.equal(s.gold,wetGold);assert(s.village.energy>=energy);assert.match(await page.innerText('#bedState'),/Watered.+s/);
   await shot('watered-six');await act(['reload']);
   await act(['camera','falls']);await act(['hit','ferry:0']);await click('[data-sail=bramble]');
-  assert.deepEqual((await snap()).brambleBeds.map(p=>p.growAt),due,'Deadlines survive reload');
+  const restored=await page.evaluate(()=>({now:Date.now(),beds:brambleGarden.beds,ripeStage:CROPS.popberry.stages}));
+  assert.equal(restored.beds.length,wetBeds.length,'All six beds restored');
+  for(const [i,bed] of restored.beds.entries()){
+    const expected=wetBeds[i];
+    if(bed.status==='ripe'){
+      assert(restored.now>=expected.growAt,'Bed '+i+' cannot ripen before its saved deadline');
+      assert.deepEqual(bed,{...expected,status:'ripe',stage:restored.ripeStage,growAt:0},'Bed '+i+' reached maturity without losing its crop');
+    }else{
+      assert.deepEqual(bed,expected,'Bed '+i+' retains its exact saved deadline and crop while planted');
+    }
+  }
   const before=await snap();const basket=await hit('gather');
   assert.equal((basket.village.bag.popberry||0)-(before.village.bag.popberry||0),2);
   assert(await page.isDisabled('#visitGather'));await click('#visitOther');

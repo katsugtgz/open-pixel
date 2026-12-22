@@ -36,8 +36,18 @@ session(async ({page,act,shot,snapshot})=>{
   assert(Math.hypot(afterLocal.player[0]-before.player[0],afterLocal.player[1]-before.player[1])>0.5,'ordinary ground click still moves farmer');
   assert(!afterLocal.inside);
   await act(['camera','atlas']);
-  const key=(process.env.CLOUDROOT_CLICK_ONLY==='1'?'d':'Shift+d');
-  await page.keyboard.press(key,{delay:process.env.CLOUDROOT_CLICK_ONLY==='1'?2700:2900});
+  const clickOnly=process.env.CLOUDROOT_CLICK_ONLY==='1';
+  // Pan with real held keys until the intended scene is framed. Free Cam
+  // advances on rendered frames, and the game caps each frame's delta.
+  const targetX=clickOnly?36:73;
+  try {
+    if(!clickOnly)await page.keyboard.down('Shift');
+    await page.keyboard.down('d');
+    await page.waitForFunction(x=>camState.targetX>=x,targetX,{polling:100,timeout:30000});
+  } finally {
+    await page.keyboard.up('d');
+    if(!clickOnly)await page.keyboard.up('Shift');
+  }
   await frame();
   const far=await pose();
   assert.deepEqual(far.player,afterLocal.player,'Free Cam should not move farmer');

@@ -70,7 +70,15 @@ session(async({page,act,snapshot,shot})=>{
   assert(reserve.drift<.01,'same Free Cam ground input at Cloudroot preserves the chosen framing');
   assert(reserve.screenChange>.10,'farmer walks across the image instead of staying pinned');
   if(!touch){
-    await page.keyboard.press('d',{delay:150});
+    // Keep this a small pan while allowing enough real frames to start.
+    await page.keyboard.down('d');
+    try {
+      await page.waitForFunction(target=>
+        Math.hypot(camState.targetX-target[0],camState.targetY-target[1],camState.targetZ-target[2])>.5,
+      reserve.end.target,{polling:100,timeout:7500});
+    } finally {
+      await page.keyboard.up('d');
+    }
     await frame();
     const panned=await pose();
     assert(distance(panned.target,reserve.end.target)>.5,'WASD freely pans inside Cloudroot');
@@ -85,7 +93,17 @@ session(async({page,act,snapshot,shot})=>{
     assert(distance(recentered.actor,[recentered.target[0],recentered.target[2]])<.02,
       'explicit F still recenters the camera without walking or changing mode');
     await page.keyboard.press('c');
-    await page.keyboard.press('w',{delay:410});
+    // A held-key walk progresses with rendered frames. Keep the existing
+    // movement and follow distances even when software rendering is slow.
+    await page.keyboard.down('w');
+    try {
+      await page.waitForFunction(({actor,target})=>
+        Math.hypot(farmerObj.x-actor[0],farmerObj.z-actor[1])>.6&&
+        Math.hypot(camState.targetX-target[0],camState.targetY-target[1],camState.targetZ-target[2])>.3,
+      recentered,{polling:100,timeout:10000});
+    } finally {
+      await page.keyboard.up('w');
+    }
     await idle();
     const followed=await pose();
     assert.equal(followed.mode,'farmer');
