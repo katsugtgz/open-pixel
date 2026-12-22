@@ -1,4 +1,4 @@
-// Real offline Bag clicks; only the browser audio meter is instrumented.
+// Real offline Bag clicks; observe browser audio and same-event food receipts.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -15,7 +15,11 @@ async function testFoodAudio() {
       const tab = (name) => click('[data-page="' + name + '"]');
       const button = (action, item) => '[data-action="' + action + '"][data-key="' + item + '"]';
       const buy = (item) => click(button('buy', item));
-      const eat = (item) => click(button('eat', item));
+      const eat = async (item) => {
+        const after = await click(button('eat', item));
+        const receipt = await page.evaluate(() => foodProbe.receipt);
+        return { ...after, receipt };
+      };
       const capturing = process.env.CAPTURE_FOOD_AUDIO === '1';
       const evidence = {};
       await key('c');
@@ -29,6 +33,29 @@ async function testFoodAudio() {
         foleyMaster.connect(meter);
         const waveform = new Float32Array(meter.fftSize);
         const probe = window.foodProbe = { cue: [], nodes: [], peak: 0, armed: false, start: false };
+        // Capture the transaction on the same event. The idle/render wait in
+        // act() can otherwise include a separate passive energy recovery tick.
+        const modal = document.getElementById('villageModal');
+        const purchases = new WeakMap();
+        const readBag = (item) => ({
+          bag: state.village.bag[item] || 0,
+          gold: state.gold,
+          energy: state.village.energy
+        });
+        modal.addEventListener('click', (e) => {
+          const button = e.target.closest('button[data-action="eat"]:enabled');
+          if (!probe.armed || !e.isTrusted || !button) return;
+          const item = button.dataset.key;
+          purchases.set(e, { item, before: readBag(item) });
+        }, true);
+        modal.addEventListener('click', (e) => {
+          const attempt = purchases.get(e);
+          if (!attempt) return;
+          probe.receipt = {
+            ...attempt, after: readBag(attempt.item),
+            note: document.getElementById('marketNote').textContent
+          };
+        });
         const play = playSfx;
         playSfx = (type, extra) => {
           const track = probe.armed && (type === 'pet' || type === 'eat' || type === 'drink');
@@ -63,7 +90,7 @@ async function testFoodAudio() {
         // Let the previously clicked shop/chest/world cue finish first.
         await page.waitForTimeout(550);
         await page.evaluate((capture) => {
-          Object.assign(foodProbe,{cue:[],nodes:[],peak:0,armed:true});
+          Object.assign(foodProbe,{cue:[],nodes:[],peak:0,armed:true,receipt:null});
           if (!capture) return;
           const output = foleyCtx.createMediaStreamDestination();
           const recorder = new MediaRecorder(output.stream);
@@ -98,11 +125,16 @@ async function testFoodAudio() {
         return compact;
       }
       function exactTransaction(before, after, item) {
-        assert.equal(after.village.bag[item] || 0, before.village.bag[item] - 1);
-        assert.equal(after.gold, before.gold, 'Eating is not a purchase');
-        assert(after.village.energy > before.village.energy && after.village.energy <= 100);
-        const gain = after.village.energy - before.village.energy;
-        assert.match(after.market.note, new RegExp('\\+'+gain+' energy'));
+        const receipt = after.receipt;
+        assert.equal(receipt?.item, item, 'Record one trusted Bag click for the expected food');
+        assert.equal(receipt.before.bag, before.village.bag[item]);
+        assert.equal(receipt.after.bag, receipt.before.bag - 1);
+        assert.equal(after.village.bag[item] || 0, receipt.after.bag);
+        assert.equal(receipt.after.gold, receipt.before.gold, 'Eating is not a purchase');
+        assert.equal(after.gold, before.gold, 'Gold remains unchanged through render');
+        assert(receipt.after.energy > receipt.before.energy && receipt.after.energy <= 100);
+        const gain = receipt.after.energy - receipt.before.energy;
+        assert.match(receipt.note, new RegExp('\\+'+gain+' energy'));
         return gain;
       }
       function sound(result, cue, noises) {
@@ -144,7 +176,7 @@ async function testFoodAudio() {
       await arm(capturing);
       const afterEat = await eat('carrot');
       const eaten = await measured('eat');
-      assert.equal(exactTransaction(beforeEat, afterEat, 'carrot'),100 - beforeEat.village.energy);
+      assert.equal(exactTransaction(beforeEat, afterEat, 'carrot'),100 - afterEat.receipt.before.energy);
       sound(eaten,'eat',3);
 
       async function spendOneHit() {
