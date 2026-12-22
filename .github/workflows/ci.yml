@@ -2,9 +2,11 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, release/skyhaven-7]
+    tags: ['skyhaven-v*']
   pull_request:
-    branches: [main]
+    branches: [main, release/skyhaven-7]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -12,7 +14,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
         with:
@@ -25,5 +27,39 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Play the campaign and run regression and stress tests
         run: npm run test:all
+      - name: Test the landing page and real-play routes
+        if: github.ref_name != 'main' && github.base_ref != 'main'
+        run: |
+          npm run test:site
+          npm run test:play-route
       - name: Check that the offline copy matches the source
         run: git diff --exit-code -- public/index.html src/utilities.css
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/skyhaven-v')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify release source
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "$TAG" = "skyhaven-v$version"
+          git merge-base --is-ancestor HEAD refs/remotes/origin/release/skyhaven-7
+          cp public/index.html Skyhaven.html
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" Skyhaven.html --verify-tag \
+            --title "Skyhaven ${TAG#skyhaven-}" --generate-notes \
+            --notes "Browser QA uses automated desktop and simulated touch. Physical phones and controllers were not verified. This release does not deploy GitHub Pages."
