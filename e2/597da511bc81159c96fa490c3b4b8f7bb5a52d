@@ -1,0 +1,35 @@
+tests/site.js
+  h_cc1f32aec57e6b 27,36,38-74,92-98,110-111,144
+  h_cc1f32aec57e6b 99-109
+public/site/sky.css
+  h_cc1f32aec57e6b 22-23,31,52-53,57-64,68-71,76
+  h_cc1f32aec57e6b 65-67
+src/landing-page.js
+  h_cc1f32aec57e6b 33,36,41,91-101
+docs/ART.md
+  s_f1f62fe035e5f6::t_41c4ef8ffa6183 44
+public/site/preview.js
+  h_cc1f32aec57e6b 49,74,107,111,125-153,155-172,195-261,263-266,269-309,311-321,323-334
+  h_cc1f32aec57e6b 154,173-194,262,267-268,310,322
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e2597da511bc81159c96fa490c3b4b8f7bb5a52d",
+  "prompts": {},
+  "humans": {
+    "h_cc1f32aec57e6b": {
+      "author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  },
+  "sessions": {
+    "s_f1f62fe035e5f6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0122bb06-4551-49e4-81e1-41d2e8781782",
+        "model": "unknown"
+      },
+      "human_author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
