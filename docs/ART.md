@@ -1,6 +1,6 @@
 # Skyhaven cover
 
-[Website cover](../public/site/skyhaven.webp) · Created with the built-in OpenAI image generator, then encoded as WebP for delivery. This is promotional artwork. Gameplay screenshots are captured from the running game.
+[Promotional cover concept](../public/site/skyhaven.webp) · Created with the built-in OpenAI image generator, then encoded as WebP for delivery. This is promotional artwork. Gameplay screenshots are captured from the running game.
 
 ## Prompt
 
@@ -36,3 +36,9 @@ Use this reference strictly as a pixel art style reference. Make a new transpare
 OpenAI ImageGen created one 1254 × 1254 transparent atlas for the three Cloudroot clearings. The untouched source has SHA-256 `9d0b8dd4ad888d4a38e8b19ccff8e29bb8cc58496976f54cf47fb57ec7679373` and retains its original Content Credentials in the art archive. The build embeds only the nine individual RGBA PNGs. Each was cropped by its alpha bounds, resized with nearest-neighbour sampling, bottom-anchored on a 72 × 72 canvas, and normalized to hard alpha and a limited palette. No images were drawn in code or substituted with SVG.
 
 The nine PNGs total 12,891 bytes before base64 embedding. See the [sprite inventory](../assets/asset_manifest.json) and [Cloudroot guide](CLOUDROOT.md).
+
+### Landing gameplay
+
+The three landing clips are muted captures of the shipped Skyhaven browser game, not generated animation. The home clip shows a planted carrot; the Cloudroot clip shows the farmer picking a blue mushroom after taking the lift; Overhead uses the in-game free camera and does not depict a Skywhale flight. Each poster is from its own clip.
+
+The landing meadow is cropped from a separate actual Cloudroot capture. The interactive farmer is a local landing-page sprite, limited to a clear patch of grass; it does not change a game save. To reproduce the sprite atlas from the bundled game, run `node scripts/capture-landing-farmer.js` with the project dependencies and Chromium installed.

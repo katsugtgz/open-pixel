@@ -23,56 +23,70 @@ async function run(){
     if(!published){
       assert.match(await page.title(),/^Skyhaven/);
       assert.equal(await page.getByRole('heading',{level:1}).count(),1);
-      assert.deepEqual(await page.locator('script').evaluateAll(scripts=>scripts.map(s=>[s.getAttribute('src'), s.defer])),[['./postcard.js',true]],'Landing uses only a deferred, standalone enhancement');
-      assert(fs.statSync('dist/postcard.js').size<3500,'Postcard must stay under 3.5KB uncompressed');
+      assert.deepEqual(await page.locator('script').evaluateAll(scripts=>scripts.map(script=>[script.getAttribute('src'), script.defer])),[['./preview.js',true]],'Landing uses only a deferred, standalone enhancement');
+      assert(fs.statSync('dist/preview.js').size < 11000,'Landing script budget');
       assert.equal(await page.locator('img[fetchpriority=high]').count(),1);
+      assert.equal(await page.locator('video').count(),1);
       await page.keyboard.press('Tab');
       assert.equal(await page.locator(':focus').innerText(),'Skip to main content');
       await page.keyboard.press('Enter');
       assert.equal(await page.locator(':focus').getAttribute('id'),'content');
-      const scene=page.locator('.postcard-scene');
-      const stop=page.getByRole('link',{name:'Homestead delivery'});
-      const touch=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+
+      await page.waitForFunction(()=>document.querySelector('video').currentTime>.2);
+      const stage=page.locator('.preview-stage');
+      const actor=stage.locator('.sprite-position');
+      assert.match(await page.locator('video').getAttribute('src'),/farm\.(mp4|webm)$/);
+      await stage.click({position:{x:68,y:100}});
+      assert.equal(await stage.getAttribute('data-exploring'),'');
+      await page.waitForFunction(()=>document.querySelector('.sprite-pixels').style.backgroundPositionX!=='0%');
+      await page.waitForFunction(()=>document.querySelector('.sprite-pixels').style.backgroundPositionX==='0%');
+      const arrived=await actor.evaluate(node=>node.style.transform);
+      assert.match(arrived,/translate3d/);
+      await page.keyboard.press('ArrowRight');
+      await page.waitForFunction(value=>document.querySelector('.sprite-position').style.transform!==value,arrived);
+      assert(await page.locator('video').evaluate(node=>node.paused));
+      const grass=await stage.boundingBox();
+      await stage.click({position:{x:Math.round(grass.width*.85),y:Math.round(grass.height*.72)}});
+      await page.waitForFunction(()=>{
+        const stage=document.querySelector('.preview-stage');
+        const matrix=new DOMMatrix(getComputedStyle(stage.querySelector('.sprite-position')).transform);
+        return matrix.m41 > stage.clientWidth*.76;
+      });
+      await page.getByRole('button',{name:'Back to footage'}).click();
+      await page.getByRole('button',{name:'Cloudroot'}).click();
+      await page.waitForFunction(()=>document.querySelector('video').currentSrc.includes('cloudroot.') && document.querySelector('video').currentTime>.1);
+      await page.getByRole('button',{name:'Pause footage'}).click();
+      assert(await page.locator('video').evaluate(node=>node.paused));
+      await page.getByRole('button',{name:'Overhead'}).click();
+      assert.match(await page.locator('.scene-caption').innerText(),/gardens from above/);
+      assert(await page.locator('video').evaluate(node=>node.paused));
+
+      const touch=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
       const noScript=await browser.newPage({javaScriptEnabled:false});
       try {
-        await page.emulateMedia({reducedMotion:'no-preference'});
-        await stop.hover();
-        await page.waitForFunction(()=>document.querySelector('.postcard-scene').style.getPropertyValue('--hover-x')!=='');
-        assert.match(await scene.locator('.postcard-parallax').evaluate(node=>getComputedStyle(node).transform),/^matrix3d/);
-        await stop.click();
-        assert.match(await page.locator('output').innerText(),/carrot for Mira/);
-        assert.equal(new URL(page.url()).hash,'#content','Choosing a stop must not jump away from the postcard');
-        assert.equal(await scene.evaluate(node=>getComputedStyle(node.querySelector('.postcard-courier')).transitionDuration),'0.52s');
-        await page.getByRole('link',{name:'Skywhale delivery'}).focus();
-        await page.keyboard.press('Enter');
-        assert.match(await page.locator('output').innerText(),/Skywhale mail route/);
-        assert.equal(await page.getByRole('link',{name:'Read this stop'}).getAttribute('href'),'#skywhale');
-        await page.getByRole('button',{name:'Pause motion'}).click();
-        assert.equal(await scene.getAttribute('data-motion'),'still');
-        assert.equal(await scene.locator('.cloud-a').evaluate(node=>getComputedStyle(node).animationPlayState),'paused');
-        await page.getByRole('button',{name:'Resume motion'}).click();
-        assert.equal(await scene.locator('.cloud-a').evaluate(node=>getComputedStyle(node).animationPlayState),'running');
+        const videoRequests=[];
+        touch.on('request',request=>{if(/\.(webm|mp4)$/.test(request.url()))videoRequests.push(request.url());});
         await touch.goto(root);
-        await touch.getByRole('link',{name:'Ferry delivery'}).tap();
-        assert.match(await touch.locator('output').innerText(),/orchards of Bramblebank/);
-        assert.equal(await touch.locator('.postcard-scene').evaluate(node=>node.style.getPropertyValue('--hover-x')),'');
+        assert.equal(await touch.locator('video').getAttribute('src'),null);
+        await touch.getByRole('button',{name:'Overhead'}).tap();
+        assert.equal(await touch.locator('video').getAttribute('src'),null);
+        await touch.locator('.preview-stage').tap({position:{x:95,y:89}});
+        await touch.locator('.sprite-position').waitFor({state:'visible'});
+        assert.equal(await touch.locator('.sprite-pixels').evaluate(node=>node.style.backgroundPositionX),'0%');
+        assert.deepEqual(videoRequests,[]);
         await noScript.goto(root);
-        await noScript.getByRole('link',{name:'Homestead delivery'}).click();
-        assert.equal(new URL(noScript.url()).hash,'#mira');
+        assert(await noScript.locator('.preview-poster').evaluate(image=>image.complete && image.naturalWidth>0));
+        assert.equal(await noScript.locator('video').getAttribute('src'),null);
+        assert(await noScript.locator('.mast .play').isVisible());
       } finally { await touch.close(); await noScript.close(); }
       await page.emulateMedia({reducedMotion:'reduce'});
-      await page.waitForFunction(()=>document.querySelector('.postcard-scene').dataset.motion==='still');
-      assert.equal(await page.locator('.postcard-courier').evaluate(node=>getComputedStyle(node).transitionDuration),'0s');
-      assert.equal(await page.locator('.cloud-a').evaluate(node=>getComputedStyle(node).animationName),'none');
-      assert.equal(await page.getByRole('button',{name:'Pause motion'}).count(),0);
-      assert.equal(await page.locator('.postmark').evaluate(node=>getComputedStyle(node).animationName),'none');
       await page.evaluate(()=>scrollTo(0,0));
     }
     for(const [width,height] of [[1440,900],[1024,768],[800,1024],[390,844],[320,640]]){
       await page.setViewportSize({width,height});
       await page.screenshot({path:path.join(report,width+'.png')});
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-      const btn=await page.locator('.play').boundingBox();
+      const btn=await page.locator(published ? '.play' : '.mast .play').first().boundingBox();
       assert(btn.y+btn.height<height,'Play visible at '+width);
     }
     await page.click('a[href="#guide"]');
@@ -84,7 +98,7 @@ async function run(){
     await page.screenshot({path:path.join(report,'guide.png'),fullPage:true});
     const [file]=await Promise.all([page.waitForEvent('download'),page.click('.download')]);
     assert.deepEqual(fs.readFileSync(await file.path()),fs.readFileSync('public/index.html'));
-    await page.click('.play');
+    await page.locator(published ? '.play' : '.mast .play').first().click();
     await page.waitForFunction(()=>document.body.dataset.ready && renderer.info.render.calls>0);
     assert.equal(page.url(),root+'game/');
     await page.click('#villageButton');
