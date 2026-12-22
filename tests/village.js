@@ -116,10 +116,35 @@ session(async ({ page, act, snapshot, shot }) => {
   assert.equal(s.village.rep, 6);
   assert.deepEqual(s.village.story, { mira: 2, pip: 2, flint: 2 });
   await key('v');
+  await page.evaluate(() => {
+    // Read the result of the native boarding click before a render frame can land.
+    byId('villageModal').addEventListener('click', event => {
+      window.__villageBayBoarding = {
+        trusted: event.isTrusted,
+        route: mailFlight?.key ?? null,
+        flightOpen: !byId('flightModal').classList.contains('hidden'),
+      };
+    }, {once: true});
+  });
   await doIt('fly', 'bay');
+  assert.deepEqual(await page.evaluate(() => window.__villageBayBoarding),
+    {trusted: true, route: 'bay', flightOpen: true}, 'Bay flight must actually board');
   await act(['wait', 2100]);
   await shot('airmail');
-  await page.waitForFunction(() => !mailFlight);
+  // Five simulation seconds can take much longer on software-rendered CI
+  // because the animation loop credits at most 50 ms per frame.
+  try {
+    await page.waitForFunction(() => !mailFlight && byId('flightModal').classList.contains('hidden'),
+      null, {polling: 250, timeout: 75000});
+  } catch (error) {
+    if (error.name !== 'TimeoutError') throw error;
+    const flight = await page.evaluate(() => ({
+      route: mailFlight?.key ?? null, elapsed: mailFlight?.elapsed ?? null,
+      hidden: document.hidden, player: [farmerObj.x, farmerObj.z],
+      graphicsLost: renderer.getContext().isContextLost(),
+    }));
+    throw new Error('Skywhale did not land naturally: ' + JSON.stringify(flight), {cause: error});
+  }
   const landed = await act(['state']);
   assert.deepEqual(landed.player, [22, 16]);
   await key('v');

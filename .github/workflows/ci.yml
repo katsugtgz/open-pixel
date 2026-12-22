@@ -12,9 +12,87 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      test_matrix: ${{ steps.matrix.outputs.test_matrix }}
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+        with:
+          persist-credentials: false
+      - name: Check shard coverage against the npm wrappers
+        id: matrix
+        env:
+          TARGET: ${{ github.base_ref || github.ref_name }}
+          RUN_WEB_CHECKS: ${{ github.ref_name != 'main' && github.base_ref != 'main' }}
+        run: |
+          node <<'JAVASCRIPT'
+          function plan({ name, scripts }, target, runWebChecks) {
+            const insist = (condition, message) => { if (!condition) throw Error(message); };
+            if (name === 'open-pixel' && target === 'main') {
+              insist(['format:check', 'test', 'build'].every(key => typeof scripts[key] === 'string'),
+                'Legacy main test commands must be present');
+              return { include: [{ lane: 'legacy-main', mode: 'legacy', scripts: [] }] };
+            }
+            insist(name === 'open-pixel-skyhaven', 'Unexpected package or legacy target: ' + name + ' / ' + target);
+
+            // Sharding replaces these wrappers only. The npm commands inside each suite stay intact.
+            for (const hook of ['pretest', 'posttest', 'pretest:all', 'posttest:all']) {
+              insist(!Object.hasOwn(scripts, hook), 'Plan must account for lifecycle hook: ' + hook);
+            }
+            const read = key => {
+              insist(typeof scripts[key] === 'string', 'Missing package script: ' + key);
+              return scripts[key].split(/\s*&&\s*/).map(command => {
+                if (command === 'npm test') return 'test';
+                const match = /^npm run ([a-z0-9:-]+)$/.exec(command);
+                insist(match && Object.hasOwn(scripts, match[1]), 'Unplanned npm command: ' + command);
+                return match[1];
+              });
+            };
+            const all = read('test:all'), base = read('test');
+            insist(all.shift() === 'test' && base.shift() === 'bundle', 'Test wrapper order changed');
+            const expected = [...base, ...all];
+            const groups = {
+              campaign: ['village'],
+              stories: ['story-input'],
+              cloudroot: ['cloudroot'],
+              farm: ['e2e', 'feel', 'resources', 'fishing', 'stress'],
+              'island-life': ['travel', 'neighbours', 'cottage', 'season', 'freight', 'notes', 'prices', 'islands',
+                'ui', 'economy', 'server', 'coop', 'room', 'saves'],
+              'visual-scenes': ['menu-focus', 'district', 'cellar-depth', 'npc', 'smith', 'starfall',
+                'quarry-overhead', 'bramble-face', 'copper-face'],
+              'tools-and-travel': ['wharf-garden', 'plant-icons', 'ferry-tools', 'outing', 'week',
+                'team-three-clarity', 'handgather', 'axe-grip', 'farmer-stride'],
+            };
+            const include = Object.entries(groups).map(([lane, commands]) => ({
+              lane, mode: 'skyhaven', scripts: commands.map(command => 'test:' + command),
+            }));
+            if (runWebChecks) {
+              const scripts = ['test:site', 'test:play-route'];
+              include.push({ lane: 'landing-and-routes', mode: 'skyhaven', scripts });
+              expected.push(...scripts);
+            }
+            const actual = include.flatMap(lane => lane.scripts);
+            insist(new Set(expected).size === expected.length &&
+              JSON.stringify(actual.sort()) === JSON.stringify(expected.sort()), 'Matrix does not cover every suite exactly once');
+            insist(actual.every(key => typeof scripts[key] === 'string'), 'Missing matrix script');
+            return { include };
+          }
+          const matrix = plan(require('./package.json'), process.env.TARGET, process.env.RUN_WEB_CHECKS === 'true');
+          console.log(JSON.stringify(matrix, null, 2));
+          require('node:fs').appendFileSync(process.env.GITHUB_OUTPUT, 'test_matrix=' + JSON.stringify(matrix) + '\n');
+          JAVASCRIPT
+
+  verify:
+    name: Tests (${{ matrix.lane }})
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix: ${{ fromJSON(needs.plan.outputs.test_matrix) }}
     steps:
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
         with:
@@ -24,16 +102,45 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - name: Play the campaign and run regression and stress tests
-        run: npm run test:all
-      - name: Test the landing page and real-play routes
-        if: github.ref_name != 'main' && github.base_ref != 'main'
+      - name: Legacy main verification
+        if: matrix.mode == 'legacy'
         run: |
-          npm run test:site
-          npm run test:play-route
+          npm run format:check
+          npm test
+          npm run build
+          npx react-doctor@0.5.2 ./apps/web --no-score --blocking none --yes
+      - name: Install Skyhaven test browser
+        if: matrix.mode == 'skyhaven'
+        run: npx playwright install --with-deps chromium
+      - name: Bundle and run the assigned suites
+        if: matrix.mode == 'skyhaven'
+        env:
+          SUITES: ${{ join(matrix.scripts, ' ') }}
+        run: |
+          npm run bundle
+          read -r -a suites <<< "$SUITES"
+          test "${#suites[@]}" -gt 0
+          for suite in "${suites[@]}"; do
+            npm run "$suite"
+          done
       - name: Check that the offline copy matches the source
+        if: matrix.mode == 'skyhaven'
         run: git diff --exit-code -- public/index.html src/utilities.css
+
+  build:
+    name: build
+    needs: [plan, verify]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require the plan and all test jobs to succeed
+        env:
+          PLAN_RESULT: ${{ needs.plan.result }}
+          TEST_RESULT: ${{ needs.verify.result }}
+        run: |
+          test "$PLAN_RESULT" = success
+          test "$TEST_RESULT" = success
 
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/skyhaven-v')
