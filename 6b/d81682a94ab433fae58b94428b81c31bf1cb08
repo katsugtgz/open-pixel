@@ -1,0 +1,19 @@
+docs/ART.md
+  s_f1f62fe035e5f6::t_41c4ef8ffa6183 44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6bd81682a94ab433fae58b94428b81c31bf1cb08",
+  "prompts": {},
+  "sessions": {
+    "s_f1f62fe035e5f6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0122bb06-4551-49e4-81e1-41d2e8781782",
+        "model": "unknown"
+      },
+      "human_author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
