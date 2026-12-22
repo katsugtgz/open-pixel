@@ -184,3 +184,102 @@ h1 {
 @media (prefers-reduced-motion: reduce) {
   .action, .action:hover, .action:active { transform: none; }
 }
+
+/* The heavy artwork never animates; only these small postcard layers move. */
+.postcard-scene { position: relative; overflow: hidden; }
+.postcard-parallax { position: absolute; inset: 0; pointer-events: none; }
+.postcard-cloud {
+  position: absolute;
+  width: 12%;
+  height: 5%;
+  background: #fff9ea;
+  clip-path: polygon(0 55%, 16% 55%, 16% 30%, 35% 30%, 35% 0, 68% 0, 68% 27%, 84% 27%, 84% 50%, 100% 50%, 100% 100%, 0 100%);
+  opacity: .48;
+}
+.cloud-a { top: 16%; left: 13%; --drift: 20px; }
+.cloud-b { top: 44%; right: 7%; --drift: -13px; }
+.postcard-stops { position: absolute; inset: 0; pointer-events: none; }
+.postcard-stop {
+  position: absolute;
+  left: var(--stop-x);
+  top: var(--stop-y);
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--ink);
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 2px 3px 0 var(--ink);
+  text-decoration: none;
+  font-weight: 800;
+  pointer-events: auto;
+  transition: background-color 120ms ease;
+}
+.stop-1 { --stop-x: 35%; --stop-y: 69%; }
+.stop-2 { --stop-x: 72%; --stop-y: 48%; }
+.stop-3 { --stop-x: 48%; --stop-y: 25%; }
+.postcard-stop:hover, .postcard-stop[data-active] { background: var(--gold); }
+.postcard-stop:focus-visible { outline: 2px solid white; outline-offset: 3px; box-shadow: 0 0 0 7px var(--ink); }
+.postcard-courier {
+  position: absolute;
+  inset: 0;
+  transform: translate(var(--courier-x, 15%), var(--courier-y, 50%));
+  pointer-events: none;
+}
+.postcard-courier::before {
+  content: '✉︎';
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 20px;
+  transform: translate(-50%, calc(-50% - 35px));
+  color: var(--earth);
+  border: 1px solid var(--ink);
+  background: var(--cream);
+  box-shadow: 2px 2px 0 var(--ink);
+  font-size: .92rem;
+}
+.postcard-motion:not([hidden]) {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+  min-height: 44px;
+  padding-inline: .55rem;
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  background: var(--cream);
+  font: 700 .75rem/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.postcard-motion:focus-visible { outline: 2px solid white; outline-offset: 1px; box-shadow: 0 0 0 5px var(--ink); }
+.postcard-scene .postmark { pointer-events: none; }
+.postcard-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 .7rem;
+  min-height: 44px;
+  color: var(--soft);
+  font-size: .82rem;
+  padding-inline: .25rem;
+}
+.postcard-guide { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+@keyframes postcard-drift { from { transform: translateX(0); } to { transform: translateX(var(--drift)); } }
+@media (prefers-reduced-motion: no-preference) {
+  .postcard-cloud { animation: postcard-drift 5s ease-in-out infinite alternate; animation-play-state: paused; }
+  .cloud-b { animation-duration: 7.5s; }
+  .postcard-scene[data-motion=running] .postcard-cloud { animation-play-state: running; }
+  .postcard-scene[data-motion=running] .postcard-courier { transition: transform 520ms cubic-bezier(.21,.7,.26,1); }
+  .postcard-parallax {
+    transform: perspective(550px) translate3d(var(--hover-x, 0px), var(--hover-y, 0px), 0)
+      rotateX(var(--hover-rx, 0deg)) rotateY(var(--hover-ry, 0deg));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .postcard-stop { transition: none; }
+}

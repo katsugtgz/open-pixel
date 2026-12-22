@@ -23,13 +23,48 @@ async function run(){
     if(!published){
       assert.match(await page.title(),/^Skyhaven/);
       assert.equal(await page.getByRole('heading',{level:1}).count(),1);
-      assert.equal(await page.locator('script').count(),0,'Landing ships no client JavaScript');
+      assert.deepEqual(await page.locator('script').evaluateAll(scripts=>scripts.map(s=>[s.getAttribute('src'), s.defer])),[['./postcard.js',true]],'Landing uses only a deferred, standalone enhancement');
+      assert(fs.statSync('dist/postcard.js').size<3500,'Postcard must stay under 3.5KB uncompressed');
       assert.equal(await page.locator('img[fetchpriority=high]').count(),1);
       await page.keyboard.press('Tab');
       assert.equal(await page.locator(':focus').innerText(),'Skip to main content');
       await page.keyboard.press('Enter');
       assert.equal(await page.locator(':focus').getAttribute('id'),'content');
+      const scene=page.locator('.postcard-scene');
+      const stop=page.getByRole('link',{name:'Homestead delivery'});
+      const touch=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+      const noScript=await browser.newPage({javaScriptEnabled:false});
+      try {
+        await page.emulateMedia({reducedMotion:'no-preference'});
+        await stop.hover();
+        await page.waitForFunction(()=>document.querySelector('.postcard-scene').style.getPropertyValue('--hover-x')!=='');
+        assert.match(await scene.locator('.postcard-parallax').evaluate(node=>getComputedStyle(node).transform),/^matrix3d/);
+        await stop.click();
+        assert.match(await page.locator('output').innerText(),/carrot for Mira/);
+        assert.equal(new URL(page.url()).hash,'#content','Choosing a stop must not jump away from the postcard');
+        assert.equal(await scene.evaluate(node=>getComputedStyle(node.querySelector('.postcard-courier')).transitionDuration),'0.52s');
+        await page.getByRole('link',{name:'Skywhale delivery'}).focus();
+        await page.keyboard.press('Enter');
+        assert.match(await page.locator('output').innerText(),/Skywhale mail route/);
+        assert.equal(await page.getByRole('link',{name:'Read this stop'}).getAttribute('href'),'#skywhale');
+        await page.getByRole('button',{name:'Pause motion'}).click();
+        assert.equal(await scene.getAttribute('data-motion'),'still');
+        assert.equal(await scene.locator('.cloud-a').evaluate(node=>getComputedStyle(node).animationPlayState),'paused');
+        await page.getByRole('button',{name:'Resume motion'}).click();
+        assert.equal(await scene.locator('.cloud-a').evaluate(node=>getComputedStyle(node).animationPlayState),'running');
+        await touch.goto(root);
+        await touch.getByRole('link',{name:'Ferry delivery'}).tap();
+        assert.match(await touch.locator('output').innerText(),/orchards of Bramblebank/);
+        assert.equal(await touch.locator('.postcard-scene').evaluate(node=>node.style.getPropertyValue('--hover-x')),'');
+        await noScript.goto(root);
+        await noScript.getByRole('link',{name:'Homestead delivery'}).click();
+        assert.equal(new URL(noScript.url()).hash,'#mira');
+      } finally { await touch.close(); await noScript.close(); }
       await page.emulateMedia({reducedMotion:'reduce'});
+      await page.waitForFunction(()=>document.querySelector('.postcard-scene').dataset.motion==='still');
+      assert.equal(await page.locator('.postcard-courier').evaluate(node=>getComputedStyle(node).transitionDuration),'0s');
+      assert.equal(await page.locator('.cloud-a').evaluate(node=>getComputedStyle(node).animationName),'none');
+      assert.equal(await page.getByRole('button',{name:'Pause motion'}).count(),0);
       assert.equal(await page.locator('.postmark').evaluate(node=>getComputedStyle(node).animationName),'none');
       await page.evaluate(()=>scrollTo(0,0));
     }

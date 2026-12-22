@@ -23,6 +23,12 @@ const chapters = [
 
 const description = 'Grow a farm on floating islands, deliver nine letters, and bring the Skywhale home. A free, open-source farming RPG you can play in your browser.';
 
+const postcardStops = [
+  { id: 'mira', label: 'Homestead', note: 'First delivery: a carrot for Mira.' },
+  { id: 'ferry', label: 'Ferry', note: 'Next stop: the orchards of Bramblebank.' },
+  { id: 'skywhale', label: 'Skywhale', note: 'Last stop: the Skywhale mail route.' },
+];
+
 function PlayLink({ secondary = false } = {}) {
   return h('a', { className: secondary ? 'action action--end' : 'action play', href: './game/' },
     secondary ? 'Play Skyhaven' : 'Play free in browser',
@@ -49,22 +55,41 @@ function Hero() {
         h('a', { className: 'download', download: 'Skyhaven.html', href: './game/index.html' }, 'Download offline')),
       h('p', { className: 'play-note' }, 'No install. Your solo farm saves in this browser.')),
     h('figure', { className: 'cover' },
-      h('img', {
-        className: 'cover-image', src: './cover-1080.webp',
-        srcSet: './cover-560.webp 560w, ./cover-1080.webp 1080w',
-        sizes: '(max-width: 720px) calc(100vw - 32px), (max-width: 1280px) 54vw, 675px',
-        fetchPriority: 'high', width: 1080, height: 900,
-        alt: 'Illustration of a berry farm and cottage on a floating island, with the Skywhale overhead.',
-      }),
-      h('figcaption', { className: 'postmark' },
-        h('span', { 'aria-hidden': 'true' }, '✦'),
-        h('span', null, 'Skyhaven', h('small', null, 'Air post')))));
+      h('div', { className: 'postcard-scene' },
+        h('img', {
+          className: 'cover-image', src: './cover-1080.webp',
+          srcSet: './cover-560.webp 560w, ./cover-780.webp 780w, ./cover-1080.webp 1080w',
+          sizes: '(max-width: 720px) calc(92vw - 16px), (max-width: 1332px) 46vw, 630px',
+          fetchPriority: 'high', width: 1080, height: 900,
+          alt: 'Illustration of a berry farm and cottage on a floating island, with the Skywhale overhead.',
+        }),
+        h('div', { className: 'postcard-parallax', 'aria-hidden': 'true' },
+          h('span', { className: 'postcard-cloud cloud-a' }),
+          h('span', { className: 'postcard-cloud cloud-b' })),
+        h('span', { className: 'postcard-courier', 'aria-hidden': 'true' }),
+        h('button', { className: 'postcard-motion', type: 'button', hidden: true }, 'Pause motion'),
+        h('nav', { className: 'postcard-stops', 'aria-label': 'Postcard stops' },
+          postcardStops.map((stop, i) => h('a', {
+            key: stop.id, className: 'postcard-stop stop-' + (i + 1),
+            href: '#' + stop.id, 'aria-label': stop.label + ' delivery', 'data-note': stop.note,
+          }, String(i + 1)))),
+        h('div', { className: 'postmark', 'aria-hidden': 'true' },
+          h('span', { 'aria-hidden': 'true' }, '✦'),
+          h('span', null, 'Skyhaven', h('small', null, 'Air post')))),
+      h('figcaption', { className: 'postcard-status' },
+        h('output', null, 'Pick a stop on the postcard.'),
+        h('a', { className: 'postcard-guide', href: '#guide' }, 'Field guide'))));
 }
 
 function FieldChapter({ chapter }) {
   return h('li', { className: 'chapter', id: chapter.id },
     h('figure', { className: 'chapter-art' },
-      h('img', { src: './' + chapter.image, width: 1200, height: 800, loading: 'lazy', decoding: 'async', alt: chapter.alt }),
+      h('img', {
+        src: './' + chapter.image,
+        srcSet: './' + chapter.image.replace('.webp', '-540.webp') + ' 540w, ./' + chapter.image + ' 1200w',
+        sizes: '(max-width: 720px) calc(92vw - 16px), (max-width: 1332px) 45vw, 600px',
+        width: 1200, height: 800, loading: 'lazy', decoding: 'async', alt: chapter.alt,
+      }),
       h('figcaption', null, chapter.location)),
     h('div', { className: 'chapter-copy' },
       h('p', { className: 'chapter-number' }, 'Letter route · ', chapter.number),
@@ -110,7 +135,8 @@ function LandingPage({ repo, ref }) {
       h('meta', { property: 'og:type', content: 'website' }),
       h('link', { rel: 'icon', href: './berry.png' }),
       h('link', { rel: 'preload', href: './pixelify-sans.woff2', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' }),
-      h('link', { rel: 'stylesheet', href: './sky.css' })),
+      h('link', { rel: 'stylesheet', href: './sky.css' }),
+      h('script', { src: './postcard.js', defer: true })),
     h('body', null,
       h('a', { className: 'skip', href: '#content' }, 'Skip to main content'),
       h(Header, { source }),
