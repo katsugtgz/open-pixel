@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict');
 const {session}=require('./play');
+const {assertNoWorkEnergyChange}=require('./resource-energy-witness');
 session(async ({page,act,shot,snapshot})=>{
   const run=(...args)=>act(args);
   const save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('skyhaven_save_v2')));
@@ -13,9 +14,8 @@ session(async ({page,act,shot,snapshot})=>{
   assert.equal(count(await snapshot(),'honey'),count(stock,'honey')+1);
   const h=(await save()).resourceCooldowns['beehive/8.8/-2.2'];
   const preHoney=await snapshot();
-  await run('hit','beehive:0');
+  await assertNoWorkEnergyChange(page,()=>run('hit','beehive:0'),'Spent beehive tap must not cost or grant energy');
   assert.equal(count(await snapshot(),'honey'),count(preHoney,'honey'));
-  assert.equal((await snapshot()).village.energy,preHoney.village.energy);
   assert.equal((await save()).resourceCooldowns['beehive/8.8/-2.2'],h);
   await shot('05-beehive-cooldown');
 

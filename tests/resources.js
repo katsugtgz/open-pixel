@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const {session}=require('./play');
+const {assertNoWorkEnergyChange}=require('./resource-energy-witness');
 
 session(async ({page,act,shot,snapshot}) => {
   const press = key => act(['key', key]);
@@ -33,19 +34,20 @@ session(async ({page,act,shot,snapshot}) => {
   assert(oak > Date.now(), 'resource deadline persisted');
   await shot('02-oak-stump-countdown');
   const beforeSpam = await snapshot();
-  for(let i=0;i<3;i++) await target('tree:1');
+  await assertNoWorkEnergyChange(page,async()=>{
+    for(let i=0;i<3;i++) await target('tree:1');
+  },'Spent oak hits must not cost or grant energy');
   const afterSpam = await snapshot();
   assert.equal(afterSpam.wood,beforeSpam.wood);
-  assert.equal(afterSpam.village.energy,beforeSpam.village.energy);
   assert.equal(afterSpam.village.skills.wood,beforeSpam.village.skills.wood);
   assert.equal(await timerOf('tree/-8.8/5.1'),oak);
 
   await press('x'); // Wrong tool for ore cannot damage it or spend energy.
-  const beforeWrong=await snapshot();
-  await target('ore:0'); await waitFor('Pickaxe');
+  await assertNoWorkEnergyChange(page,async()=>{
+    await target('ore:0'); await waitFor('Pickaxe');
+  },'Wrong-tool ore hit must not cost or grant energy');
   const afterWrong=await snapshot();
   assert.equal(afterWrong.rocks[0],2);
-  assert.equal(afterWrong.village.energy,beforeWrong.village.energy);
   await press('z');
   await target('ore:0'); await waitFor('1 hit left');
   assert.equal((await snapshot()).ore,ready.ore);
