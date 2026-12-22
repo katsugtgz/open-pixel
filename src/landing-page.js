@@ -26,23 +26,25 @@ function SceneSelector({ scene, number }) {
   h('span', null, h('span', { className: 'scene-number', 'aria-hidden': 'true' }, String(number).padStart(2, '0')), scene.label));
 }
 
+function RoamControls() {
+  return h('span', { className: 'roam-controls' },
+    h('button', { type: 'button', className: 'motion-button roam-start', 'data-roam-start': '', 'aria-pressed': 'false', 'aria-describedby': 'roam-instructions', hidden: true }, 'Roam with the farmer'),
+    h('button', { type: 'button', className: 'motion-button', 'data-roam-summon': '', hidden: true }, 'Bring farmer here'));
+}
+
 function Preview() {
   return h('figure', { className: 'preview', 'aria-label': 'Skyhaven gameplay previews' },
     h('div', { className: 'preview-overline' },
       h('h1', { id: 'intro-heading' }, 'A farm in the sky.'),
-      h('span', { className: 'preview-overline-right' }, 'Game footage · try moving the farmer')),
+      h('span', { className: 'preview-overline-right' }, 'Three views · captured in-game')),
     h('div', { className: 'preview-stage', 'aria-label': 'Skyhaven gameplay scene' },
       h('img', { className: 'preview-poster', src: './footage/farm.webp', fetchPriority: 'high', width: 960, height: 540, alt: scenes[0].alt }),
-      h('video', { className: 'preview-film', preload: 'none', muted: true, playsInline: true, 'aria-hidden': 'true' }),
-      h('img', { className: 'explore-backdrop', width: 960, height: 540, hidden: true, alt: '' }),
-      h('span', { className: 'walk-target', 'aria-hidden': 'true', hidden: true }),
-      h('span', { className: 'sprite-position', 'aria-hidden': 'true', hidden: true }, h('span', { className: 'sprite-pixels' }))),
+      h('video', { className: 'preview-film', preload: 'none', muted: true, playsInline: true, 'aria-hidden': 'true' })),
     h('div', { className: 'preview-caption' },
       h('p', { className: 'scene-caption' }, scenes[0].caption),
       h('div', { className: 'motion-controls', hidden: true },
         h('button', { type: 'button', className: 'motion-button', 'data-motion': '' }, 'Play footage'),
-        h('button', { type: 'button', className: 'motion-button', 'data-explore': '', 'aria-pressed': 'false' }, 'Move the farmer')),
-      h('p', { id: 'explore-help', className: 'explore-help', hidden: true }, 'Click or tap the meadow, or move with arrow keys. The farmer stays on the grass.')),
+        h(RoamControls))),
     h('nav', { className: 'scene-selector-row', 'aria-label': 'Choose a gameplay view' },
       scenes.map((scene, index) => h(SceneSelector, { key: scene.id, scene, number: index + 1 }))));
 }
@@ -71,7 +73,7 @@ function Footer({ repo, ref }) {
   const doc = name => repo + '/blob/' + ref + '/' + name;
   return h('footer', { className: 'footer' },
     h('div', { className: 'footer-frame wrap' },
-      h('div', null, h('p', { className: 'eyebrow' }, 'Free · Open source'), h('h2', null, 'Start on your own island.'), h(PlayLink)),
+      h('div', null, h('p', { className: 'eyebrow' }, 'Free · Open source'), h('h2', null, 'Start on your own island.'), h('div', { className: 'footer-actions' }, h(PlayLink), h(RoamControls))),
       h('nav', { className: 'footer-links', 'aria-label': 'Player resources' },
         h('a', { href: './game/?playtest' }, 'Playtest on a separate farm'),
         h('a', { href: doc('docs/PLAYING.md') }, 'All controls'), h('a', { href: doc('docs/ROADMAP.md') }, 'Roadmap'),
@@ -92,6 +94,11 @@ function LandingPage({ repo, ref }) {
     h('body', null,
       h('a', { className: 'skip', href: '#content' }, 'Skip to main content'),
       h(Header, { source: repo + '/tree/' + ref }),
-      h('main', { id: 'content', tabIndex: -1 }, h(Hero), h(FieldGuide)), h(Footer, { repo, ref })));
+      h('main', { id: 'content', tabIndex: -1 }, h(Hero), h(FieldGuide)), h(Footer, { repo, ref }),
+      h('div', { className: 'roam-layer', 'aria-hidden': 'true', hidden: true },
+        h('span', { className: 'roam-marker', hidden: true }),
+        h('span', { className: 'roam-actor' }, h('span', { className: 'roam-pixels' }))),
+      h('p', { id: 'roam-instructions', className: 'sr-only' }, 'Click or tap around the page. Arrow keys steer while a roaming control has focus. Escape stops roaming.'),
+      h('p', { className: 'roam-announcement sr-only', role: 'status' })));
 }
 module.exports = LandingPage;

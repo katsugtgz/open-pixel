@@ -41,4 +41,4 @@ The nine PNGs total 12,891 bytes before base64 embedding. See the [sprite invent
 
 The three landing clips are muted captures of the shipped Skyhaven browser game, not generated animation. The home clip shows a planted carrot; the Cloudroot clip shows the farmer picking a blue mushroom after taking the lift; Overhead uses the in-game free camera and does not depict a Skywhale flight. Each poster is from its own clip.
 
-The landing meadow is cropped from a separate actual Cloudroot capture. The interactive farmer is a local landing-page sprite, limited to a clear patch of grass; it does not change a game save. To reproduce the sprite atlas from the bundled game, run `node scripts/capture-landing-farmer.js` with the project dependencies and Chromium installed.
+The optional roaming farmer is a landing-page sprite that can move across the page. It does not alter the footage or load a game save. To reproduce the sprite atlas from the bundled game, run `node scripts/capture-landing-farmer.js` with the project dependencies and Chromium installed.

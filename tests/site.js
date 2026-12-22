@@ -24,7 +24,7 @@ async function run(){
       assert.match(await page.title(),/^Skyhaven/);
       assert.equal(await page.getByRole('heading',{level:1}).count(),1);
       assert.deepEqual(await page.locator('script').evaluateAll(scripts=>scripts.map(script=>[script.getAttribute('src'), script.defer])),[['./preview.js',true]],'Landing uses only a deferred, standalone enhancement');
-      assert(fs.statSync('dist/preview.js').size < 11000,'Landing script budget');
+      assert(fs.statSync('dist/preview.js').size < 14000,'Landing script budget');
       assert.equal(await page.locator('img[fetchpriority=high]').count(),1);
       assert.equal(await page.locator('video').count(),1);
       await page.keyboard.press('Tab');
@@ -33,26 +33,45 @@ async function run(){
       assert.equal(await page.locator(':focus').getAttribute('id'),'content');
 
       await page.waitForFunction(()=>document.querySelector('video').currentTime>.2);
-      const stage=page.locator('.preview-stage');
-      const actor=stage.locator('.sprite-position');
+      const actor=page.locator('.roam-actor');
       assert.match(await page.locator('video').getAttribute('src'),/farm\.(mp4|webm)$/);
-      await stage.click({position:{x:68,y:100}});
-      assert.equal(await stage.getAttribute('data-exploring'),'');
-      await page.waitForFunction(()=>document.querySelector('.sprite-pixels').style.backgroundPositionX!=='0%');
-      await page.waitForFunction(()=>document.querySelector('.sprite-pixels').style.backgroundPositionX==='0%');
-      const arrived=await actor.evaluate(node=>node.style.transform);
-      assert.match(arrived,/translate3d/);
-      await page.keyboard.press('ArrowRight');
-      await page.waitForFunction(value=>document.querySelector('.sprite-position').style.transform!==value,arrived);
-      assert(await page.locator('video').evaluate(node=>node.paused));
-      const grass=await stage.boundingBox();
-      await stage.click({position:{x:Math.round(grass.width*.85),y:Math.round(grass.height*.72)}});
-      await page.waitForFunction(()=>{
-        const stage=document.querySelector('.preview-stage');
-        const matrix=new DOMMatrix(getComputedStyle(stage.querySelector('.sprite-position')).transform);
-        return matrix.m41 > stage.clientWidth*.76;
-      });
-      await page.getByRole('button',{name:'Back to footage'}).click();
+      await page.locator('.preview [data-roam-start]').click();
+      await actor.waitFor({state:'visible'});
+      const spot=await page.locator('.preview-stage').boundingBox();
+      const clickX=Math.round(spot.x+spot.width*.31);
+      const clickY=Math.round(Math.max(85,spot.y+spot.height*.24));
+      await page.mouse.click(clickX,clickY);
+      await page.waitForFunction(()=>document.querySelector('.roam-pixels').style.backgroundPositionX!=='0%');
+      await page.waitForFunction(()=>document.querySelector('.roam-pixels').style.backgroundPositionX==='0%');
+      assert.equal(await page.locator('video').evaluate(node=>node.paused),false,'roaming must not replace or pause the visible film');
+      const landingPoint=await actor.evaluate(node=>{const b=node.getBoundingClientRect();return {x:b.x+b.width*.5,y:b.y+b.height*.92};});
+      assert(Math.abs(landingPoint.x-clickX)<3 && Math.abs(landingPoint.y-clickY)<3,'farmer reaches the clicked hero point');
+
+      await page.getByRole('link',{name:'Field guide'}).click();
+      assert.equal(new URL(page.url()).hash,'#guide','native guide link while roaming');
+      const guidePoint=await page.locator('#guide .field-header').boundingBox();
+      await page.mouse.click(guidePoint.x+44,Math.min(guidePoint.y+60,590));
+      await page.waitForFunction(()=>document.querySelector('.roam-pixels').style.backgroundPositionX!=='0%');
+      await page.waitForFunction(()=>document.querySelector('.roam-pixels').style.backgroundPositionX==='0%');
+      assert(await actor.isVisible());
+      const footer=page.locator('.attribution');
+      await footer.scrollIntoViewIfNeeded();
+      const footerPoint=await footer.boundingBox();
+      const footerX=Math.round(footerPoint.x+Math.min(120,footerPoint.width*.4));
+      const footerY=Math.round(footerPoint.y+footerPoint.height*.5);
+      await page.mouse.click(footerX,footerY);
+      await page.waitForFunction(([x,y])=>{
+        const actor=document.querySelector('.roam-actor');
+        const b=actor.getBoundingClientRect();
+        return Math.abs(b.x+b.width*.5-x)<3 && Math.abs(b.y+b.height*.92-y)<3;
+      },[footerX,footerY]);
+      const beforeKey=await actor.evaluate(node=>node.style.transform);
+      await page.locator('.footer [data-roam-summon]').focus();
+      await page.keyboard.press('ArrowLeft');
+      await page.waitForFunction(value=>document.querySelector('.roam-actor').style.transform!==value,beforeKey);
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('.roam-layer').isVisible(),false);
+      await page.evaluate(()=>scrollTo(0,0));
       await page.getByRole('button',{name:'Cloudroot'}).click();
       await page.waitForFunction(()=>document.querySelector('video').currentSrc.includes('cloudroot.') && document.querySelector('video').currentTime>.1);
       await page.getByRole('button',{name:'Pause footage'}).click();
@@ -70,9 +89,36 @@ async function run(){
         assert.equal(await touch.locator('video').getAttribute('src'),null);
         await touch.getByRole('button',{name:'Overhead'}).tap();
         assert.equal(await touch.locator('video').getAttribute('src'),null);
-        await touch.locator('.preview-stage').tap({position:{x:95,y:89}});
-        await touch.locator('.sprite-position').waitFor({state:'visible'});
-        assert.equal(await touch.locator('.sprite-pixels').evaluate(node=>node.style.backgroundPositionX),'0%');
+        await touch.locator('.preview [data-roam-start]').tap();
+        await touch.locator('.roam-actor').waitFor({state:'visible'});
+        await touch.locator('.attribution').scrollIntoViewIfNeeded();
+        const target=await touch.locator('.attribution').boundingBox();
+        await touch.touchscreen.tap(Math.round(target.x+30), Math.round(target.y+12));
+        assert.equal(await touch.locator('.roam-pixels').evaluate(node=>node.style.backgroundPositionX),'0%');
+        assert(await touch.locator('.roam-actor').isVisible());
+        const controlsLink=touch.getByRole('link',{name:'All controls'});
+        for(const width of [320,390]){
+          await touch.setViewportSize({width,height:844});
+          await touch.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight-innerHeight-140));
+          await touch.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+          assert(await touch.evaluate(()=>{
+            const all=[...document.querySelectorAll('a[href],button:not([disabled])')];
+            return all.filter(control=>{
+              const r=control.getBoundingClientRect();
+              return r.width && r.height && r.top>=0 && r.bottom<=innerHeight;
+            }).every(control=>{
+              const r=control.getBoundingClientRect();
+              return control.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+            });
+          }), 'all visible native links and buttons remain hit-testable at '+width+'px');
+          assert(await controlsLink.evaluate(link=>{
+            const b=link.getBoundingClientRect();
+            return b.top>=0 && b.bottom<=innerHeight &&
+              document.elementFromPoint(b.x+b.width*.5,b.y+b.height*.5)?.closest('a')===link;
+          }), 'roaming must not occlude the native All controls link at '+width+'px');
+        }
+        await touch.locator('.footer [data-roam-start]').tap();
+        assert.equal(await touch.locator('.roam-layer').isVisible(),false);
         assert.deepEqual(videoRequests,[]);
         await noScript.goto(root);
         assert(await noScript.locator('.preview-poster').evaluate(image=>image.complete && image.naturalWidth>0));
@@ -105,7 +151,7 @@ async function run(){
     await page.click('[data-page=travel]');
     assert(await page.isVisible('[data-action=travel][data-key=bramble]'));
     assert.deepEqual(errors,[]);
-    console.log('Landing, fonts, five screen sizes, field guide, offline download and game startup OK');
+    console.log('Film and page roaming, input accessibility, five layouts, guide, offline download and game startup OK');
   } finally { await browser.close(); host?.close(); }
 }
 run().catch(e=>{console.error(e);process.exitCode=1});
