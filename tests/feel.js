@@ -90,7 +90,7 @@ async function run() {
     assert.deepEqual(result.events.map(e => e.type), ['chop','chop','chop','mine','mine'].flatMap(v => ['swing', v]));
     // Both the wind-up sound and impact must have the matching *visible* rig.
     assert.deepEqual(result.events.map(e=>[e.tool,e.arm,e.gloves,e.sleeves]), [
-      ...Array.from({length:6},()=>[true,false,2,4]), // three axe swings/impacts
+      ...Array.from({length:6},()=>[true,false,2,2]), // one continuous sleeve and glove per arm
       ...Array.from({length:4},()=>[true,true,0,0])   // two pickaxe swings/impacts
     ]);
     assert(!result.tool&&!result.arm&&result.axeParts===0,'No tool or arm may linger at rest');
