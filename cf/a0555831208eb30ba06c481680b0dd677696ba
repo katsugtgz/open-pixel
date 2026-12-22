@@ -1,0 +1,14 @@
+README.md
+  h_cc1f32aec57e6b 3,5,7,9,11,13,20,22,24,26,28,30,32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cfa0555831208eb30ba06c481680b0dd677696ba",
+  "prompts": {},
+  "humans": {
+    "h_cc1f32aec57e6b": {
+      "author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
