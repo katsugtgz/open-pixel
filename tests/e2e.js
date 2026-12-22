@@ -23,13 +23,41 @@ session(async({act,shot,page})=>{
   assert.equal(s.gold,154);
   await key('3');
   const first=await hit('plot:20');
+  // Record presence and overlap during the clicks: the toast can expire
+  // while a slower runner waits for idle and snapshots the scene.
+  await page.evaluate(() => {
+    const container = document.getElementById('toastContainer');
+    const matches = el => el.nodeType === Node.ELEMENT_NODE
+      && el.querySelector('span')?.textContent === 'Already watered. Explore while it grows.';
+    let live = Array.from(container.children).filter(matches).length;
+    let peak = live;
+    const record = records => {
+      for (const {addedNodes, removedNodes} of records) {
+        live -= Array.from(removedNodes).filter(matches).length;
+        live += Array.from(addedNodes).filter(matches).length;
+        peak = Math.max(peak, live);
+      }
+    };
+    const witness = new MutationObserver(record);
+    witness.observe(container, {childList:true});
+    window.__readWaterToastPeak = () => {
+      record(witness.takeRecords());
+      witness.disconnect();
+      delete window.__readWaterToastPeak;
+      return peak;
+    };
+  });
   s=await hit('plot:20');
   assert.equal(s.field[20].status,'planted','second pour must leave an exploration window');
   assert.deepEqual(s.field[20],first.field[20],'second pour must not change the deadline or stage');
   assert.equal(s.village.skills.farm,first.village.skills.farm,'no XP for a wet bed');
   assert.equal(s.xp,first.xp);
-  await act(['burst',['plot:20','plot:20','plot:20','plot:20']]);
-  assert.equal(await page.locator('#toastContainer span').filter({hasText:'Already watered.'}).count(),1);
+  s=await act(['burst',['plot:20','plot:20','plot:20','plot:20']]);
+  assert.equal(await page.evaluate(() => window.__readWaterToastPeak()), 1,
+    'One repeated-watering toast must appear; duplicate toasts must not stack');
+  assert.deepEqual(s.field[20],first.field[20]);
+  assert.equal(s.village.skills.farm,first.village.skills.farm);
+  assert.equal(s.xp,first.xp);
   await act(['wait-ripe',20]);
   await key('4');
   s=await hit('plot:20');
