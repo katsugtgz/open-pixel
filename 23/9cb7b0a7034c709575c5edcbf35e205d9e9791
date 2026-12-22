@@ -1,0 +1,24 @@
+docs/ART.md
+  h_cc1f32aec57e6b 3,39-44
+public/site/preview.js
+  h_cc1f32aec57e6b 1-251
+public/site/sky.css
+  h_cc1f32aec57e6b 9-16,19-25,28-32,34-89,91-111,114
+scripts/capture-landing-farmer.js
+  h_cc1f32aec57e6b 1-35
+src/landing-page.js
+  h_cc1f32aec57e6b 3-6,8,10-11,16,18,21-26,29-58,63-67,73-74,77,85-88,91,94-95
+tests/site.js
+  h_cc1f32aec57e6b 26-27,29,34-57,60-61,63-69,71-73,82,94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "239cb7b0a7034c709575c5edcbf35e205d9e9791",
+  "prompts": {},
+  "humans": {
+    "h_cc1f32aec57e6b": {
+      "author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
