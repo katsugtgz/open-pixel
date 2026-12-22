@@ -1,0 +1,24 @@
+tests/cooperative.js
+  h_cc1f32aec57e6b 12-31
+tests/district.js
+  h_cc1f32aec57e6b 57-117,128-134,136-139
+tests/reserve-camera-parity.js
+  h_cc1f32aec57e6b 73-81,96-106
+tests/reserve-camera.js
+  h_cc1f32aec57e6b 81-88
+tests/reserve-home-click.js
+  h_cc1f32aec57e6b 39-50
+tests/wharf-garden.js
+  h_cc1f32aec57e6b 37-40,46-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b9fec29c8089ff037767bb4831a3da22e5548b6c",
+  "prompts": {},
+  "humans": {
+    "h_cc1f32aec57e6b": {
+      "author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
