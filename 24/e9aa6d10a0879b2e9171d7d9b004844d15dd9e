@@ -1,0 +1,14 @@
+tests/freight.js
+  h_cc1f32aec57e6b 9-25,27-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "24e9aa6d10a0879b2e9171d7d9b004844d15dd9e",
+  "prompts": {},
+  "humans": {
+    "h_cc1f32aec57e6b": {
+      "author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
