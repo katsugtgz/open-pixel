@@ -1,5 +1,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const { createElement } = require('react');
+const { renderToStaticMarkup } = require('react-dom/server');
+const LandingPage = require('../src/landing-page');
 process.chdir(path.join(__dirname,'..'));
 const branch = process.env.VERCEL_GIT_COMMIT_REF || 'release/skyhaven-7';
 const ref = branch === 'main' ? 'main' : 'release/skyhaven-7';
@@ -13,8 +16,6 @@ for(const font of ['pixelify-sans','nunito']){
   fs.copyFileSync(root+'/files/'+font+'-latin-700-normal.woff2','dist/'+font+'.woff2');
   fs.copyFileSync(root+'/LICENSE','dist/'+font+'-LICENSE.txt');
 }
-const page = fs.readFileSync('public/site/index.html','utf8')
-  .replaceAll('REPO_URL/blob/SOURCE_REF',repo+'/blob/'+ref)
-  .replaceAll('REPO_URL',repo+'/tree/'+ref);
+const page = '<!doctype html>\n' + renderToStaticMarkup(createElement(LandingPage, { repo, ref }));
 fs.writeFileSync('dist/index.html',page);
 fs.writeFileSync('dist/.nojekyll','');

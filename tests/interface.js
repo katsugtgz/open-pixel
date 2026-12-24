@@ -18,7 +18,15 @@ session(async({page,act,shot})=>{
   const sprites = await page.evaluate(() => Object.keys(ASSETS).filter(k => k !== 'heroBanner').length);
   assert(sprites >= 63);
   assert.equal(await page.locator('#assetGalleryGrid img').count(),sprites);
-  assert(await page.evaluate(()=>Array.from(document.images).every(i=>i.complete && i.naturalWidth)));
+  // The cinematic portrait is populated by the speaker only when a conversation starts.
+  const imageState=await page.evaluate(()=>({
+    unloaded:[...document.images].filter(i=>!i.complete || !i.naturalWidth)
+      .map(i=>({id:i.id,src:i.getAttribute('src'),closed:!!i.closest('dialog:not([open])'),rects:i.getClientRects().length})),
+    decodedSprites:[...document.querySelectorAll('#assetGalleryGrid img')].filter(i=>i.complete && i.naturalWidth>0).length
+  }));
+  assert.equal(imageState.decodedSprites,sprites,'every actual gallery sprite decodes offline');
+  assert.deepEqual(imageState.unloaded,[{id:'npcDialoguePortrait',src:null,closed:true,rects:0}],
+    'only the hidden, never-opened dialogue portrait may be empty');
   await key('Escape');
   await menu('studios');
   await click('#btnMenuRemotion');

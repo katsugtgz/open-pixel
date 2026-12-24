@@ -37,6 +37,7 @@ The driver reads scene state and uses browser keyboard, pointer and button event
 | Assert snapshot path | `["expect","field.20.status","planted"]` |
 | Screenshot | `["screen","after"]` |
 | Resize | `["resize",390,844]` |
+| Observe natural ripening (real elapsed time, no clock manipulation) | `["wait-ripe",20]` |
 | Wait in ms | `["wait",500]` |
 | Reload with current save | `["reload"]` |
 
@@ -48,7 +49,10 @@ Run `node tests/play.js tests/example.json` for a full delivery. Pass a JSON act
 
 ## Checks
 
-* `npm test` rebuilds and runs the farming, interface, sound and island suites. The sound suite measures the audio signal and checks that swing and impact events happen while the tool and arm are visible.
+* `node tests/npc-garbled-speech.js` checks native-generated dialogue waveform, mute, skip, and the synthetic visibility handler. This is not an OS-tab visibility pass.
+* `NPC_NATIVE_TAB=1 node tests/npc-garbled-speech.js` opts into the real document-visibility gate in an isolated headed Chrome instance. A pass needs a trusted same-window tab switch during measured active dialogue, sampled silence in the hidden voice and output mix, no stale speech on a trusted return, and fresh waveform after Next. Read `native-hidden-tab.json` in the report folder. No trusted event, no interrupted speech, or no sampled hidden output is `UNREACHED`, not a pass; the opt-in run exits nonzero. `NPC_NATIVE_HEADLESS=1` explicitly tries headless delivery, but the same proof applies. Use a disposable profile and never run this against a user's open game or browser.
+
+* `npm test` rebuilds and runs the farming, interface, sound and island suites. The sound suite checks impacts and measures distinct bite/sip cues through the gameplay audio bus with real Bag clicks; full energy and mute do not produce the consumption sound.
 * `npm run test:stress` drives 12 rounds of five row sweeps. Set ROUNDS to change the duration. It checks state invariants, WebGL availability, harvest progression and geometry and texture growth after warm-up. Counts are sampled in stress.json. This is a regression check, not a full memory profiler.
 * `npm run test:server` uses a temporary localhost port for the source page, packed page, health and manifest checks. It also checks export validation. No world database writes are made.
 * In the game, open **Menu → Settings → Toggle QA HUD** for live frame rate, draw counts and read-only world checks. Those checks leave the active save alone.
@@ -126,3 +130,47 @@ Open [playtest mode](https://katsugtgz.github.io/open-pixel/game/?playtest) in a
 **Catat** or F8 opens a short Indonesian prompt. Choose the daily prompt or one of four topics covering the farm, social visits, wine and pricing. A tag saves the current observation with an optional note. A clock continues during note entry. **Unduh JSON** exports the notes locally. **Hapus catatan** requires a second click to clear them. The ordinary URL keeps the normal farm. A feedback export contains no screenshots or raw keyboard input. Keep personal exports outside the repository.
 
 Record any difference between expectation and outcome in the player's words. A useful finding includes the moment, expected behavior, what happened and whether they recovered without help. Leave unanswered prompts marked unknown.
+
+- `npm run test:cellar-depth` walks to the cellar, then up against its aisle limit. A GPU comparison from three camera angles checks the farmer stays fully visible in front. A synthetic position behind the barrel guards against drawing the farmer on top of everything; it is not a claim that players can walk behind the barrels.
+
+
+### One pinned, actual-play route
+
+Run `npm run test:play-route` on Node 24 with a bundled build. It starts a fresh
+Chromium context with the authored Day 1 save, served as exact pinned bytes on
+a stable loopback HTTP origin (outside requests blocked), plants/waters a bed,
+walks via the Cloudroot map, chops a real oak and verifies the lift return plus
+a saved-page reload with the same origin and the pre-game saved progress and recorded byte hashes.
+`test:site` separately checks downloaded file offline startup, actual world JSON
+export and native import on HTTP; it does not claim guaranteed file-origin reload durability. The keyboard route specifically verifies three nearby E
+trips; farming and map navigation still use real pointer controls in that
+variant. The mobile route uses actual touchscreen input dispatched by Chromium
+at 390 × 844; no conclusion about physical phones, controllers, multiplayer,
+native background-tab audio, or production.
+
+Set `PLAY_MODE=mouse|keyboard-lift|touch`, optional `PLAY_BUNDLE`,
+`PLAY_BUNDLE_SHA`, and a dedicated `REPORT` directory for a pinned standalone
+run of `node tests/play-route.js`. Use a unique report directory per run.
+`run.json` records bundle SHA, browser/Node, empty startup storage, named stage
+intent, observed outcome, actual trusted event recipients, and an uncovered
+list. Existing `actions.json` and `timeline.json` remain available.
+Failures retain stage, action ledger, state, screenshot when a page exists,
+and blocker class (`FIXTURE`, `UNREACHED`, `PRODUCT_POSTCONDITION`,
+`UNCLASSIFIED`). Missing postconditions are not marked pass; first isolate the
+failed stage and compare target, recipient, and resulting state. Rerun the
+exact mode/fixture after a diagnosed correction, not a blanket retry.
+
+
+For product A/B, run the same version of this harness against each exact bundle
+in all three modes. Save receipts in separate `before/{mode}` and
+`after/{mode}` directories. Set `PLAY_BUILD_LABEL` to the evaluated Git revision.
+Then run `node tests/compare-play-routes.js before after comparison` (an optional
+fourth argument is a JSON array of adjustment history objects with keys
+`mode`, `diagnosis`, `adjustment`, and `rerun`). This writes a local HTML chart
+and JSON. It rejects cross-harness/device-profile timing comparisons, labels
+sample size, and pairs durations only when both full runs pass. Duplicate or
+malformed checkpoints are rejected; a non-passing session remains visible even
+if all checkpoints passed before a final gate failed. Run
+  node tests/compare-play-routes-test.js
+for the deterministic report controls.
+Keep earlier reports intact when changing a fixture or gameplay behavior.

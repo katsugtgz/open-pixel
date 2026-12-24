@@ -13,6 +13,8 @@ let marketTab = 'stories',
   marketPerson = 'mira',
   marketSecond = -1,
   readyJobs = '';
+let localSpeaker = null;
+let lastStoryDelivery = null;
 const itemIcon = (k) => '<img class="goods" alt="" src="' + ASSETS[economy.items[k].icon] + '">';
 const owned = (k) => economy.stock(state, k);
 const actionButton = (action, key, label, enabled = true, ref = 0, cls = '') =>
@@ -96,11 +98,17 @@ function marketHud() {
     badge.classList.toggle('packedSeed', !!count);
   }
 }
-function work(cost, skill, amount = 0) {
+function work(cost, skill, amount = 0, settle) {
   const v = state.village;
   if (skill && economy.level(v, skill) >= 3) cost = Math.max(1, cost - 1);
-  if (!economy.spend(v, cost, Date.now())) {
+  const now = Date.now();
+  if (!economy.canSpend(v,cost,now)) {
     showToast('Low energy · Eat from your bag, visit the fire or rest until tomorrow.', 'heart');
+    return false;
+  }
+  const result = settle ? settle(cost,now) : economy.spend(v,cost,now);
+  if (!result) {
+    showToast('Could not complete this action. Check your bag or supplies.','chest',true);
     return false;
   }
   if (amount) {
@@ -109,15 +117,22 @@ function work(cost, skill, amount = 0) {
     if (economy.level(v, skill) > prev)
       showToast(economy.professions[skill] + ' level ' + economy.level(v, skill) + '!', 'crestEmblem');
   }
-  return true;
+  return result;
 }
-function storeCrop(plot) {
+function workForReward(cost,skill,amount,reward) {
+  return work(cost,skill,amount,(energy,now)=>economy.creditWorld(state,reward,energy,now));
+}
+function plantWithWork(key) {
+  return work(2,'farm',2,(energy,now)=>economy.plant(state,key,state.day,energy,now));
+}
+function storeCrop(plot, comboBonus) {
   const v = state.village,
     key = plot.cropType;
   const season = economy.season(state.day);
   const bonus = plot.row === season.row && key === season.crop;
   const n = bonus || (v.upgrades.beds && plot.row === 4) ? 2 : 1;
-  const location = economy.change(state, key, n);
+  const location = workForReward(1,'farm',6,{item:key,quantity:n,gold:comboBonus});
+  if (!location) return;
   if (location === 'chest') showToast('Bag full · Crop sent to your home chest.', key);
   v.feats.harvest++;
   if (location === 'bag' && v.feats.harvest === 1)
@@ -148,10 +163,10 @@ function storyPage(v) {
     quest = economy.stories[id][stage];
   const message =
     v.rep >= 9
-      ? 'All nine stories complete · The sky lanes are open'
+      ? 'All nine stories complete · Thank you for delivering every letter!'
       : v.rep >= 6
-        ? 'The Skywhale is home! · ' + v.rep + '/9 stories'
-        : v.rep + '/6 letters · Bring the Skywhale home';
+        ? 'The Skywhale is home! · ' + v.rep + '/9 stories · ' + (9-v.rep) + (v.rep===8?' letter left':' letters left')
+        : v.rep + '/6 letters · Bring the Skywhale home · ' + v.rep + '/9 stories';
   const intro =
     '<div id="skyIllustration"><canvas width="216" height="36"></canvas><div><small>THE LOST AIRSHIP</small><h3>' +
     message +
@@ -193,7 +208,10 @@ function storyPage(v) {
           .map(([key, [name]]) => actionButton('fly', key, 'Fly to ' + name))
           .join('') +
         '</div>';
-  const location =
+  const service = id==='mira'?'Visit my stall':id==='pip'?'Cook with Pip':'Craft with Flint';
+  const localAction = actionButton('tab',id==='mira'?'trade':'make',service,true,0,'subtle');
+  const letterPrefix=localSpeaker?'':intro+cast;
+  const location = localSpeaker ? localAction :
     '<div class="marketRow endLine">' +
     where +
     actionButton(
@@ -208,8 +226,7 @@ function storyPage(v) {
     flights;
   if (!quest)
     return (
-      intro +
-      cast +
+      letterPrefix +
       marketHeading(
         person.name + ' · All letters sent',
         '“I knew we could count on you. Leave the mail with me and go see who else needs a hand.”',
@@ -230,8 +247,7 @@ function storyPage(v) {
       ? actionButton('plant', 'carrot', 'Plant carrots', true, 0, 'subtle')
       : '';
   return (
-    intro +
-    cast +
+    letterPrefix +
     '<div class="letter"><small>' +
     person.name +
     ' · Letter ' +
@@ -249,7 +265,7 @@ function storyPage(v) {
     'G &nbsp;·&nbsp; ' +
     unlock +
     '</b><small>' +
-    line +
+    (localSpeaker?v.rep+(v.rep===1?' letter sent':' letters sent'):line) +
     '</small></div>' +
     hint +
     trackButton('story:' + id + ':' + stage) +
@@ -258,6 +274,7 @@ function storyPage(v) {
     location
   );
 }
+const drinkItems = new Set(['wine', 'reserve', 'juice', 'nectar']);
 let viewingChest = false,
   bagFilter = '';
 function filterInventory() {
@@ -280,7 +297,7 @@ function inventoryPage(v) {
             ? actionButton(
                 'eat',
                 k,
-                (['wine', 'reserve', 'juice', 'nectar'].includes(k) ? 'Drink +' : 'Eat +') + (item.food + (v.story.pip >= 2 ? 5 : 0)),
+                (drinkItems.has(k) ? 'Drink +' : 'Eat +') + (item.food + (v.story.pip >= 2 ? 5 : 0)),
                 v.energy < economy.maxEnergy(v),
               )
             : '') + actionButton('store', k, 'Store', true, 0, 'subtle');
@@ -416,13 +433,14 @@ function tradePage() {
     marketHeading(
       'Mira’s stall',
       'Today I pay extra for ' + economy.items[feature].name + '. One item per trade. Stock returns at dawn.',
-    ) + seedRow() + freightBook() + catalogControls(['Crops','Goods']) + rows.join('')
+    ) + (localSpeaker?'':seedRow() + freightBook()) + catalogControls(['Crops','Goods']) + rows.join('')
   );
 }
 function makePage(v) {
+  const skill=localSpeaker==='pip'?'cook':localSpeaker==='flint'?'smith':null;
   const slots = economy.capacity(v),
     now = Date.now();
-  const jobs = v.jobs
+  const jobs = v.jobs.filter(j=>!skill||economy.recipes[j.key].skill===skill)
     .map(
       (j) =>
         '<div class="marketRow activeJob">' +
@@ -442,11 +460,11 @@ function makePage(v) {
     .join('');
   return (
     marketHeading(
-      'Village workshop · ' + v.jobs.length + '/' + slots,
+      (localSpeaker?economy.people[localSpeaker].name+'’s workshop':'Village workshop')+' · ' + v.jobs.length + '/' + slots,
       'Collect batches here, even after reloading. Pin a recipe to track supplies.',
     ) +
-    jobs + cellarRow(v) + winePlanner() + catalogControls(['Cook','Craft']) +
-    Object.entries(economy.recipes)
+    jobs + (localSpeaker?'':cellarRow(v) + winePlanner()) + catalogControls(skill?[]:['Cook','Craft']) +
+    Object.entries(economy.recipes).filter(([,r])=>!skill||r.skill===skill)
       .map(([k, r]) => {
         const can = economy.unlocked(v, r);
         const detail = can
@@ -469,7 +487,7 @@ function makePage(v) {
           detail +
           '</small><div class="needs">' +
           ingredients(r.cost) +
-          (k === 'wine' ? actionButton('tab', 'travel', 'Find ingredients', true, 0, 'subtle') : '') +
+          (!localSpeaker && k === 'wine' ? actionButton('tab', 'travel', 'Find ingredients', true, 0, 'subtle') : '') +
           '</div></div>' +
           actionButton('pin', k, pinnedRecipe === k ? 'Unpin' : 'Pin', true, 0, 'subtle') +
           actionButton(
@@ -557,8 +575,7 @@ function fieldClock(now) {
     crop.count++;
     if (p.status === 'ripe') { ready++; crop.ripe++; }
     else {
-      const left = CROPS[p.cropType].stages - p.stage - 1;
-      const due = p.growAt + left * (p.watered ? 45000 : 90000);
+      const due = economy.ripensAt(p);
       crop.next = Math.min(crop.next, due);
       earliest = Math.min(earliest, due);
     }
@@ -658,6 +675,11 @@ function marketMeta() {
 function renderMarket(note = '', keepScroll = false) {
   const content = byId('marketContent'),
     scroll = content.scrollTop;
+  // Native details updates .open immediately, but toggle is an asynchronous task.
+  // Preserve the live intent before replacing the book (e.g. an energy tick).
+  const book = byId('freightBook'), plan = byId('winePlan');
+  if (book) freightOpen = book.open;
+  if (plan) wineOpen = plan.open;
   const searching = byId('findGoods')?.matches(':focus');
   const cursor = searching ? byId('findGoods').selectionStart : 0;
   if (!keepScroll) { query = ''; catalogGroup = 'All'; }
@@ -672,6 +694,7 @@ function renderMarket(note = '', keepScroll = false) {
     farm: farmPage,
     travel: journey.page,
   }[marketTab](state.village);
+  if(localSpeaker && marketTab!=='stories')content.insertAdjacentHTML('afterbegin',actionButton('tab','stories','← Talk to '+economy.people[localSpeaker].name,true,0,'subtle'));
   bindLedger();
   const find = byId('findGoods');
   if (find) {
@@ -680,7 +703,7 @@ function renderMarket(note = '', keepScroll = false) {
     filterCatalog();
     if (searching) { find.focus({preventScroll:true}); find.setSelectionRange(cursor,cursor); }
   }
-  if (marketTab === 'stories') drawMailRoute();
+  if (marketTab === 'stories' && !localSpeaker) drawMailRoute();
   if (marketTab === 'farm') fieldClock(Date.now());
   if (marketTab === 'bag') {
     const input = byId('searchBag');
@@ -693,7 +716,7 @@ function renderMarket(note = '', keepScroll = false) {
   }
   content.scrollTop = keepScroll ? scroll : 0;
   byId('marketNote').textContent =
-    note ||
+    note || (localSpeaker && marketTab==='stories' ? 'Esc to say goodbye.' : '') ||
     {
       stories: 'Deliver supplies to earn letters. Unlock village improvements at 1, 3 and 6 letters.',
       bag: 'Trade to sell. Extra stacks go to your chest automatically.',
@@ -704,8 +727,35 @@ function renderMarket(note = '', keepScroll = false) {
       farm: 'Use J for the building catalog and guild quests.',
     }[marketTab];
 }
+function endNpcDialogue(fromPointer){
+  if(!localSpeaker)return;
+  npcDialogue.restore(fromPointer);
+  localSpeaker=null;
+  const modal=byId('villageModal');
+  delete modal.dataset.speaker;
+  modal.setAttribute('aria-label','Lantern Market');
+  byId('marketHeader').querySelector('h2').textContent='Lantern Market';
+  byId('marketHeader').querySelector('img').src=ASSETS.lantern;
+  byId('closeMarket').setAttribute('aria-label','Close market');
+}
+function talkToNpc(id){
+  if(hasDialog() || !Object.hasOwn(economy.people,id))return;
+  npcDialogue.begin(id,()=>openLocalNpcOptions(id));
+}
+function openLocalNpcOptions(id){
+  const person=economy.people[id],modal=byId('villageModal');
+  lastStoryDelivery=null;
+  localSpeaker=marketPerson=id;marketTab='stories';
+  modal.dataset.speaker=id;
+  modal.setAttribute('aria-label','Talk with '+person.name);
+  byId('marketHeader').querySelector('h2').textContent=person.name+' · '+person.role;
+  byId('marketHeader').querySelector('img').src=villagerPortrait(id);
+  byId('closeMarket').setAttribute('aria-label','Say goodbye to '+person.name);
+  openModal('villageModal'); renderMarket(); byId('closeMarket').focus({preventScroll:true});
+}
 function openVillage(tab = 'stories', person = marketPerson) {
   if (hasDialog()) return;
+  lastStoryDelivery=null;
   viewingChest = false;
   bagFilter = '';
   marketPerson = person;
@@ -720,7 +770,7 @@ function tickMarket(t) {
   const v = state.village,
     now = Date.now();
   const changed = economy.recover(v, now);
-  let grown = false;
+  let grown = brambleGarden.advance(now);
   for (const p of plots) {
     if (economy.grow(p, now)) {
       refreshPlotVisual(p, true);
@@ -739,7 +789,7 @@ function tickMarket(t) {
   if (changed || justReady) marketHud();
   if (!byId('villageModal').classList.contains('hidden')) {
     if (changed) marketMeta();
-    if ((changed && !byId('searchBag')?.matches(':focus')) || (justReady && marketTab === 'make'))
+    if ((changed && !localSpeaker && !byId('searchBag')?.matches(':focus')) || (justReady && marketTab === 'make'))
       renderMarket(byId('marketNote').textContent, true);
     for (const job of v.jobs) {
       const btn = byId('marketBook').querySelector('[data-action="take"][data-ref="' + job.id + '"]');
@@ -757,6 +807,7 @@ function displayPin() {
   }
 }
 function initMarket() {
+  npcDialogue.init();
   byId('fieldHud').onclick = () => openVillage('farm');
   byId('landNow').onclick = landMailFlight;
   byId('batchHud').onclick = byId('recipePin').onclick = () => openVillage('make');
@@ -765,16 +816,31 @@ function initMarket() {
     .join('');
   byId('villageButton').onclick = () => openVillage(readyJobs ? 'make' : 'stories');
   byId('harvestHudBox').onclick = () => openVillage('bag');
-  byId('closeMarket').onclick = () => closeModal('villageModal');
+  byId('closeMarket').onclick = e => closeModal('villageModal',e.detail>0);
+  byId('villageModal').addEventListener('keydown',e=>{
+    if(e.repeat && (e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();return;}
+    if(!localSpeaker||e.key!=='Tab')return;
+    const buttons=[...byId('marketBook').querySelectorAll('button:enabled,input:enabled')].filter(canFocusMenuItem);
+    if(buttons.length && (e.shiftKey?document.activeElement===buttons[0]:document.activeElement===buttons.at(-1))){
+      e.preventDefault();(e.shiftKey?buttons.at(-1):buttons[0]).focus();
+    }
+  });
   byId('villageModal').onclick = (e) => {
-    if (e.target === byId('villageModal')) closeModal('villageModal');
+    if (!npcDialogue.allowsAction()) return;
+    if (e.target === byId('villageModal')) closeModal('villageModal',e.detail>0);
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
     const { page, person, action, key, ref } = b.dataset;
+    if (localSpeaker && (page || person)) return;
     if (page || action === 'tab') {
+      if(localSpeaker){
+        if(!['stories',localSpeaker==='mira'?'trade':'make'].includes(key))return;
+        npcSpeech.stop();
+      }
       if (marketTab === 'travel' && key === 'trade') freightOpen = true;
       marketTab = page || key;
       renderMarket();
+      if(localSpeaker)byId('closeMarket').focus({preventScroll:true});
       return;
     }
     if (person) {
@@ -818,7 +884,7 @@ function initMarket() {
         .click();
       if (action === 'plant') {
         document.querySelector('[data-tool="seed_' + key + '"]').click();
-        showToast('Click an empty plot, then water twice and harvest.', key);
+        showToast('Plant in an empty plot, water once and explore. Pin the harvest clock under Farm.', key);
       }
       return;
     }
@@ -835,11 +901,17 @@ function initMarket() {
       renderMarket(pinnedRecipe ? 'Recipe pinned on your HUD.' : 'Pin removed.', true);
       return;
     }
+    // Deliver replaces this button with the next letter's. A second click in
+    // the same native multi-click must not spend the next letter's supplies.
+    // Single clicks and keyboard/assistive activation (detail 0) are unaffected.
+    if (action === 'story' && e.detail > 1 &&
+        lastStoryDelivery?.key === key && lastStoryDelivery.nextRef === Number(ref)) return;
     const msg = economy.command(state, action, action === 'order' ? Number(key) : key, Number(ref));
     if (!msg) {
       renderMarket('That action is unavailable. Check supplies and energy.', true);
       return;
     }
+    if (action === 'story') lastStoryDelivery = {key,nextRef:state.village.story[key]};
     const launch = action === 'story' && state.village.rep === 6;
     if (action === 'story' || action === 'order') addCozyXp(15);
     else updateHud();
@@ -849,7 +921,7 @@ function initMarket() {
           ? 'kitchen'
           : 'craft'
         : action === 'eat'
-          ? 'pet'
+          ? (drinkItems.has(key) ? 'drink' : 'eat')
           : ['sell', 'buy','ship'].includes(action)
             ? 'trade'
             : action === 'story'
@@ -880,13 +952,15 @@ function initMarket() {
         );
       }
     }
-    if (launch) {
+    const announceFlight = () => {
+      if (!launch) return;
       closeModal('villageModal');
       document.querySelector('[data-cam="iso"]').click();
       applyTimeOfDay(2, true);
-      showToast('The Skywhale is home! Fly from Village → Stories.', 'lantern');
+      showToast('Skywhale flights unlocked! Fly from Village → Stories. 3 letters left.', 'lantern');
       showToast(msg, 'questScroll');
-    }
+    };
+    if (action !== 'story' || !npcDialogue.thank(key,Number(ref),announceFlight)) announceFlight();
   };
   marketHud();
 }

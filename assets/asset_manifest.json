@@ -563,6 +563,60 @@
       "width": 96,
       "height": 96,
       "bytes": 16202
+    },
+    {
+      "file": "assets/sprites/cloudroot-cairn.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 1387
+    },
+    {
+      "file": "assets/sprites/cloudroot-clover.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 1604
+    },
+    {
+      "file": "assets/sprites/cloudroot-fern-stump.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 1340
+    },
+    {
+      "file": "assets/sprites/cloudroot-log-buck.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 1386
+    },
+    {
+      "file": "assets/sprites/cloudroot-ore-cart.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 1696
+    },
+    {
+      "file": "assets/sprites/cloudroot-stepping-stones.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 1107
+    },
+    {
+      "file": "assets/sprites/cloudroot-talus.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 1266
+    },
+    {
+      "file": "assets/sprites/cloudroot-tool-roll.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 1494
+    },
+    {
+      "file": "assets/sprites/cloudroot-wicker.png",
+      "width": 72,
+      "height": 72,
+      "bytes": 1611
     }
   ],
   "master_sheets": [

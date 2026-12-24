@@ -1,6 +1,6 @@
 // Presentation and farm progress. All writes go through the same payload as export.
 const byId = id => document.getElementById(id);
-function hasDialog() { return !!document.querySelector('[id$="Modal"]:not(.hidden)'); }
+function hasDialog() { return !!document.querySelector('[id$="Modal"]:not(.hidden),#ferryBoard[open]'); }
 function clearMovement() { for (const key in keysDown) keysDown[key] = false; }
 function savePreference(key,value) {
   try { localStorage.setItem(localKey('haven.ui.'+key), JSON.stringify(value)); } catch {}
@@ -52,7 +52,7 @@ function initHaven() {
   function updateSelection(){
     const active=document.querySelector('[data-tool="'+state.selectedTool+'"]');
     byId('foldBelt').dataset.label=active.lastElementChild.textContent;
-    if(state.selectedTool==='auto') byId('activeToolHint').dataset.base=byId('activeToolHint').textContent=(state.village.rep===0?'Meet Mira · Click Village to start her story':'Auto · Click or drag over the field to farm');
+    if(state.selectedTool==='auto') byId('activeToolHint').dataset.base=byId('activeToolHint').textContent=(cloudroot.inside()?'Cloudroot · Tap an oak, vein, hive, moon cap or fishing pier':state.village.rep===0?'Meet Mira · Click Village to start her story':'Auto · Click or drag over the field to farm');
   }
   tools.forEach(b=>b.addEventListener('click',updateSelection));
   window.addEventListener('keydown',updateSelection);
@@ -161,14 +161,18 @@ function farmSnapshot() {
     trackedQuest:state.trackedQuest,
     fedToday:animals.filter(a=>a.lastGift===state.day).map(a=>a.id),
     orderDone: !!state.orderDone,
+    brambleBeds:brambleGarden.beds,
     field:plots.map(({status,cropType,stage,watered,hasSprinkler,growAt})=>({status,cropType,stage,watered,hasSprinkler,growAt})),
-    trees:choppableTrees.map(t=>t.hp),
-    rocks:oreNodes.map(o=>o.hp),
-    depleted:worldNodes.filter(n=>!n.ready).map(nodeKey)
+    trees:choppableTrees.filter(t=>!t.reserveId).map(t=>t.hp),
+    rocks:oreNodes.filter(o=>!o.reserveId).map(o=>o.hp),
+    reserve:cloudroot.save(),
+    depleted:worldNodes.filter(n=>!n.ready).map(nodeKey),
+    resourceCooldowns:resourceDeadlines()
   };
 }
 function nodeKey(n){return [n.type,n.x,n.z].join('/');}
 function restoreFarm(saved) {
+  brambleGarden.restore(saved.brambleBeds);
   state.trackedQuest = saved.trackedQuest ?? null;
   if(saved.village && saved.village.chest===undefined)saved.village.chest={};
   if(economy.valid(saved.village))state.village=saved.village;
@@ -182,46 +186,52 @@ function restoreFarm(saved) {
     Object.assign(plot,{status:p.status,cropType:p.cropType,stage:p.stage,growAt:p.growAt,watered:!!p.watered,hasSprinkler:!!p.hasSprinkler});
     refreshPlotVisual(plot,false);
   });
-  choppableTrees.forEach((t,i)=>{
-    t.hp=saved.trees?.[i]??t.hp;
-    t.felled=t.hp<=0;
-    t.crownGroup.visible=!t.felled;
-    t.crownGroup.userData.lean=t.felled?0:-(t.maxHp-t.hp)*.085;
-    t.stumpGroup.visible=t.felled;
-  });
-  oreNodes.forEach((o,i)=>{
-    o.hp=saved.rocks?.[i]??o.hp;
-    o.mined=o.hp<=0;
-    o.group.visible=!o.mined;
-    if(o.hp===1){ o.sprite.material.rotation=.14; o.sprite.scale.set(1.06,.98,1); }
-  });
+  const now = Date.now();
+  function savedHp(value, max) {
+    return Number.isInteger(value) && value >= 0 && value <= max ? value : max;
+  }
+  let treeIndex=0,oreIndex=0;
+  for (const t of choppableTrees) {
+    t.hp=savedHp(t.reserveId?saved.reserve?.hp?.[t.reserveId]:saved.trees?.[treeIndex++],t.maxHp);
+    t.felled=t.hp===0;
+    restoreResourceDeadline(t,saved.resourceCooldowns,now);
+  }
+  for (const o of oreNodes) {
+    o.hp=savedHp(o.reserveId?saved.reserve?.hp?.[o.reserveId]:saved.rocks?.[oreIndex++],o.maxHp);
+    o.mined=o.hp===0;
+    restoreResourceDeadline(o,saved.resourceCooldowns,now);
+  }
+  cloudroot.restore(saved.reserve);
   worldNodes.forEach(n=>{
     if(!saved.depleted?.includes(nodeKey(n))) return;
     n.ready=false;
+    if(isResource(n)) { restoreResourceDeadline(n,saved.resourceCooldowns,now); return; }
     if(n.badge) n.badge.visible=false;
-    if(['mushroom','relic'].includes(n.type)) n.group.visible=false;
+    if(n.type==='relic') n.group.visible=false;
   });
 }
 
-function canTarget({node,ore,tree}) {
-  return !ore?.mined && !tree?.felled && (!node || node.group.visible);
+function canTarget({node,ore,tree,plot,animal}) {
+  const target=node||ore||tree||plot||animal;
+  if(target&&cloudroot.inWorld(target.x)!==cloudroot.inside())return false;
+  return (!ore || !!ore.group.parent) && (!tree || !!tree.root.parent) && (!node || node.group.visible);
 }
 
 // Reuse the tool hint for context so hovering never covers the field.
 let hoveredPlot;
 function targetHint(hit) {
   hoveredPlot=hit?.plot;
+  setResourceHover(hit);
   if (state.pendingPlacement || document.body.classList.contains('no-hints')) return;
   const hint=byId('activeToolHint');
   let label='';
-  if(hit?.tree) label=(hit.tree.pink?'Cherry tree':'Oak')+' · '+hit.tree.hp+' chops left';
-  if(hit?.ore) label='Crystal · '+hit.ore.hp+' hits left';
-  if(hit?.node) label=hit.node.type==='fishing' ? fishingHint(hit.node.lagoon) : hit.node.label+(hit.node.ready?'':' · Back tomorrow');
+  if(hit?.node && !isResource(hit.node))
+    label=hit.node.type==='fishing' ? fishingHint(hit.node.lagoon) : hit.node.label+(hit.node.ready?'':' · Back at dawn');
   if(hit?.animal) label='Pet '+hit.animal.label;
   if(hit?.plot){
     const p=hit.plot, c=CROPS[p.cropType];
     if(p.hasSprinkler) label=state.selectedTool==='hoe'?'Remove sprinkler · +30G':'Water nearby plots';
-    else if(c) label=c.name+' · '+(p.status==='ripe'?'Harvest to bag · '+economy.price(state,p.cropType)+'G at market':p.stage+' / '+c.stages+' · '+Math.max(1,Math.ceil((p.growAt-Date.now())/1000))+'s · Water to speed up');
+    else if(c) label=c.name+' · '+(p.status==='ripe'?'Harvest to bag · '+economy.price(state,p.cropType)+'G at market':(p.watered?'Watered':'Dry')+' · Harvest in '+Math.max(0,Math.ceil((economy.ripensAt(p)-Date.now())/1000))+'s'+(p.watered?' · Explore or pin the clock':' · Water once to help it grow'));
     else {
       const seed=state.selectedTool==='auto' ? autoSeed() : state.selectedTool.slice(5);
       if(state.selectedTool==='auto' && p.status==='untilled') label='Till soil';
@@ -231,7 +241,7 @@ function targetHint(hit) {
     if(!p.hasSprinkler && p.row===season.row && (!c || season.crop===p.cropType))
       label+=(label?' · ':'')+CROPS[season.crop].name+' ×2';
   }
-  const text=label || hint.dataset.base;
+  const text=label || (cloudroot.inside()&&state.selectedTool==='auto' ? 'Cloudroot · Tap an oak, vein, hive, moon cap or fishing pier' : hint.dataset.base);
   if(text && hint.textContent!==text) hint.textContent=text;
 }
 function autoSeed() {
@@ -242,7 +252,7 @@ function autoSeed() {
 }
 
 function openGround(x,z) {
-  return isWalkable(x,z) &&
+  return !cloudroot.inWorld(x) && isWalkable(x,z) &&
     !plots.some(p=>Math.abs(p.x-x)<.83 && Math.abs(p.z-z)<.86) &&
     ![...worldNodes,...oreNodes,...choppableTrees].some(p=>Math.hypot(p.x-x,p.z-z)<.84);
 }
@@ -265,6 +275,7 @@ function validateExport(data) {
   if(data.claimedQuests && (Array.isArray(data.claimedQuests) || typeof data.claimedQuests!=='object')) invalid();
   if(data.trackedQuest != null && typeof data.trackedQuest !== 'string') invalid();
   if((data.village!==undefined || data.version==='7.0.0') && !economy.valid(data.village)) invalid();
+  if(data.brambleBeds!==undefined && !brambleGarden.valid(data.brambleBeds)) invalid();
   if(!data.field && !['6.0.0','7.0.0'].includes(data.version)) return;
   if(!Array.isArray(data.field) || data.field.length!==25) invalid();
   for(const p of data.field){
@@ -278,4 +289,10 @@ function validateExport(data) {
     if(!Array.isArray(list) || !list.every(n=>Number.isInteger(n)&&n>=0&&n<=max)) invalid();
   }
   if(!Array.isArray(data.depleted) || !data.depleted.every(key=>typeof key==='string')) invalid();
+  if(data.reserve!==undefined && !cloudroot.valid(data.reserve))invalid();
+  if(data.resourceCooldowns!==undefined){
+    const clocks=data.resourceCooldowns;
+    if(!clocks || typeof clocks !== 'object' || Array.isArray(clocks) ||
+      Object.entries(clocks).some(([key,due])=>!key.includes('/') || !Number.isSafeInteger(due) || due<0)) invalid();
+  }
 }

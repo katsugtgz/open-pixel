@@ -25,6 +25,14 @@ The same trip can cover several motivations. The tests establish what is possibl
 | Gather for a recipe | Track the first vintage, gather fruit and honey, ferment, deliver and unlock Reserve. | Did you care what the next bottle would be for? |
 | Choose when to sell | Compare a stall, the ferry book, Pip and the cook. Check each debit and the price history. | What made you wait or sell? |
 
+## Next Day and dawn
+
+**Current rule:** The player can choose when to end the day. Every accepted Next Day click advances one day, with no wait, energy cost or bedtime requirement. Repeating the action is allowed today; it is not a required way to progress.
+
+Dawn restores energy, resets daily purchases, shipments and orders, advances Home crop stages, and refreshes daily chests and treasures. Upgraded windmills grant one bread at dawn. Real-time gathering cooldowns are separate; skipping days does not refill them.
+
+**Design decision:** Keep manual dawn for pacing and recovery. The balance of repeated skipping is still under review. Prefer one transition per deliberate click or tap and guard against accidental doubles, without adding a long cooldown. Playtest normal recovery and rapid repeated dawns, then compare the economy with the baseline below before changing rewards or timing.
+
 ## Economy experiment
 
 Run `npm run test:prices` to compare six fixed policies over 28 farm days. Each farmer gathers the same two free berries and one honey every day, starts without upgrades and closes day 28 with no bottle in storage. Energy counts work before regeneration. The run excludes real player time, travel friction, other orders and the future value of unlocking Reserve.

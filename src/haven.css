@@ -77,6 +77,21 @@ button:focus-visible { outline:3px solid #fff; outline-offset:3px; box-shadow:0 
 .folded #foldBelt::before {content:attr(data-label)}
 .folded #foldBelt svg {transform:rotate(180deg)}
 #activeToolHint { margin:0 auto 9px; width:max-content;max-width:100%;text-align:center; padding:5px 14px;border-radius:12px; font-size:12px;font-weight:600;pointer-events:none;box-shadow:0 2px 6px #08272d33; }
+#resourceFocus {
+  position:fixed; z-index:12; transform:translate(-50%,-100%); pointer-events:none;
+  min-width:112px; max-width:180px; padding:6px 9px; text-align:center;
+  background:#193b3a; color:#fff5d9; border:2px solid #0f2829; border-radius:8px;
+  box-shadow:0 2px 0 #0f2829,0 4px 9px #142d3799; font-size:11px; font-weight:800; line-height:1.24;
+}
+#resourceFocus[hidden],#resourcePips:empty,#resourceProgress[hidden] {display:none}
+#resourceFocus > :is(strong,span) { display:block }
+#resourceName {font-size:12px}
+#resourceProgress { display:block;width:100%;height:5px;margin-top:4px;accent-color:#f6c763 }
+#resourceProgress::-webkit-progress-bar {background:#324f49;border-radius:2px}
+#resourceProgress::-webkit-progress-value {background:#f6c763;border-radius:2px}
+#resourcePips {letter-spacing:.15em;color:#ffd371;font-size:10px;margin:1px 0}
+#resourceDetails {color:#e8f0df;font-variant-numeric:tabular-nums}
+#resourceFocus.spent {background:#442f2d;border-color:#291e1d}
 #btnExitZen,#touchControls {display:none}
 body.pad #touchControls {display:flex;bottom:145px}
 #cancelPlacement { position:fixed;bottom:25px;left:50%;transform:translateX(-50%);z-index:25 }
@@ -156,3 +171,21 @@ body:has(#cancelPlacement:not(.hidden)) #farmingHotbar,body.zen-hud :is(#hudTopC
   transform-origin:left; transform:scaleX(var(--time-left));
 }
 #reelIn:not([hidden]) ~ #activeToolHint {display:none}
+/* A small, explicit path chooser; every direction walks the normal world route. */
+#reserveNav{position:fixed;right:12px;bottom:116px;z-index:15;max-width:210px;padding:6px 10px;border:2px solid #59442d;border-radius:12px;background:#fff1ce;color:#254a40;box-shadow:0 3px 0 #56463055;font:700 12px/1.3 Nunito,system-ui,sans-serif}
+#reserveNav[hidden],.zen-hud #reserveNav,body:has([id$="Modal"]:not(.hidden)) #reserveNav{display:none}
+#reserveNav summary{cursor:pointer;min-height:26px;align-content:center}
+#reserveNav nav{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#reserveNav button{padding:5px 3px;min-height:36px;background:#375d50;border-radius:6px;color:#fff1cd}
+#reserveNav small{display:block;margin-top:4px;font-size:10px}
+@media(max-width:650px){#reserveNav{bottom:144px;right:6px;max-width:174px;padding:4px 8px}#reserveNav button{min-height:44px}}
+#boardCloudroot{position:fixed;right:8px;bottom:145px;z-index:15;max-width:168px;min-height:44px;padding:6px 10px;border:2px solid #59442d;border-radius:10px;color:#fff1ce;background:#35564b;font:bold 12px Nunito,system-ui,sans-serif}
+#boardCloudroot[hidden],.zen-hud #boardCloudroot,body:has([id$="Modal"]:not(.hidden),#ferryBoard[open]) #boardCloudroot{display:none}
+
+/* Keep Cloudroot actions in the opposite lane from the optional movement pad. */
+body.pad :is(#reserveNav,#boardCloudroot){left:8px;right:auto;max-width:min(174px,calc(100vw - 142px))}
+body.pad #reserveNav{max-height:calc(100dvh - 160px);overflow-y:auto}
+
+/* The lift briefly covers the cross-region cut; no scene stills are used. */
+#cloudrootLiftCurtain{position:fixed;inset:0;z-index:90;background:#172535;touch-action:none}
+#cloudrootLiftCurtain[hidden]{display:none}
