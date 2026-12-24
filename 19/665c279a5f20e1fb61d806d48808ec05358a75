@@ -1,0 +1,49 @@
+src/npcdialogue.js
+  s_59cda25bb9b076::t_3fb2b6b3ef301d 102-103,108-121,124
+src/reserve.js
+  s_3ca270b07c2213::t_4d58bee7002177 26,66-97,100-101,265
+src/skyhaven_source.html
+  s_3ca270b07c2213::t_05d6e8db379f59 6080
+tests/npc-garbled-speech.js
+  s_3ca270b07c2213::t_5e3fb5942fb6ab 132-171
+tests/plant-icons.js
+  s_3ca270b07c2213::t_3f36a53e057c1d 11-17,19,21-55,57-60,64,66-67
+tests/reserve-camera-parity.js
+  s_3ca270b07c2213::t_ca57bdca460e2c 12
+tests/reserve-camera.js
+  s_3ca270b07c2213::t_fdd9cfcd0c6d6a 16
+tests/reserve-home-click.js
+  s_3ca270b07c2213::t_63ac0712551ab2 11
+tests/reserve-scenery.js
+  s_3ca270b07c2213::t_e171b589d80fe3 11
+tests/reserve-touch-controls.js
+  s_3ca270b07c2213::t_6ef0750993ef4c 10
+tests/resource-face.js
+  s_3ca270b07c2213::t_e8be844fb03816 7
+tests/saves.js
+  s_3ca270b07c2213::t_df6d55025497c0 5,66-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "19665c279a5f20e1fb61d806d48808ec05358a75",
+  "prompts": {},
+  "sessions": {
+    "s_3ca270b07c2213": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a6cf-104d-73b2-aa55-35beac959147",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    },
+    "s_59cda25bb9b076": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5113ed10-924d-4044-b8b1-2dee669e978d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
