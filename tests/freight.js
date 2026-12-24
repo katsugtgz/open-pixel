@@ -5,18 +5,27 @@ session(async({act,page,shot})=>{
   const key=k=>act(['key',k]);
   const toggleDuringRefresh=async(id,open)=>{
     await page.evaluate(id=>{
-      const book=byId(id),summary=book.querySelector('summary');
       window.__ledgerRefresh={trusted:false,changes:0};
-      summary.addEventListener('click',e=>{window.__ledgerRefresh.trusted=e.isTrusted;},{once:true});
-      // Reproduce a market refresh (as on energy recovery) after native default
-      // action has changed .open, before the queued toggle task can persist it.
-      new MutationObserver((_,observer)=>{
-        observer.disconnect();
-        const intended=book.open;
-        renderMarket(byId('marketNote').textContent,true);
-        Object.assign(window.__ledgerRefresh,{changes:1,intended,replaced:!book.isConnected});
-      }).observe(book,{attributes:true,attributeFilter:['open']});
+      // Arm against the current live book only on a trusted click: a market
+      // refresh between preparing the input and clicking can replace the summary.
+      const onClick=e=>{
+        const book=byId(id),summary=e.target.closest?.('#'+id+' summary');
+        if(!e.isTrusted||!summary||summary!==book?.querySelector('summary'))return;
+        document.removeEventListener('click',onClick,true);
+        window.__ledgerRefresh.trusted=true;
+        // After native default changes .open, reproduce the same market refresh
+        // as energy recovery before the queued toggle task can persist it.
+        new MutationObserver((_,observer)=>{
+          observer.disconnect();
+          const intended=book.open;
+          renderMarket(byId('marketNote').textContent,true);
+          Object.assign(window.__ledgerRefresh,{changes:1,intended,replaced:!book.isConnected});
+        }).observe(book,{attributes:true,attributeFilter:['open']});
+      };
+      document.addEventListener('click',onClick,true);
     },id);
+    // A natural energy tick can replace the summary after arming, before input.
+    await page.evaluate(()=>renderMarket(byId('marketNote').textContent,true));
     const after=await click('#'+id+' summary');
     assert.deepEqual(await page.evaluate(()=>window.__ledgerRefresh),
       {trusted:true,changes:1,intended:open,replaced:true});
