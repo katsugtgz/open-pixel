@@ -1,0 +1,14 @@
+tests/cooperative.js
+  h_cc1f32aec57e6b 309-383,387,390,392-396,398-400
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f8ff5f04e61801d1bcd5bf3ad96309d0def99f92",
+  "prompts": {},
+  "humans": {
+    "h_cc1f32aec57e6b": {
+      "author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
