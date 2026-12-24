@@ -151,6 +151,10 @@ async function collect({page,act,shot,dir},id,c){
   await act(['camera',c.camera]);await act(['camera',c.camera]); // ensure ray/camera settled
   const xy=await point(page,c),before=await observed(page,c),standing=await texture(page);
   assert.equal(before.ready,true);await shot(id+'-before');
+  // Chromium acknowledges each Playwright tap only after its touchStart/end
+  // have traversed the browser. Queue both complete native taps together so
+  // the second isn't delayed by a remote round-trip during the 790ms gather.
+  const touchInput=touch?await page.context().newCDPSession(page):null;
   await armCollect(page,c);
   await armStart(page,c,xy);
   const start=Date.now();
@@ -159,8 +163,10 @@ async function collect({page,act,shot,dir},id,c){
   const repeats=waitStart(page,c,true)
     .then(async()=>{
       if(touch){
-        await page.touchscreen.tap(...xy);
-        await page.touchscreen.tap(...xy);
+        const [x,y]=xy;
+        await Promise.all(['touchStart','touchEnd','touchStart','touchEnd'].map(type=>
+          touchInput.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchStart'?[{x,y}]:[]})));
+        await touchInput.detach();
       }else await page.mouse.dblclick(...xy);
     });
   await action(page,xy);
