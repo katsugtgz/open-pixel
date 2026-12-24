@@ -1,0 +1,24 @@
+public/index.html
+  h_cc1f32aec57e6b 8473,8601,8604-8620,8622,8626,11193,11196-11197,11199,11203,11211-11218,11222
+src/reserve.js
+  h_cc1f32aec57e6b 72,75-76,78,82,90-97,101
+src/skyhaven_source.html
+  h_cc1f32aec57e6b 5952,6080,6083-6099,6101,6105
+tests/outing.js
+  h_cc1f32aec57e6b 17-21,27-43,54-69,87-98,100
+tests/reserve-lift-transition.js
+  h_cc1f32aec57e6b 25,27-38,41,44,50-51,59-65,68,70,77-83,85,104-107
+tests/wharf-garden.js
+  h_cc1f32aec57e6b 35-39,41-43,45-86,89-99,106-120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "da4035e106459173a7f7fcf3bedab24eafebc6e6",
+  "prompts": {},
+  "humans": {
+    "h_cc1f32aec57e6b": {
+      "author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
