@@ -1,0 +1,22 @@
+public/index.html
+  h_cc1f32aec57e6b 6789-6815,6909-6919,7179,7181,7254,7259-7281,8595,8664,8671
+src/skyhaven_source.html
+  h_cc1f32aec57e6b 4268-4294,4388-4398,4658,4660,4733,4738-4760,6074,6143,6150
+tests/farmer-stride.js
+  h_cc1f32aec57e6b 10,24-39,42,47-50,56,64-68,83,97,103-104,108-110,131-142,148
+tests/handgather.js
+  h_cc1f32aec57e6b 48-49,51-53,155-183,185-193,195-218,221-234,238,241,246-249
+tests/npc-garbled-speech.js
+  h_cc1f32aec57e6b 242-275,277,279-290
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8cd4dd5f333b53cf96f5b3ca27e1c85adae4c886",
+  "prompts": {},
+  "humans": {
+    "h_cc1f32aec57e6b": {
+      "author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
