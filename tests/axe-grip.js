@@ -134,6 +134,8 @@ const runTest=async({page,act,dir,snapshot})=>{
   const start=await snapshot();
   await act(['key','x']);
   assert.equal(await page.evaluate(()=>farmerObj.toolSprite.visible),false,'same equipped idle');
+  assert.deepEqual(await page.evaluate(()=>({opacity:farmerObj.slashMesh.material.opacity,depthWrite:farmerObj.slashMesh.material.depthWrite})),
+    {opacity:0,depthWrite:false},'invisible slash must not write depth before first wind-up');
   await swing('home-oak','tree:1');
   let s=await snapshot();assert.equal(s.trees[1],2); assert.equal(s.wood,start.wood);
   await tap('tree:1');await tap('tree:1');s=await snapshot();assert.equal(s.trees[1],0);assert.equal(s.wood,start.wood+3);

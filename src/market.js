@@ -675,6 +675,11 @@ function marketMeta() {
 function renderMarket(note = '', keepScroll = false) {
   const content = byId('marketContent'),
     scroll = content.scrollTop;
+  // Native details updates .open immediately, but toggle is an asynchronous task.
+  // Preserve the live intent before replacing the book (e.g. an energy tick).
+  const book = byId('freightBook'), plan = byId('winePlan');
+  if (book) freightOpen = book.open;
+  if (plan) wineOpen = plan.open;
   const searching = byId('findGoods')?.matches(':focus');
   const cursor = searching ? byId('findGoods').selectionStart : 0;
   if (!keepScroll) { query = ''; catalogGroup = 'All'; }

@@ -3737,7 +3737,8 @@
       farmerObj.toolMat = toolMat;
 
       const slashGeo = new THREE.RingGeometry(0.42, 0.78, 14, 1, -0.4, 2.2);
-      const slashMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+      // A zero-opacity slash must never mask the first wind-up by writing depth.
+      const slashMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false });
       const slashMesh = new THREE.Mesh(slashGeo, slashMat);
       slashMesh.position.set(0.55, 0.78, 0.2);
       farmerBuilt.group.add(slashMesh);
