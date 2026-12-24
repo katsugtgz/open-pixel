@@ -1,0 +1,16 @@
+tests/cooperative.js
+  h_cc1f32aec57e6b 45-82,84-85,87
+tests/handgather.js
+  h_cc1f32aec57e6b 48-109,117,155,159,168,266,277
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "061b168b0c010afa0e827f99abff9a087147b13d",
+  "prompts": {},
+  "humans": {
+    "h_cc1f32aec57e6b": {
+      "author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
