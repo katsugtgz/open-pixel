@@ -94,12 +94,41 @@ session(async({page,act,snapshot,dir})=>{
     await page.locator('#npcDialogueModal[data-speaker='+id+']').waitFor({state:'visible',timeout:30000});
     return !!direct;
   };
+  // Observe actual timer deliveries without replacing product time or state.
+  // 26ms is the normal interval; a larger value deliberately delivers late.
+  const observeGlyphTimers=interval=>page.evaluate(interval=>{
+    const realSetTimeout=window.setTimeout,A=window.__npcPCM;
+    const timing=A.glyphTiming={callbacks:[],start:null,elapsed:null};
+    timing.restore=()=>{window.setTimeout=realSetTimeout;};
+    window.setTimeout=function(fn,ms,...args){
+      if(fn?.name!=='tick'||ms!==26||byId('npcDialogueModal').dataset.typing!=='true')
+        return realSetTimeout.call(this,fn,ms,...args);
+      const scheduled=performance.now();timing.start??=scheduled;
+      return realSetTimeout.call(this,()=>{
+        const events=A.events.length,delivered=performance.now();
+        fn(...args);
+        timing.callbacks.push({wait:delivered-scheduled,syllables:A.events.length-events,
+          glyphs:Array.from(byId('npcDialogueLine').textContent).length});
+        if(byId('npcDialogueModal').dataset.typing==='false')timing.elapsed=performance.now()-timing.start;
+      },interval);
+    };
+  },interval);
+  const stopGlyphTimers=()=>page.evaluate(()=>{
+    const {restore,callbacks,elapsed}=window.__npcPCM.glyphTiming;
+    restore();return {callbacks,elapsed};
+  });
+  let naturalMira;
   const cases=[];
   for(const [index,c] of characters.entries()){
     const old=await count();
     await record();
-    const firstPhysicalGesture=await open(c,index===0);
-    await finished();await page.waitForTimeout(180);
+    let firstPhysicalGesture;
+    if(index===0)await observeGlyphTimers(26);
+    try{
+      firstPhysicalGesture=await open(c,index===0);
+      await finished();
+    }finally{if(index===0)naturalMira=await stopGlyphTimers();}
+    await page.waitForTimeout(180);
     const result=await page.evaluate(old=>{
       const A=window.__npcPCM;A.record=false;
       const values=A.blocks.flatMap(x=>x.data);
@@ -129,44 +158,60 @@ session(async({page,act,snapshot,dir})=>{
     assert(c.maxLookahead<=.024,c.id+' has no pre-scheduled phrase burst');
   }
 
-  // Exercise late timer delivery explicitly, as can happen under a software
-  // renderer. This delays callbacks, not the text, clock, or audio state.
+  // The natural line above still has its original 12s gate. Here the extra
+  // requested delay is itself synthetic: measure progress per real delivered
+  // callback, with a finite watchdog based on the observed natural scheduler.
+  const deliberateDelay=210, glyphCount=Array.from(cases[0].text).length;
+  const callbackLimit=Math.ceil((glyphCount-1)/2);
+  assert(naturalMira.callbacks.length>0,'natural Mira timer delivery measured');
+  const naturalWorst=Math.max(...naturalMira.callbacks.map(c=>c.wait));
+  assert(Number.isFinite(naturalWorst)&&naturalWorst>0,'natural scheduler latency measured');
+  // Budget each deliberate delay plus the worst actual natural delivery,
+  // and one additional observed delivery for the browser poll.
+  const watchdog=Math.ceil(callbackLimit*(deliberateDelay+naturalWorst)+naturalWorst);
   const priorDelayed=await count();
-  await record();
-  await page.evaluate(()=>{
-    const realSetTimeout=window.setTimeout, A=window.__npcPCM;
-    const delay=A.delayedLine={callbacks:[],start:null,elapsed:null};
-    delay.restore=()=>{window.setTimeout=realSetTimeout;};
-    window.setTimeout=function(fn,ms,...args){
-      if(fn?.name!=='tick'||ms!==26||byId('npcDialogueModal').dataset.typing!=='true')
-        return realSetTimeout.call(this,fn,ms,...args);
-      const scheduled=performance.now();delay.start??=scheduled;
-      return realSetTimeout.call(this,()=>{
-        const events=A.events.length, delivered=performance.now();
-        fn(...args);
-        delay.callbacks.push({wait:delivered-scheduled,syllables:A.events.length-events});
-        if(byId('npcDialogueModal').dataset.typing==='false')delay.elapsed=performance.now()-delay.start;
-      },210);
-    };
-  });
+  await record();await observeGlyphTimers(deliberateDelay);
+  let delayedTiming;
   try{
-    await open(characters[0]);await finished();await page.waitForTimeout(180);
-  }finally{await page.evaluate(()=>window.__npcPCM.delayedLine.restore());}
+    await open(characters[0]);
+    await page.waitForFunction(limit=>window.__npcPCM.glyphTiming.callbacks.length>=limit ||
+      byId('npcDialogueModal').dataset.typing==='false',callbackLimit,{timeout:watchdog,polling:30});
+    await page.waitForTimeout(180);
+  }catch(error){
+    const receipt=await page.evaluate(old=>{
+      const A=window.__npcPCM;
+      return {callbacks:A.glyphTiming.callbacks,elapsed:A.glyphTiming.elapsed,
+        glyphs:Array.from(byId('npcDialogueLine').textContent).length,
+        typing:byId('npcDialogueModal').dataset.typing,syllables:A.events.length-old};
+    },priorDelayed).catch(observation=>({observationError:observation.message}));
+    console.error(JSON.stringify({kind:'late-glyph-timer-failure',callbackLimit,naturalWorst,watchdog,...receipt}));
+    throw error;
+  }finally{delayedTiming=await stopGlyphTimers();}
   const delayed=await page.evaluate(old=>{
     const A=window.__npcPCM;A.record=false;
     const samples=A.blocks.flatMap(x=>x.data), events=A.events.slice(old);
-    return {callbacks:A.delayedLine.callbacks,elapsed:A.delayedLine.elapsed,text:byId('npcDialogueLine').textContent,
+    return {text:byId('npcDialogueLine').textContent,typing:byId('npcDialogueModal').dataset.typing,
       syllables:events.length,uniqueGlyphs:new Set(events.map(x=>x.glyphs)).size,
       maxLookahead:Math.max(0,...events.map(e=>e.ahead)),frames:samples.length,
       peak:samples.reduce((p,x)=>Math.max(p,Math.abs(x)),0)};
   },priorDelayed);
-  assert(delayed.callbacks.length>=10&&delayed.callbacks.every(c=>c.wait>=200),'delayed timer seam actually exercised');
-  assert(Number.isFinite(delayed.elapsed)&&delayed.elapsed<=12000,'late callbacks must finish a natural Mira line within the existing 12s bound');
-  assert.equal(delayed.text,cases[0].text,'delay must not drop letters');
-  assert(delayed.callbacks.every(c=>c.syllables<=1)&&delayed.syllables>=7&&delayed.uniqueGlyphs>=7&&delayed.maxLookahead<=.024,
-    'late callbacks preserve glyph-paced speech without phrase bursts');
-  assert(delayed.frames>2400&&delayed.peak>.02&&delayed.peak<.4,'delayed text has measured NPC-only PCM with headroom');
-  console.log(JSON.stringify({kind:'late-glyph-timer',...delayed,callbacks:delayed.callbacks.length}));
+  const {callbacks,elapsed}=delayedTiming;
+  console.log(JSON.stringify({kind:'late-glyph-timer',...delayed,callbacks:callbacks.length,
+    elapsed,callbackLimit,naturalWorst,watchdog,observedGlyphs:Array.from(delayed.text).length}));
+  try{
+    assert(callbacks.length>=10&&callbacks.every(c=>c.wait>=200),'delayed timer seam actually exercised');
+    assert.equal(callbacks.length,callbackLimit,'late typing completes within the exact two-glyph callback budget');
+    assert(callbacks.every((c,index)=>c.glyphs===Math.min(glyphCount,1+2*(index+1))),
+      'each delayed callback reveals two glyphs, except the final remainder');
+    assert(Number.isFinite(elapsed)&&delayed.typing==='false','late callback budget completes the line');
+    assert.equal(delayed.text,cases[0].text,'delay must not drop letters');
+    assert(callbacks.every(c=>c.syllables<=1)&&delayed.syllables>=7&&delayed.uniqueGlyphs>=7&&delayed.maxLookahead<=.024,
+      'late callbacks preserve glyph-paced speech without phrase bursts');
+    assert(delayed.frames>2400&&delayed.peak>.02&&delayed.peak<.4,'delayed text has measured NPC-only PCM with headroom');
+  }catch(error){
+    console.error(JSON.stringify({kind:'late-glyph-timer-failure',...delayed,callbacks,elapsed,callbackLimit,naturalWorst,watchdog}));
+    throw error;
+  }
   await page.keyboard.press('Escape');await frame();
 
   await open(characters[0]);await page.waitForFunction(()=>byId('npcDialogueModal').dataset.typing==='true'&&byId('npcDialogueLine').textContent.length>=4);

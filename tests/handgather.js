@@ -1,5 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
 const {session}=require('./play');
 const touch=process.env.TOUCH==='1';
 const reduced=process.env.REDUCED==='1';
@@ -44,38 +46,105 @@ async function action(page,xy){
   else {await page.mouse.move(...xy);await page.mouse.click(...xy);}
 }
 async function waitStart(page,c){
-  await page.waitForFunction(()=>{const p=byId('resourceProgress');return p&&!p.hidden&&!byId('resourceFocus').hidden;},null,{timeout:10000});
-  assert.match(await page.locator('#resourceDetails').innerText(),c.verb);
-  assert.equal(await page.locator('#resourceName').innerText(),c.label);
+  const handle=await page.waitForFunction(()=>{
+    const p=byId('resourceProgress');
+    return p&&!p.hidden&&!byId('resourceFocus').hidden&&
+      {name:byId('resourceName').textContent,details:byId('resourceDetails').textContent};
+  },null,{timeout:10000});
+  const start=await handle.jsonValue();
+  assert.match(start.details,c.verb);
+  assert.equal(start.name,c.label);
 }
-async function collect({page,act,shot},id,c){
+// Record actual visible frames before issuing any native input. A 790 ms
+// gather can complete while a slow caller reads multiple separate locators.
+async function armCollect(page,c){
+  await page.evaluate(({pos,key})=>{
+    const n=worldNodes.find(n=>n.x===pos[0]&&n.z===pos[1]);
+    const trace=window.__handGatherTrace={frames:[],inputs:[],contact:null};
+    const stopAt=performance.now()+18000;
+    function pointer(e){
+      const h=handGather;
+      trace.inputs.push({trusted:e.isTrusted,pointer:e.pointerType,x:e.clientX,y:e.clientY,
+        active:h?.node===n&&h.started!==null,started:h?.started??null,
+        bag:economy.stock(state,key)+(state.village.chest[key]||0)});
+    }
+    window.addEventListener('pointerup',pointer,true);
+    function sample(){
+      const p=byId('resourceProgress'),panel=byId('resourceFocus');
+      if(!p.hidden&&!panel.hidden&&p.offsetWidth&&panel.offsetWidth&&!document.hidden){
+        const pose=farmerObj.spriteMat.map;
+        const f={p:p.value,name:byId('resourceName').textContent,
+          details:byId('resourceDetails').textContent,pose:pose?.uuid,
+          poseKey:[...gatherTextures].find(([,t])=>t===pose)?.[0]??null,
+          frame:renderer.info.render.frame,started:handGather?.started??null,
+          ready:n.ready,visible:n.sprite.visible,badge:n.badge?.visible??null,
+          id:n.sprite.material.map.uuid,bag:economy.stock(state,key)+(state.village.chest[key]||0),
+          harvested:state.harvested,energy:state.village.energy,restAt:state.village.restAt,
+          at:Date.now(),xp:state.village.skills.farm,actor:farmerObj.acting};
+        trace.frames.push(f);
+        if(!trace.contact&&f.p>=.43&&f.p>trace.frames[0].p&&f.poseKey&&pose.image instanceof HTMLCanvasElement)
+          trace.contact={frame:f.frame,p:f.p,pose:f.pose,png:pose.image.toDataURL('image/png')};
+      }
+      if((trace.frames.length&&!n.ready)||performance.now()>=stopAt){
+        window.removeEventListener('pointerup',pointer,true);
+        return;
+      }
+      requestAnimationFrame(sample);
+    }
+    requestAnimationFrame(sample);
+  },c);
+}
+async function collect({page,act,shot,dir},id,c){
   await act(['camera',c.camera]);await act(['camera',c.camera]); // ensure ray/camera settled
   const xy=await point(page,c),before=await observed(page,c),standing=await texture(page);
   assert.equal(before.ready,true);await shot(id+'-before');
-  const start=Date.now();await action(page,xy);await waitStart(page,c);
-  const toProgressMs=Date.now()-start;
-  const mid=await observed(page,c),p1=await page.locator(progress).evaluate(e=>e.value);
-  assert.equal(mid.ready,true,'node remains available visually before hand contact');
-  assert.equal(mid.visible,true);assert.equal(mid.id,before.id);assert.equal(mid.bag,before.bag);assert(mid.energy>=before.energy);assert.equal(mid.xp,before.xp);
-  const firstPose=await texture(page);
-  if(id==='hive')assert.equal(mid.badge,true);
-  await page.waitForFunction(()=>{const p=byId('resourceProgress');return p&&!p.hidden&&p.value>=.43;},null,{timeout:2000});
-  const crouch=await texture(page);
-  assert.notEqual(crouch,standing,'the actor has an actual new pose texture, not just a floating status');
-  if(reduced)assert.equal(crouch,firstPose,'reduced motion holds one still contact pose');
-  const p2=await page.locator(progress).evaluate(e=>e.value);
-  assert(p2>p1,'progress increases with time');
-  await shot(id+'-during');
-  // Repeat the same live pointer input while the actor is collecting. It must not restart or award early.
-  await action(page,xy);await action(page,xy);
+  await armCollect(page,c);
+  const start=Date.now();
+  // Begin the wait before clicking, and send the repeats immediately on the
+  // first real progress frame rather than after a screenshot or diagnostics.
+  const repeats=page.waitForFunction(()=>window.__handGatherTrace.frames.length>0,null,{timeout:10000})
+    .then(async()=>{
+      if(touch){
+        await page.touchscreen.tap(...xy);
+        await page.touchscreen.tap(...xy);
+      }else await page.mouse.dblclick(...xy);
+    });
+  await action(page,xy);
+  await repeats;
   await page.waitForFunction(({pos})=>!worldNodes.find(n=>n.x===pos[0]&&n.z===pos[1]).ready,c,{timeout:8000});
+  const trace=await page.evaluate(()=>window.__handGatherTrace);
+  fs.writeFileSync(path.join(dir,id+'-progress.json'),JSON.stringify({frames:trace.frames,inputs:trace.inputs},null,2));
+  const mid=trace.frames[0],p1=mid.p,toProgressMs=mid.at-start;
+  assert(trace.contact,'Need a later actually sampled crouch/reach texture at 43% progress or more');
+  const contact=trace.frames.find(f=>f.frame===trace.contact.frame&&f.p===trace.contact.p);
+  const p2=contact.p,crouch=contact.pose;
+  assert(p2>p1&&contact.frame!==mid.frame,'Progress increases across actual rendered frames');
+  assert.notEqual(crouch,standing,'The actor has an actual new pose texture, not just a floating status');
+  assert(Number(contact.poseKey.split('/')[2])>0,'Actual contact texture has a bent pose');
+  if(reduced)assert(trace.frames.every(f=>f.pose===mid.pose),'Reduced motion holds one still contact pose');
+  const started=mid.started;
+  assert(Number.isFinite(started));
+  for(const f of trace.frames){
+    assert.equal(f.name,c.label);assert.match(f.details,c.verb);
+    assert.equal(f.started,started,'Repeat input may not restart the gather clock');
+    assert.equal(f.ready,true);assert.equal(f.visible,true);assert.equal(f.id,before.id);
+    assert.equal(f.bag,before.bag);assert.equal(f.harvested,before.harvested);
+    assert(f.energy>=before.energy);assert.equal(f.xp,before.xp);assert.equal(f.actor,true);
+    if(id==='hive')assert.equal(f.badge,true);
+  }
+  assert(trace.frames.every((f,i)=>!i||f.p>=trace.frames[i-1].p),'Visible progress never moves backward');
+  const activeRepeats=trace.inputs.filter(e=>e.trusted&&e.active&&e.started===started&&
+    e.pointer===(touch?'touch':'mouse')&&e.x===xy[0]&&e.y===xy[1]);
+  assert.equal(activeRepeats.length,2,'Two real repeat inputs must reach the active gather');
+  assert(activeRepeats.every(e=>e.bag===before.bag),'Repeat inputs cannot award before contact finishes');
+  fs.writeFileSync(path.join(dir,id+'-contact-pose.png'),Buffer.from(trace.contact.png.split(',')[1],'base64'));
   const after=await observed(page,c);
   assert.equal(after.bag,before.bag+1);assert.equal(after.harvested,before.harvested+1);
   assert.equal(after.energy,before.energy+recovered(before,after)-2);assert.equal(after.xp,before.xp+3);assert.equal(after.day,before.day);
   assert.equal(after.actor,false);assert.equal(await texture(page),standing);
   if(id==='hive')assert.equal(after.badge,false);
   assert.equal(after.visible,true,'depleted hive or mushroom remains visually identifiable');
-  assert(after.deadline>Date.now()+c.cooldown-3000);
+  assert(after.deadline>after.at+c.cooldown-3000);
   await shot(id+'-after');
   await action(page,xy);await page.waitForTimeout(900);
   const repeated=await observed(page,c);
