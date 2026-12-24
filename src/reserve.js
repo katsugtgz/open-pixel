@@ -23,7 +23,7 @@ const cloudroot = (() => {
   const title='Cloudroot Reserve';
   const destination=(key)=>({grove:'Timber Grove',glade:'Honeycap Glade',ridge:'Prism Ridge',dock:'Skyhaven lift'})[key];
   let nav, accessibleBoard, homePort, curtain;
-  let liftCrossing=false;
+  let liftCrossing=false, liftTransition=null;
   const transitioning=()=>liftCrossing;
   function offerBoard(offer){if(accessibleBoard)accessibleBoard.hidden=!offer||inside();}
   const frame=(x,z,distance,azimuth)=>({targetX:x,targetY:.85,targetZ:z,azimuth,polar:.92,distance});
@@ -63,16 +63,42 @@ const cloudroot = (() => {
     liftCrossing=true;
     curtain.style.opacity='0';
     curtain.hidden=false;
-    const transition=gsap.timeline({onComplete:()=>{
+    liftTransition={land,landing,from:frame(x+.65,z-.55,14.7,azimuth),startDistance:camState.distance,
+      phase:'cover',elapsed:0,lastFrame:null};
+  }
+  function tickLift(now){
+    if(!liftTransition)return;
+    const t=liftTransition;
+    // Advance at the world renderer's cadence, not a wall-clock tween. The
+    // first destination draw may compile/upload new scenery; hold the opaque
+    // cover for that draw, then limit each subsequent step so a stalled GPU
+    // cannot consume the entire visible ease while no world frame is drawn.
+    const dt=t.lastFrame===null?0:Math.max(0,Math.min(90,now-t.lastFrame));
+    t.lastFrame=now;
+    if(t.phase==='land'){
+      t.land();
+      t.phase='reveal';t.elapsed=0;
+      return;
+    }
+    t.elapsed+=dt;
+    if(t.phase==='cover'){
+      const p=Math.min(1,t.elapsed/140);
+      curtain.style.opacity=String((1-Math.cos(Math.PI*p))/2);
+      camState.distance=t.startDistance+(Math.min(82,t.startDistance+.75)-t.startDistance)*p*p;
+      updateCameraFromState();
+      if(p===1)t.phase='land';
+      return;
+    }
+    const progress=Math.min(1,t.elapsed/450);
+    const ease=1-(1-progress)**2;
+    for(const key of Object.keys(t.landing))camState[key]=t.from[key]+(t.landing[key]-t.from[key])*ease;
+    updateCameraFromState();
+    curtain.style.opacity=String((1+Math.cos(Math.PI*Math.min(1,t.elapsed/310)))/2);
+    if(progress===1){
       curtain.hidden=true;
       clearMovement();
-      liftCrossing=false;
-    }});
-    transition.to(curtain,{opacity:1,duration:.14,ease:'sine.inOut'},0)
-      .to(camState,{distance:Math.min(82,camState.distance+.75),duration:.14,ease:'power2.in',onUpdate:updateCameraFromState},0)
-      .call(land,[],.14)
-      .to(camState,{...landing,duration:.45,ease:'power2.out',onUpdate:updateCameraFromState},.15)
-      .to(curtain,{opacity:0,duration:.31,ease:'sine.inOut'},.235);
+      liftCrossing=false;liftTransition=null;
+    }
   }
   function approachFromHome(){
     if(!liftCrossing&&homePort&&!inside()&&!hasDialog()&&!state.pendingPlacement&&!activeCast&&!mailFlight&&
@@ -236,5 +262,5 @@ const cloudroot = (() => {
     reserveArt.mount(group,addWorldProp);
     port(group,...home,true);port(group,...dock,false);ui();
   }
-  return {isles,bridges,inWorld,inside,cameraX,isTerrain,transitioning,save,valid,restore,enter,build,offerBoard,approachFromHome};
+  return {isles,bridges,inWorld,inside,cameraX,isTerrain,transitioning,tickLift,save,valid,restore,enter,build,offerBoard,approachFromHome};
 })();

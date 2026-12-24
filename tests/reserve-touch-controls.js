@@ -7,7 +7,7 @@ const height=844;
 const selectors=['#reserveNav summary','#btnActionNear','[data-move=left]'];
 session(async({page,snapshot,shot})=>{
   const tap=s=>page.locator(s).tap();
-  const idle=()=>page.waitForFunction(()=>!farmerObj.walking&&!farmerObj.acting&&!queuedWalk&&!gsap.getTweensOf(camState).length,null,{timeout:30000});
+  const idle=()=>page.waitForFunction(()=>!farmerObj.walking&&!farmerObj.acting&&!queuedWalk&&!gsap.getTweensOf(camState).length&&byId('cloudrootLiftCurtain').hidden,null,{timeout:30000});
   const layout=labels=>page.evaluate(labels=>Object.fromEntries(labels.map(s=>{
     const el=document.querySelector(s),r=el.getBoundingClientRect(), p=[r.x+r.width/2,r.y+r.height/2];
     const hit=document.elementFromPoint(...p);

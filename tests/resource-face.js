@@ -4,7 +4,7 @@ const {session}=require('./play');
 const sha=crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname,'../public/index.html'))).digest('hex');
 if(process.env.EXPECTED_SHA)assert.equal(sha,process.env.EXPECTED_SHA);
 session(async({page,act,snapshot,shot,dir})=>{
- const evade=()=>page.waitForFunction(()=>!farmerObj.walking&&!farmerObj.acting&&!queuedWalk&&!gsap.getTweensOf(camState).length,null,{timeout:30000});
+ const evade=()=>page.waitForFunction(()=>!farmerObj.walking&&!farmerObj.acting&&!queuedWalk&&!gsap.getTweensOf(camState).length&&byId('cloudrootLiftCurtain').hidden,null,{timeout:30000});
  const tap=s=>page.locator(s).tap();
  const hit=async id=>{const pt=(await snapshot()).targets[id].click;await page.touchscreen.tap(...pt);await evade();};
  if(!await page.locator('#camBarPanel').isVisible())await tap('#btnToggleCamBar');

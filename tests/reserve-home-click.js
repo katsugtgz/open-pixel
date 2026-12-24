@@ -8,7 +8,7 @@ session(async ({page,act,shot,snapshot})=>{
     inside:cloudroot.inside(), walking:farmerObj.walking, mode:state.wasdMode
   }));
   const frame=()=>page.evaluate(()=>new Promise(requestAnimationFrame));
-  const idle=()=>page.waitForFunction(()=>!farmerObj.walking&&!farmerObj.acting&&!queuedWalk&&!gsap.getTweensOf(camState).length);
+  const idle=()=>page.waitForFunction(()=>!farmerObj.walking&&!farmerObj.acting&&!queuedWalk&&!gsap.getTweensOf(camState).length&&byId('cloudrootLiftCurtain').hidden);
   const projected=kind=>page.evaluate(kind=>{
     const canvas=byId('webglCanvas'),ray=new THREE.Raycaster();
     const samples=kind==='void'?[[36,9],[40,10],[52,10],[62,10],[67,9],[70,10]]:

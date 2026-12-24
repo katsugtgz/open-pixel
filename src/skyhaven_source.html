@@ -6077,6 +6077,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       }
 
       if (renderer && scene && camera) {
+        cloudroot.tickLift(now);
         // Update slow foliage shadows at 15 Hz. Preserve full-rate motion on contact.
         if (now>=nextShadowUpdate || farmerObj.acting || state.isRecording || treeGroups.some(t=>t.userData.struck)) {
           renderer.shadowMap.needsUpdate=true;

@@ -8,7 +8,7 @@ const phone = process.env.SCENERY_PHONE === '1';
 const config = phone ? {hasTouch:true,viewport:{width:390,height:844}} : {};
 session(async ({page,act,snapshot,shot,dir}) => {
   const before = await snapshot();
-  const idle = () => page.waitForFunction(() => !farmerObj.walking && !farmerObj.acting && !queuedWalk && !gsap.getTweensOf(camState).length);
+  const idle = () => page.waitForFunction(() => !farmerObj.walking && !farmerObj.acting && !queuedWalk && !gsap.getTweensOf(camState).length&&byId('cloudrootLiftCurtain').hidden);
   const click = sel => phone ? page.locator(sel).tap() : page.locator(sel).click();
   const pressAt = point => phone ? page.touchscreen.tap(...point) : page.mouse.click(...point);
   if(!await page.locator('#camBarPanel').isVisible())await click('#btnToggleCamBar');

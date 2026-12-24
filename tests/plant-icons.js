@@ -8,65 +8,65 @@ const zone=process.env.PLANT_ZONE||'home';
 assert(['home','bramble'].includes(zone));
 session(async ({page,act,snapshot,shot,dir})=>{
   const labelHashes=new Map();
-  const inspect=async kind=>{
-    const marker=await page.evaluate(kind=>{
-      let texture;
-      if(kind==='home')texture=farmerObj.toolSprite.material.map;
-      else district.current.root.traverse(node=>{
-        if(node.isSprite&&node.visible&&node.userData.dynamic&&Math.abs(node.scale.x-.49)<1e-6)
-          texture=node.material.map;
-      });
-      if(!texture)return null;
-      const bag=SPRITE_TEX.seed.image, canvas=texture.image;
-      if(!(canvas instanceof HTMLCanvasElement))return {raster:false};
-      const sample=document.createElement('canvas');
-      sample.width=sample.height=64;
-      const ctx=sample.getContext('2d');
-      ctx.drawImage(bag,0,0);
-      const old=ctx.getImageData(0,0,64,64).data;
-      const data=canvas.getContext('2d').getImageData(0,0,64,64).data;
-      let outerDeltas=0,labelDeltas=0,silhouetteDeltas=0;
-      for(let y=0;y<64;y++)for(let x=0;x<64;x++){
-        const pos=4*(64*y+x);
-        if((data[pos+3]>0)!==(old[pos+3]>0))silhouetteDeltas++;
-        if(![0,1,2,3].some(c=>Math.abs(data[pos+c]-old[pos+c])>3))continue;
-        if(x>=17 && x<47 && y>=28 && y<55)labelDeltas++;
-        else outerDeltas++;
-      }
-      return {raster:true,outerDeltas,labelDeltas,silhouetteDeltas,
-        crisp:texture.magFilter===THREE.NearestFilter&&texture.minFilter===THREE.NearestFilter&&!texture.generateMipmaps,
-        data:canvas.toDataURL('image/png')};
-    },kind);
-    return marker;
-  };
-  const input=async kind=>{
-    const result=await page.waitForFunction(kind=>{
-      const findKey=texture=>texture?.name||Object.keys(CROPS).concat('seed','watercan','basket')
+  // Arm before clicking: route travel can take several real seconds on
+  // slow SwiftShader frames. Sample the visible tool and its raster together.
+  const arm=async(kind,index)=>page.evaluate(({kind,index})=>{
+    delete window.__plantIconFrame;
+    const stopAt=performance.now()+12000;
+    const sampleFrame=now=>{
+      const getKey=texture=>texture?.name||Object.keys(CROPS).concat('seed','watercan','basket')
         .find(key=>SPRITE_TEX[key]?.image===texture?.image);
+      let texture;
       if(kind==='home'){
-        const tool=farmerObj.toolSprite, image=tool.material.map?.image;
-        if(!farmerObj.acting||!tool.visible||!image)return null;
-        return {icon:findKey(tool.material.map),visible:tool.visible};
+        const tool=farmerObj.toolSprite;
+        if(farmerObj.acting&&tool.visible&&tool.material.map?.image)texture=tool.material.map;
+      }else{
+        const dc=district.current;
+        if(dc?.actionName==='seed:'+index&&dc.pulse>=.56)dc.root.traverse(node=>{
+          if(node.isSprite&&node.visible&&node.userData.dynamic&&Math.abs(node.scale.x-.49)<1e-6)
+            texture=node.material.map;
+        });
       }
-      const districtNow=district.current;
-      if(!districtNow||!/^seed:\d+$/.test(districtNow.actionName)||districtNow.pulse<.56)return null;
-      let plantIcon;
-      districtNow.root.traverse(node=>{
-        if(node.isSprite&&node.visible&&node.userData.dynamic&&Math.abs(node.scale.x-.49)<1e-6)
-          plantIcon=findKey(node.material.map);
-      });
-      return plantIcon&&{icon:plantIcon,visible:true};
-    },kind,{polling:10,timeout:4000});
-    return result.jsonValue();
-  };
+      if(texture){
+        const marker={icon:getKey(texture),visible:true};
+        const bag=SPRITE_TEX.seed.image,canvas=texture.image;
+        if(!(canvas instanceof HTMLCanvasElement)){
+          window.__plantIconFrame={marker,art:{raster:false}};
+          return;
+        }
+        const sample=document.createElement('canvas');
+        sample.width=sample.height=64;
+        const ctx=sample.getContext('2d');
+        ctx.drawImage(bag,0,0);
+        const old=ctx.getImageData(0,0,64,64).data;
+        const data=canvas.getContext('2d').getImageData(0,0,64,64).data;
+        let outerDeltas=0,labelDeltas=0,silhouetteDeltas=0;
+        for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+          const pos=4*(64*y+x);
+          if((data[pos+3]>0)!==(old[pos+3]>0))silhouetteDeltas++;
+          if(![0,1,2,3].some(c=>Math.abs(data[pos+c]-old[pos+c])>3))continue;
+          if(x>=17 && x<47 && y>=28 && y<55)labelDeltas++;
+          else outerDeltas++;
+        }
+        const art={raster:true,outerDeltas,labelDeltas,silhouetteDeltas,
+          crisp:texture.magFilter===THREE.NearestFilter&&texture.minFilter===THREE.NearestFilter&&!texture.generateMipmaps,
+          data:canvas.toDataURL('image/png')};
+        window.__plantIconFrame={marker,art};
+        return;
+      }
+      if(now<stopAt)requestAnimationFrame(sampleFrame);
+    };
+    requestAnimationFrame(sampleFrame);
+  },{kind,index});
   async function verify(crop,index,point,kind,tag=crop){
     const before=await page.evaluate(({kind,index})=>(kind==='home'?plots:brambleGarden.beds)[index].cropType,{kind,index});
     assert.equal(before,null,'Plant test starts from an empty plot');
+    await arm(kind,index);
     await page.mouse.click(...point);
-    const marker=await input(kind);
+    const frame=await page.waitForFunction(()=>window.__plantIconFrame,null,{timeout:12000});
+    const {marker,art}=await frame.jsonValue();
     assert(marker.visible,'tool should be visible during the actual planting animation');
     assert.equal(marker.icon,'seed-sack:'+crop,kind+' '+tag+' animation must show the labeled seed sack, not raw produce');
-    const art=await inspect(kind);
     assert(art?.raster&&art.crisp,'Actual icon uses a crisp pixel raster texture');
     assert.equal(art.silhouetteDeltas,0,'The bag alpha silhouette must never change');
     assert(art.outerDeltas<12,'Tie and shaded edges stay identical apart from tiny raster readback variance');

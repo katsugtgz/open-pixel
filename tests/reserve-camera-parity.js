@@ -9,7 +9,7 @@ session(async({page,act,snapshot,shot})=>{
   const pressAt=async p=>touch?page.touchscreen.tap(...p):page.mouse.click(...p);
   const frame=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   const idle=async()=>{
-    await page.waitForFunction(()=>!farmerObj.walking&&!farmerObj.acting&&!queuedWalk&&!gsap.getTweensOf(camState).length,null,{timeout:30000});
+    await page.waitForFunction(()=>!farmerObj.walking&&!farmerObj.acting&&!queuedWalk&&!gsap.getTweensOf(camState).length&&byId('cloudrootLiftCurtain').hidden,null,{timeout:30000});
     await frame();
   };
   const pose=()=>page.evaluate(()=>{

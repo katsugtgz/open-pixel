@@ -129,6 +129,46 @@ session(async({page,act,snapshot,dir})=>{
     assert(c.maxLookahead<=.024,c.id+' has no pre-scheduled phrase burst');
   }
 
+  // Exercise late timer delivery explicitly, as can happen under a software
+  // renderer. This delays callbacks, not the text, clock, or audio state.
+  const priorDelayed=await count();
+  await record();
+  await page.evaluate(()=>{
+    const realSetTimeout=window.setTimeout, A=window.__npcPCM;
+    const delay=A.delayedLine={callbacks:[],start:null,elapsed:null};
+    delay.restore=()=>{window.setTimeout=realSetTimeout;};
+    window.setTimeout=function(fn,ms,...args){
+      if(fn?.name!=='tick'||ms!==26||byId('npcDialogueModal').dataset.typing!=='true')
+        return realSetTimeout.call(this,fn,ms,...args);
+      const scheduled=performance.now();delay.start??=scheduled;
+      return realSetTimeout.call(this,()=>{
+        const events=A.events.length, delivered=performance.now();
+        fn(...args);
+        delay.callbacks.push({wait:delivered-scheduled,syllables:A.events.length-events});
+        if(byId('npcDialogueModal').dataset.typing==='false')delay.elapsed=performance.now()-delay.start;
+      },210);
+    };
+  });
+  try{
+    await open(characters[0]);await finished();await page.waitForTimeout(180);
+  }finally{await page.evaluate(()=>window.__npcPCM.delayedLine.restore());}
+  const delayed=await page.evaluate(old=>{
+    const A=window.__npcPCM;A.record=false;
+    const samples=A.blocks.flatMap(x=>x.data), events=A.events.slice(old);
+    return {callbacks:A.delayedLine.callbacks,elapsed:A.delayedLine.elapsed,text:byId('npcDialogueLine').textContent,
+      syllables:events.length,uniqueGlyphs:new Set(events.map(x=>x.glyphs)).size,
+      maxLookahead:Math.max(0,...events.map(e=>e.ahead)),frames:samples.length,
+      peak:samples.reduce((p,x)=>Math.max(p,Math.abs(x)),0)};
+  },priorDelayed);
+  assert(delayed.callbacks.length>=10&&delayed.callbacks.every(c=>c.wait>=200),'delayed timer seam actually exercised');
+  assert(Number.isFinite(delayed.elapsed)&&delayed.elapsed<=12000,'late callbacks must finish a natural Mira line within the existing 12s bound');
+  assert.equal(delayed.text,cases[0].text,'delay must not drop letters');
+  assert(delayed.callbacks.every(c=>c.syllables<=1)&&delayed.syllables>=7&&delayed.uniqueGlyphs>=7&&delayed.maxLookahead<=.024,
+    'late callbacks preserve glyph-paced speech without phrase bursts');
+  assert(delayed.frames>2400&&delayed.peak>.02&&delayed.peak<.4,'delayed text has measured NPC-only PCM with headroom');
+  console.log(JSON.stringify({kind:'late-glyph-timer',...delayed,callbacks:delayed.callbacks.length}));
+  await page.keyboard.press('Escape');await frame();
+
   await open(characters[0]);await page.waitForFunction(()=>byId('npcDialogueModal').dataset.typing==='true'&&byId('npcDialogueLine').textContent.length>=4);
   await page.locator('#npcDialogueNext').dblclick({delay:30});
   await page.locator('#npcDialogueModal[data-line="1"][data-typing=true]').waitFor({state:'visible'});

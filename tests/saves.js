@@ -2,7 +2,7 @@ const { session } = require('./play');
 const assert = require('node:assert/strict');
 
 // Exercise persisted payloads, separate from the input-only campaign.
-session(async ({ page, act }) => {
+session(async ({ page, act, snapshot }) => {
   const legacy = await page.evaluate(() => {
     const data = getSerializableWorldPayload();
     data.version = '6.0.0';
@@ -63,8 +63,20 @@ session(async ({ page, act }) => {
   });
   assert(ok);
   await act(['camera', 'pasture']);
-  const after = await act(['hit', 'animal:0']);
-  const another = await act(['hit', 'animal:0']);
+  const hitSheep = async () => {
+    // Sheep wander behind trees; wait for the normal world ray to reach
+    // the same visible animal, then use the original trusted input.
+    const deadline = Date.now() + 12000;
+    let sheep;
+    do {
+      sheep = (await snapshot()).targets['animal:0'];
+      if (sheep?.click) return act(['hit', 'animal:0']);
+      await page.waitForTimeout(100);
+    } while (Date.now() < deadline);
+    assert.fail('Fluffy Sheep never became reachable: ' + JSON.stringify(sheep));
+  };
+  const after = await hitSheep();
+  const another = await hitSheep();
   assert(after.fedToday.includes('sheep'));
   assert.equal(another.gold, after.gold);
   const reloaded = await act(['reload']);

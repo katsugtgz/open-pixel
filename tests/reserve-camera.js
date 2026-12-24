@@ -13,7 +13,7 @@ session(async ({page,act,snapshot,shot}) => {
   const visible=p=>p.screen.every(n=>Math.abs(n)<1);
   const frame = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
   const idle=async()=>{
-    await page.waitForFunction(()=>!farmerObj.walking&&!farmerObj.acting&&!queuedWalk&&!gsap.getTweensOf(camState).length,null,{timeout:30000});
+    await page.waitForFunction(()=>!farmerObj.walking&&!farmerObj.acting&&!queuedWalk&&!gsap.getTweensOf(camState).length&&byId('cloudrootLiftCurtain').hidden,null,{timeout:30000});
     await frame();
   };
   const hold = async (key, ms=170) => {

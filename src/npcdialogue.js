@@ -99,18 +99,29 @@ const npcDialogue=(()=>{
       npcSpeech.glyph(letters[0],true);npcSpeech.finish();
       return;
     }
-    let index=1;
+    const interval=26;
+    let index=1, lastTick=performance.now();
     before().textContent=letters[0];
     npcSpeech.glyph(letters[0]);
     const tick=()=>{
       if(current!==scene || !speaks())return;
-      index++;
-      before().textContent=letters.slice(0,index).join('');
-      npcSpeech.glyph(letters[index-1]);
-      if(index<letters.length)timeout=setTimeout(tick,26);
+      // A busy renderer can delay the timer by several glyph intervals.
+      // Recover up to one additional glyph per tick, not the whole backlog.
+      // Each configured voice has a cadence of at least two glyphs, so
+      // this keeps at most one syllable per callback without phrase bursts.
+      const now=performance.now();
+      const count=Math.min(2,Math.max(1,Math.floor((now-lastTick)/interval)));
+      lastTick=now;
+      const end=Math.min(index+count,letters.length);
+      while(index<end){
+        index++;
+        before().textContent=letters.slice(0,index).join('');
+        npcSpeech.glyph(letters[index-1]);
+      }
+      if(index<letters.length)timeout=setTimeout(tick,interval);
       else {modal.dataset.typing='false';npcSpeech.finish();}
     };
-    timeout=setTimeout(tick,26);
+    timeout=setTimeout(tick,interval);
   }
   function focusBack(scene){
     const el=scene.origin;
