@@ -306,17 +306,98 @@ const server = app.listen(0,'127.0.0.1',async()=>{
     await c.click('#peerGardens button');
     const bed = n => '#peerPlots button:nth-child('+(n+1)+')';
     const owner = () => a.evaluate(()=>[plots[20].watered,plots[20].stage,plots[21].watered,plots[21].stage]);
+    // Record actual transitions at their point of execution, not after another
+    // client's network acknowledgement (which can span a natural growth tick).
+    const auditStart=await a.evaluate(()=>{
+      const crop=p=>({stage:p.stage,watered:p.watered,growAt:p.growAt,status:p.status,cropType:p.cropType});
+      const ledger=()=>({gold:state.gold,wood:state.wood,ore:state.ore,harvested:state.harvested,
+        bag:{...state.village.bag},seeds:{...state.village.seeds},skills:{...state.village.skills},xp:state.cozyXp});
+      window.__coopWaterAudit={events:[],start:[crop(plots[20]),crop(plots[21])],ledger:ledger()};
+      for(const name of ['water','grow']){
+        const original=economy[name];
+        economy[name]=function(p,now){
+          if(![20,21].some(i=>p===plots[i]))return original.call(this,p,now);
+          const before=crop(p),result=original.call(this,p,now);
+          if(name==='water'||result)window.__coopWaterAudit.events.push({name,index:p.index,now,before,after:crop(p),result});
+          return result;
+        };
+      }
+      window.__coopWaterSnapshot=()=>({...window.__coopWaterAudit,current:[crop(plots[20]),crop(plots[21])],currentLedger:ledger()});
+      return window.__coopWaterAudit;
+    });
+    const waterRequests=[];
+    for(const [guest,page] of [['Briar',b],['Cedar',c]])page.on('request',req=>{
+      if(req.url()===base+'/api/v1/beacon'&&req.method()==='POST'){
+        const packet=req.postDataJSON();if(packet?.water)waterRequests.push({guest,...packet.water});
+      }
+    });
+    const nativeWater=async(page,index)=>{
+      await page.evaluate(index=>{
+        window.__coopNativeWater=null;
+        document.addEventListener('click',function witness(e){
+          if(e.target.closest('#peerPlots button')!==byId('peerPlots').children[index])return;
+          document.removeEventListener('click',witness,true);window.__coopNativeWater={index,trusted:e.isTrusted};
+        },true);
+      },index);
+      await page.click(bed(index));
+      assert.deepEqual(await page.evaluate(()=>window.__coopNativeWater),{index,trusted:true});
+    };
+    const verifyWater=(trace,indices)=>{
+      const expected=structuredClone(auditStart.start), accepted=[];
+      for(const event of trace.events){
+        const n=event.index-20,p=expected[n];assert.deepEqual(event.before,p);
+        if(event.name==='water'){
+          assert.equal(event.result,true);assert.equal(p.watered,false);assert.equal(p.stage,0);
+          assert.equal(p.cropType,'wheat');assert.equal(p.status,'planted');
+          accepted.push(event.index);p.watered=true;p.stage=1;
+          p.growAt=Math.min(p.growAt,event.now+45000);
+        }else{
+          assert.equal(event.name,'grow');assert.equal(event.result,true);
+          assert(p.growAt>0&&event.now>=p.growAt,'Natural growth cannot precede the saved deadline');
+          const count=1+Math.floor((event.now-p.growAt)/(p.watered?45000:90000));
+          p.stage=Math.min(2,p.stage+count);
+          if(p.stage===2){p.status='ripe';p.growAt=0;}else p.growAt+=count*(p.watered?45000:90000);
+        }
+        assert.deepEqual(event.after,p,'Each real water/growth transition follows the crop clock');
+      }
+      assert.deepEqual(accepted,indices,'Each invited guest applies exactly one water transaction');
+      assert.deepEqual(trace.current,expected);
+      assert.deepEqual(trace.currentLedger,auditStart.ledger,'Guest water and growth do not award currency, goods or XP');
+      const unique=[...new Map(waterRequests.map(r=>[r.ticket,r])).values()];
+      assert.deepEqual(unique.map(r=>[r.guest,r.index]),indices.map(i=>[i===20?'Briar':'Cedar',i]));
+      assert(unique.every(r=>r.ticket&&r.bed));
+      return trace;
+    };
+    const checkWater=async(indices)=>{
+      const trace=await a.evaluate(()=>window.__coopWaterSnapshot());
+      fs.writeFileSync(path.join(report,'water-audit.json'),JSON.stringify({trace,waterRequests},null,2));
+      verifyWater(trace,indices);
+      if(indices.length===1){
+        // Negative receipt controls only: never mutate the game or its save.
+        const early=structuredClone(trace);early.events[0].after.stage=2;
+        assert.throws(()=>verifyWater(early,indices),/Each real water\/growth transition/);
+        const duplicate=structuredClone(trace);duplicate.events.push(duplicate.events[0]);
+        assert.throws(()=>verifyWater(duplicate,indices));
+      }
+      return trace;
+    };
     assert.deepEqual(await owner(),[false,0,false,0]);
     // First visitor uses one invitation. Second visitor sees the result and
     // may help a different bed, without drawing on either farmer's inventory.
-    await b.click(bed(20));
+    await nativeWater(b,20);
     await b.waitForFunction(()=>byId('peerHelp').textContent.includes('Watered bed 21'));
     assert.equal(await b.locator('#peerPlots button:enabled').count(),0);
-    assert.deepEqual(await owner(),[true,1,false,0]);
+    await checkWater([20]);
     await c.waitForFunction(()=>byId('peerPlots').children[20].disabled);
-    await c.click(bed(21));
+    if(process.env.COOP_PACED==='1'){
+      // Deliberately let the earlier bed ripen on its actual saved deadline.
+      await a.waitForFunction(()=>plots[20].status==='ripe',null,{timeout:95000,polling:100});
+    }
+    await nativeWater(c,21);
     await c.waitForFunction(()=>byId('peerHelp').textContent.includes('Watered bed 22'));
-    assert.deepEqual(await owner(),[true,1,true,1]);
+    await checkWater([20,21]);
+    assert.deepEqual([await guestLedger(b),await guestLedger(c)],independent);
+    if(process.env.COOP_PACED==='1')assert.equal(await a.evaluate(()=>plots[20].stage),2);
     assert(await b.evaluate(()=>byId('coopModal').scrollWidth <= innerWidth));
     assert.equal(await b.evaluate(()=>plots[20].cropType),null);
     await a.click('#peerInvites button:text("Revoke Cedar")');
