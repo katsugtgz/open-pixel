@@ -4265,6 +4265,33 @@
     }
 
     let queuedWalk = null;
+    let renderedStrike = null;
+    // Heavy resource strikes have to paint their key poses before advancing.
+    // A slow WebGL frame must not spend all the swing time on the GSAP clock
+    // and hide the tool before its wind-up/contact/follow-through is drawn.
+    function stepRenderedStrike() {
+      const strike = renderedStrike;
+      if (!strike) return;
+      const now = performance.now();
+      const stop = strike.stops[strike.index];
+      strike.clock.time = Math.min(stop, strike.clock.time + Math.max(0, (now - strike.last) / 1000));
+      strike.last = now;
+      strike.pose();
+      strike.reached = strike.clock.time === stop;
+    }
+    function completeRenderedStrikeDraw() {
+      const strike = renderedStrike;
+      if (!strike?.reached) return;
+      strike.reached = false;
+      strike.index++;
+      // stepRenderedStrike already discards elapsed overshoot at each stop.
+      // Do not restart the clock after the draw: that would needlessly hold
+      // the same key pose again on expensive render frames.
+      if (strike.index === strike.stops.length) {
+        renderedStrike = null;
+        finishFarmerAction();
+      }
+    }
     function swingFarmerTool(toolTexKey, targetX, targetZ, slashColorHex, mode, onImpact, seedCrop) {
       const f = farmerObj;
       const tool = f.toolSprite;
@@ -4358,10 +4385,17 @@
         onImpact?.();
       }
       pose();
-      gsap.to(clock, {
-        time: duration, duration, ease: "none", onUpdate: pose,
-        onComplete: finishFarmerAction
-      });
+      if (isAxe || pick) {
+        // Peak wind-up, exact contact, visible recovery, then settle. Keep the
+        // existing timings and rig; only the renderer can advance past a pose.
+        renderedStrike = {clock, pose, stops: [impact * 0.56, impact, impact + 0.20, duration],
+          index: 0, last: performance.now(), reached: false};
+      } else {
+        gsap.to(clock, {
+          time: duration, duration, ease: "none", onUpdate: pose,
+          onComplete: finishFarmerAction
+        });
+      }
     }
 
     function finishFarmerAction() {
@@ -4621,7 +4655,9 @@
     // Multi-waypoint terrain-clamped farmer walking!
     let walkQueueId = 0;
     let keyboardWalking = false;
+    let clickWalkLeg = null;
     function endStride() {
+      clickWalkLeg = null;
       const f = farmerObj;
       f.walking = keyboardWalking = false;
       f.hop = f.stepDistAcc = 0;
@@ -4694,15 +4730,32 @@
         const wp = waypoints[index];
         const dist = Math.hypot(wp.x - f.x, wp.z - f.z);
         if (dist < 0.01) { runNextLeg(index + 1); return; }
-        gsap.to(f, {
-          x: wp.x, z: wp.z,
-          duration: dist / 7.8,
-          ease: "none",
-          onUpdate: () => advanceStride(1.10),
-          onComplete: () => runNextLeg(index + 1)
-        });
+        clickWalkLeg = {id:myId, x:wp.x, z:wp.z, next:()=>runNextLeg(index + 1)};
       }
       runNextLeg(0);
+    }
+
+    // Match keyboard movement's capped simulation delta. A slow or stalled
+    // renderer must not consume a whole walk before showing its footfalls.
+    function tickClickWalk(dt) {
+      const f=farmerObj;
+      let budget=7.8*dt;
+      while(clickWalkLeg && budget>0){
+        const leg=clickWalkLeg;
+        if(leg.id!==walkQueueId || !f.walking || keyboardWalking){clickWalkLeg=null;return;}
+        const dx=leg.x-f.x,dz=leg.z-f.z,dist=Math.hypot(dx,dz);
+        if(dist>budget){
+          f.x+=dx*budget/dist;f.z+=dz*budget/dist;
+          advanceStride(1.10);
+          return;
+        }
+        f.x=leg.x;f.z=leg.z;
+        advanceStride(1.10);
+        budget-=dist;
+        clickWalkLeg=null;
+        leg.next();
+        if(leg.id!==walkQueueId)return;
+      }
     }
 
     function sprinklerTargets(center) {
@@ -6018,6 +6071,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         islandGroup.position.y = Math.sin(tSec * 1.05) * 0.1 * state.engBobMult;
         updateEnvironmentByTime(tSec, dt);
         moveFarmerByKeyboard(dt);
+        tickClickWalk(dt);
 
         // Continuous Living Idle Breathing on Farmer (Never frozen!)
         if (!farmerObj.walking && !farmerObj.acting) {
@@ -6086,12 +6140,14 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         const dialogueSettled=byId('npcDialogueModal').open && !gsap.getTweensOf(camState).length;
         if (!dialogueSettled || !dialogueWasSettled || performance.now()>=nextDialogueDraw) {
           const drawStarted=performance.now();
+          stepRenderedStrike();
           // Update slow foliage shadows at 15 Hz. Preserve full-rate motion on contact.
           if (now>=nextShadowUpdate || farmerObj.acting || state.isRecording || treeGroups.some(t=>t.userData.struck)) {
             renderer.shadowMap.needsUpdate=true;
             nextShadowUpdate=now+1000/15;
           }
           renderer.render(scene, camera);
+          completeRenderedStrikeDraw();
           drewWorld=true;
           const drawEnded=performance.now();
           const frameCost=Math.max(drawEnded-drawStarted,elapsed*1000);

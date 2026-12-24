@@ -45,15 +45,12 @@ async function action(page,xy){
   if(touch)await page.touchscreen.tap(...xy);
   else {await page.mouse.move(...xy);await page.mouse.click(...xy);}
 }
-async function waitStart(page,c){
-  const handle=await page.waitForFunction(()=>{
+function waitStart(page,c){
+  return page.waitForFunction(({label,verb})=>{
     const p=byId('resourceProgress');
-    return p&&!p.hidden&&!byId('resourceFocus').hidden&&
-      {name:byId('resourceName').textContent,details:byId('resourceDetails').textContent};
-  },null,{timeout:10000});
-  const start=await handle.jsonValue();
-  assert.match(start.details,c.verb);
-  assert.equal(start.name,c.label);
+    return p&&!p.hidden&&p.offsetWidth&&!byId('resourceFocus').hidden&&handGather?.started!=null&&
+      byId('resourceName').textContent===label&&new RegExp(verb).test(byId('resourceDetails').textContent);
+  },{label:c.label,verb:c.verb.source},{timeout:10000});
 }
 // Record actual visible frames before issuing any native input. A 790 ms
 // gather can complete while a slow caller reads multiple separate locators.
@@ -155,45 +152,101 @@ async function collect({page,act,shot,dir},id,c){
   assert.equal(await page.locator(progress).isHidden(),true);
   console.log(JSON.stringify({id,toProgressMs,p1,p2,waited:true,before,mid,after,touch,reduced}));
 }
-async function interrupt({page,act,shot},id,c){
-  await act(['camera',c.camera]);await act(['camera',c.camera]);
-  const xy=await point(page,c),before=await observed(page,c);
-  assert(before.ready,'fresh spec must start ready');await action(page,xy);await waitStart(page,c);
-  if(id==='mushroom')await page.keyboard.press('Escape');
-  else {
-    if(touch)await page.reload();
-    else {
-      // A real non-target canvas click requests another path while the hand is still out.
-      const alternative=await page.evaluate(()=>{
-        const ray=new THREE.Raycaster();
-        for(const [x,y] of [[.51,.68],[.48,.65],[.55,.70],[.52,.59],[.63,.68],[.34,.59]]) {
-          const a=Math.round(x*innerWidth),b=Math.round(y*innerHeight);
-          if(document.elementFromPoint(a,b)!==byId('webglCanvas'))continue;
-          ray.setFromCamera(new THREE.Vector2(x*2-1,1-y*2),camera);
-          if(ray.intersectObjects(terrainWalkMeshes,false).length &&
-            !ray.intersectObjects(interactables,false).find(h=>canTarget(h.object.userData)))return [a,b];
-        }
-        return null;
-      });
-      assert(alternative,'should find ordinary nearby terrain');
-      await action(page,alternative);
+async function terrainPoint(page,c){
+  return page.evaluate(({pos})=>{
+    const ray=new THREE.Raycaster();
+    for(const [x,y] of [[.51,.68],[.48,.65],[.55,.70],[.52,.59],[.63,.68],[.34,.59],[.65,.5],[.40,.46],[.50,.45],[.58,.58],[.25,.55]]) {
+      const a=Math.round(x*innerWidth),b=Math.round(y*innerHeight);
+      if(document.elementFromPoint(a,b)!==byId('webglCanvas'))continue;
+      ray.setFromCamera(new THREE.Vector2(a/innerWidth*2-1,1-b/innerHeight*2),camera);
+      const ground=ray.intersectObjects(terrainWalkMeshes,false)[0];
+      if(ground&&!ground.object.userData.cloudrootTerrain&&
+        Math.hypot(ground.point.x-pos[0],ground.point.z-pos[1])>1.5&&
+        !ray.intersectObjects(interactables,false).find(h=>canTarget(h.object.userData)))return [a,b];
     }
-  }
-  if(touch&&id==='hive')await page.waitForFunction(()=>document.body.dataset.ready);
+    return null;
+  },c);
+}
+async function armInterrupt(page,c,kind,alternative){
+  await page.evaluate(({pos,key,kind,alternative,pointer})=>{
+    const node=worldNodes.find(n=>n.x===pos[0]&&n.z===pos[1]);
+    window.__handInterruptInput=null;
+    const type=kind==='escape'?'keydown':'pointerup';
+    function capture(e){
+      if(type==='keydown' ? e.key!=='Escape' :
+        e.clientX!==alternative[0]||e.clientY!==alternative[1])return;
+      const h=handGather,p=byId('resourceProgress');
+      const input={trusted:e.isTrusted,active:h?.node===node&&h.started!==null,
+        actor:farmerObj.acting,ready:node.ready,progress:p.value,at:performance.now(),
+        started:h?.started??null,bag:economy.stock(state,key)+(state.village.chest[key]||0),
+        from:[farmerObj.x,farmerObj.z]};
+      if(type==='pointerup'){
+        const ray=new THREE.Raycaster();
+        ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);
+        const ground=ray.intersectObjects(terrainWalkMeshes,false)[0];
+        input.pointer=e.pointerType;
+        input.terrain=e.pointerType===pointer&&document.elementFromPoint(e.clientX,e.clientY)===byId('webglCanvas')&&
+          Boolean(ground&&!ground.object.userData.cloudrootTerrain)&&
+          !ray.intersectObjects(interactables,false).find(h=>canTarget(h.object.userData));
+      }
+      window.__handInterruptInput=input;
+      window.removeEventListener(type,capture,true);
+    }
+    window.addEventListener(type,capture,true);
+  },{pos:c.pos,key:c.key,kind,alternative,pointer:touch?'touch':'mouse'});
+}
+async function interrupt({page,act,shot,dir},id,c,kind=id==='mushroom'?'escape':touch?'reload':'move'){
+  await act(['camera',c.camera]);await act(['camera',c.camera]);
+  const xy=await point(page,c);
+  // Resolve the real terrain destination before the 790 ms contact animation,
+  // not between visible progress and the time-critical native cancel click.
+  const alternative=kind==='move'?await terrainPoint(page,c):null;
+  if(kind==='move')assert(alternative,'Should find ordinary nearby terrain');
+  const before=await observed(page,c);
+  assert(before.ready,'fresh spec must start ready');
+  if(kind!=='reload')await armInterrupt(page,c,kind,alternative);
+  // Register the visible-start wait first. Do not serialize a handle, query
+  // the terrain, move the pointer or take a screenshot before interrupting.
+  const interruption=waitStart(page,c).then(async()=>{
+    if(kind==='escape')await page.keyboard.press('Escape');
+    else if(kind==='reload')await page.reload();
+    else if(touch)await page.touchscreen.tap(...alternative);
+    else await page.mouse.click(...alternative);
+  });
+  await action(page,xy);
+  await interruption;
+  if(kind==='reload')await page.waitForFunction(()=>document.body.dataset.ready);
   await page.waitForTimeout(1000);
   const end=await observed(page,c);
+  if(kind!=='reload'){
+    const evidence=await page.evaluate(()=>({input:window.__handInterruptInput,
+      player:[farmerObj.x,farmerObj.z],walking:farmerObj.walking}));
+    fs.writeFileSync(path.join(dir,id+'-'+kind+'-interrupt-input.json'),JSON.stringify(evidence,null,2));
+    const input=evidence.input;
+    assert(input?.trusted&&input.active&&input.actor&&input.ready&&input.progress<1,
+      'The real interruption must reach a still-active gather');
+    assert.equal(input.bag,before.bag,'No reward at the moment of cancellation');
+    if(kind==='move'){
+      assert(input.terrain,'The trusted move must actually hit ordinary terrain at input time');
+      assert(evidence.walking||Math.hypot(evidence.player[0]-input.from[0],evidence.player[1]-input.from[1])>.02,
+        'The cancellation click requests real movement');
+    }
+  }
   assert.deepEqual(stable(end),stable(before),'cancel/move/reload must not spoil or grant a hidden pickup');
   assert(end.energy>=before.energy,'Cancellation cannot consume energy');
   assert.equal(await page.locator(progress).isHidden(),true);
-  await shot(id+'-canceled');
+  await shot(id+'-'+kind+'-canceled');
   await page.keyboard.press('Escape').catch(()=>{});
   if(await page.locator('#gameMenuModal').isVisible())await page.locator('#btnCloseGameMenu').click();
-  console.log(JSON.stringify({id,interrupt:id==='mushroom'?'escape':touch?'reload':'terrain pointer',unchanged:true}));
+  console.log(JSON.stringify({id,interrupt:kind==='move'?'terrain '+(touch?'touch':'pointer'):kind,unchanged:true}));
 }
 session(async a=>{
   if(reduced)await a.page.emulateMedia({reducedMotion:'reduce'});
   for(const [id,c] of Object.entries(targets)){
-    if(process.env.RED_ONLY!=='1')await interrupt(a,id,c);
+    if(process.env.RED_ONLY!=='1'){
+      await interrupt(a,id,c);
+      if(touch&&id==='hive')await interrupt(a,id,c,'move');
+    }
     await collect(a,id,c);
   }
   console.log('PASS actual canvas '+(touch?'touch':'mouse')+' approach, stop, progress, one award and persisted cooldown'+(reduced?' with reduced motion':''));

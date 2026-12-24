@@ -239,13 +239,55 @@ session(async({page,act,snapshot,dir})=>{
   await page.waitForTimeout(250);assert.equal(await count(),muted,'Unmute does not replay words');
 
   await page.emulateMedia({reducedMotion:'reduce'});
-  await record();await open(characters[0]);await finished();await page.waitForTimeout(200);
-  assert((await count())-muted===1,'instant text gives one expressive voice accent, not a queued phrase');
-  const accentPeak=await page.evaluate(()=>{
-    const A=window.__npcPCM;A.record=false;
-    return A.blocks.flatMap(x=>x.data).reduce((p,x)=>Math.max(p,Math.abs(x)),0);
+  await record();
+  // A 145ms accent can fit entirely inside a slow render. Main-thread
+  // ScriptProcessor callbacks can lose that whole buffer; observe the
+  // existing NPC-only PCM tap on the audio render thread instead.
+  await page.evaluate(async()=>{
+    const A=window.__npcPCM,ctx=foleyCtx;
+    const source=`class NpcAccentObserver extends AudioWorkletProcessor {
+      constructor(){super();this.blocks=null;this.port.onmessage=({data})=>{
+        if(data==='start'){this.blocks=[];this.port.postMessage({started:true});}
+        else if(data==='finish'){this.port.postMessage({blocks:this.blocks,rate:sampleRate});this.blocks=null;}
+      };}
+      process(inputs){
+        const samples=inputs[0]?.[0];
+        if(this.blocks && samples){
+          let peak=0;for(const x of samples)peak=Math.max(peak,Math.abs(x));
+          this.blocks.push({frame:currentFrame,frames:samples.length,peak});
+        }
+        return true;
+      }
+    }
+    registerProcessor('npc-accent-observer',NpcAccentObserver);`;
+    await ctx.audioWorklet.addModule('data:text/javascript,'+encodeURIComponent(source));
+    const node=new AudioWorkletNode(ctx,'npc-accent-observer',{outputChannelCount:[1],channelCount:1,channelCountMode:'explicit'});
+    const zero=ctx.createGain();zero.gain.value=0;
+    A.tap.connect(node);node.connect(zero);zero.connect(ctx.destination);
+    const request=command=>new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error('NPC accent observer did not respond')),12000);
+      node.port.onmessage=({data})=>{clearTimeout(timer);resolve(data);};
+      node.port.postMessage(command);
+    });
+    A.accentObserver={request,dispose:()=>{A.tap.disconnect(node);node.disconnect();zero.disconnect();node.port.close();}};
+    await request('start');
   });
-  assert(accentPeak>.01,'reduced motion retains actual audible NPC texture');
+  await open(characters[0]);await finished();await page.waitForTimeout(200);
+  assert((await count())-muted===1,'instant text gives one expressive voice accent, not a queued phrase');
+  const accent=await page.evaluate(async old=>{
+    const A=window.__npcPCM;A.record=false;
+    const event=A.events[old];
+    const legacyPeak=A.blocks.flatMap(x=>x.data).reduce((p,x)=>Math.max(p,Math.abs(x)),0);
+    const {blocks,rate}=await A.accentObserver.request('finish');A.accentObserver.dispose();
+    // Measure only complete audio quanta inside this accent's scheduled window.
+    const inside=blocks.filter(b=>b.frame/rate>=event.audioTime &&
+      (b.frame+b.frames)/rate<=event.plannedEnd);
+    return {event,legacyPeak,peak:inside.reduce((p,b)=>Math.max(p,b.peak),0),
+      frames:inside.reduce((n,b)=>n+b.frames,0),rate};
+  },muted);
+  console.log(JSON.stringify({kind:'reduced-motion-accent',...accent}));
+  assert(accent.frames>2400,'reduced motion has measured NPC-only audio render frames');
+  assert(accent.peak>.01,'reduced motion retains actual audible NPC texture');
   await page.keyboard.press('Escape');await page.emulateMedia({reducedMotion:'no-preference'});
   const nativeReport={kind:'native-hidden-tab',status:'UNREACHED',headed,attempts:[]};
   if(!nativeRequested)nativeReport.reason='Opt in with NPC_NATIVE_TAB=1; no OS/browser visibility claim.';

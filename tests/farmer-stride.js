@@ -7,6 +7,7 @@ session(async({page,act,dir,snapshot})=>{
   const reports=[];
   const settled=()=>page.waitForFunction(()=>!farmerObj.walking&&!farmerObj.acting&&!queuedWalk);
   async function sample(label,action){
+    const initial=await page.evaluate(()=>[farmerObj.x,farmerObj.z]);
     await page.evaluate(()=>{
       const f=farmerObj,render=renderer.render.bind(renderer),rows=[],pictures=[],seen=new Set();
       renderer.render=function(...args){
@@ -20,25 +21,39 @@ session(async({page,act,dir,snapshot})=>{
           scaleY:f.sprite.scale.y,rotation:f.spriteMat.rotation,pixelWidth:draw.width});
         if(!seen.has(pose)&&pictures.length<12){
           seen.add(pose);
-          const atlas=document.createElement('canvas');atlas.width=atlas.height=88;
-          const paint=atlas.getContext('2d');paint.imageSmoothingEnabled=false;
-          paint.drawImage(tex.image,0,0,88,88);
-          const skin=paint.getImageData(0,83,88,5).data;
-          let planted=0;
-          for(let i=3;i<skin.length;i+=4)if(skin[i]>200)planted++;
           const point=new THREE.Vector3(f.x,f.group.position.y+.66,f.z).project(camera);
-          const shot=document.createElement('canvas');shot.width=shot.height=172;
-          const crop=shot.getContext('2d');
-          crop.drawImage(draw,(point.x+1)*draw.width/2-86,(1-point.y)*draw.height/2-86,172,172,0,0,172,172);
-          pictures.push({pose,facing:f.facing,planted,atlas:atlas.toDataURL().split(',')[1],rendered:shot.toDataURL().split(',')[1]});
+          // Snapshot the actual just-rendered canvas, but do not force GPU
+          // readback and PNG compression while the movement clock is running.
+          const raster=createImageBitmap(draw,Math.round((point.x+1)*draw.width/2-86),
+            Math.round((1-point.y)*draw.height/2-86),172,172)
+            .then(bitmap=>({bitmap}),error=>({error:String(error)}));
+          pictures.push({pose,facing:f.facing,texture:tex.image,raster});
         }
         return result;
       };
-      window.takeStride=()=>{renderer.render=render;return {rows,pictures};};
+      window.strideDraws=()=>rows.length;
+      window.takeStride=async()=>{
+        renderer.render=render;
+        const captures=await Promise.all(pictures.map(async p=>{
+          const {bitmap,error}=await p.raster;
+          if(error)throw Error('Rendered stride capture failed: '+error);
+          const atlas=document.createElement('canvas');atlas.width=atlas.height=88;
+          const paint=atlas.getContext('2d');paint.imageSmoothingEnabled=false;
+          paint.drawImage(p.texture,0,0,88,88);
+          const skin=paint.getImageData(0,83,88,5).data;
+          let planted=0;
+          for(let i=3;i<skin.length;i+=4)if(skin[i]>200)planted++;
+          const shot=document.createElement('canvas');shot.width=shot.height=172;
+          shot.getContext('2d').drawImage(bitmap,0,0);bitmap.close();
+          return {pose:p.pose,facing:p.facing,planted,atlas:atlas.toDataURL().split(',')[1],rendered:shot.toDataURL().split(',')[1]};
+        }));
+        return {rows,pictures:captures};
+      };
     });
     await action();
     await settled();
     const trace=await page.evaluate(()=>window.takeStride());
+    const final=await page.evaluate(()=>[farmerObj.x,farmerObj.z]);
     for(const p of trace.pictures){
       fs.writeFileSync(path.join(dir,label+'-'+p.pose+'-sprite.png'),Buffer.from(p.atlas,'base64'));
       fs.writeFileSync(path.join(dir,label+'-'+p.pose+'-render.png'),Buffer.from(p.rendered,'base64'));
@@ -46,6 +61,11 @@ session(async({page,act,dir,snapshot})=>{
     }
     reports.push({label,...trace});
     fs.writeFileSync(path.join(dir,'stride.json'),JSON.stringify(reports,null,2));
+    assert(Math.hypot(final[0]-initial[0],final[1]-initial[1])>=(label==='click-walk'?3:.5),
+      label+' actual movement must cover a meaningful distance');
+    const cap=(label==='click-walk'?7.8:4.4)*.05+.001;
+    assert(trace.rows.slice(1).every((r,i)=>Math.hypot(r.x-trace.rows[i].x,r.z-trace.rows[i].z)<=cap),
+      label+' simulated travel must not jump over strides on slow frames');
     assert(trace.rows.length>=9,label+' observes real rendered walking frames');
     assert(trace.pictures.length>=5,label+' must visibly change the step atlas, not reuse one static walk PNG');
     assert(trace.pictures.every(p=>p.planted>=3),label+' at least one boot sits in the ground band');
@@ -60,6 +80,7 @@ session(async({page,act,dir,snapshot})=>{
 
   const original=await snapshot();
   await act(['camera','farm']);
+  let clickTarget;
   await sample('click-walk',async()=>{
     const dest=await page.evaluate(()=>{
       const ray=new THREE.Raycaster(),canvas=byId('webglCanvas');
@@ -73,15 +94,19 @@ session(async({page,act,dir,snapshot})=>{
           ray.setFromCamera(new THREE.Vector2(pos.x,pos.y),camera);
           if(ray.intersectObjects(interactables,false).some(h=>canTarget(h.object.userData)))continue;
           const hit=ray.intersectObjects(terrainWalkMeshes,false)[0]?.point;
-          if(hit&&Math.hypot(x-hit.x,z-hit.z)<.3)return [X,Y];
+          if(hit&&Math.hypot(x-hit.x,z-hit.z)<.3)return {point:[X,Y],target:[hit.x,hit.z]};
         }
       }
       return null;
     });
     assert(dest,'a real, walkable world ground point is visible');
-    if(touch)await page.touchscreen.tap(...dest);else await page.mouse.click(...dest);
+    clickTarget=dest.target;
+    if(touch)await page.touchscreen.tap(...dest.point);else await page.mouse.click(...dest.point);
     await page.waitForFunction(()=>farmerObj.walking);
   });
+
+  assert(await page.evaluate(target=>Math.hypot(farmerObj.x-target[0],farmerObj.z-target[1])<.2,clickTarget),
+    'click-walk must reach its actual ground target');
 
   if(touch){
     await page.keyboard.press('Escape');
@@ -103,13 +128,24 @@ session(async({page,act,dir,snapshot})=>{
   assert(direction,'visible test area has a clear direction');
   const opposite={left:'right',right:'left',up:'down',down:'up'};
   async function move(dir,duration){
-    if(!touch){await page.keyboard.press({up:'w',left:'a',down:'s',right:'d'}[dir],{delay:duration});return;}
+    // A real player holds a direction until the character visibly moves.
+    // Keep the original hold minimum and bound extra time on slow renderers.
+    const hold=async()=>{
+      await page.waitForTimeout(duration);
+      await page.waitForFunction(()=>window.strideDraws()>=9,null,{timeout:2500});
+    };
+    if(!touch){
+      const key={up:'w',left:'a',down:'s',right:'d'}[dir];
+      await page.keyboard.down(key);
+      try{await hold();}finally{await page.keyboard.up(key);}
+      return;
+    }
     const r=await page.locator('[data-move='+dir+']').boundingBox();
     assert(r,'D-pad is visibly on');
     const c=await page.context().newCDPSession(page);
     try {
       await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2}]});
-      await page.waitForTimeout(duration);
+      await hold();
     }finally{
       await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
       await c.detach();
