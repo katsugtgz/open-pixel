@@ -93,16 +93,32 @@ session(async ({page,act,snapshot,shot}) => {
     await walkTo('glade');
     await hold('c');
     const moveToward=async ([x,z])=>{
-      const deadline=Date.now()+27000;
+      // Movement advances on rendered frames, not key-hold milliseconds.
+      // Keep each real key down until the farmer has moved or needs a
+      // steering correction. A slow renderer must not get mostly idle frames.
+      const deadline=Date.now()+45000;
       while(Date.now()<deadline){
         const p=await pose(),dx=x-p.person[0],dz=z-p.person[1];
         if(Math.hypot(dx,dz)<.85)return p;
         const cos=Math.cos(p.azimuth),sin=Math.sin(p.azimuth);
         const mx=dx*cos-dz*sin, mz=dx*sin+dz*cos;
         // Center the bridge before advancing horizontally.
-        const key=Math.abs(dz)>.45? (dz>0?'s':'w') :
+        const centering=Math.abs(dz)>.45;
+        const key=centering? (dz>0?'s':'w') :
           Math.abs(mx)>=Math.abs(mz)? (mx>0?'d':'a') : (mz>0?'s':'w');
-        await hold(key,Math.abs(dz)>.45?100:220);
+        await page.keyboard.down(key);
+        try {
+          await page.waitForFunction(({x,z,start,centering,horizontal})=>{
+            const dx=x-farmerObj.x,dz=z-farmerObj.z;
+            return Math.hypot(dx,dz)<.85||
+              (centering?Math.abs(dz)<.2:horizontal&&Math.abs(dz)>.45)||
+              Math.hypot(farmerObj.x-start[0],farmerObj.z-start[1])>=(centering?.45:1);
+          },{x,z,start:p.person,centering,horizontal:key==='a'||key==='d'},{
+            timeout:Math.max(1,Math.min(5000,deadline-Date.now()))
+          });
+        } finally {
+          await page.keyboard.up(key);
+        }
       }
       assert.fail('WASD bridge walk did not reach '+[x,z]+'; '+JSON.stringify(await pose()));
     };
