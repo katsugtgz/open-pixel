@@ -121,7 +121,13 @@ session(async ({page,act,snapshot,shot}) => {
   assert(loaded.person[0]>31&&visible(loaded)&&near(loaded.looking,loaded.person)<1,'reloaded reserve stays correctly framed');
   assert.equal(loaded.mode,'camera','reload preserves normal default, not a held key');
   if(!touch){
-    await hold('w',130);
+    // A short timed press may fall entirely between slow renderer frames.
+    // Keep trusted W held until its actual camera movement is observable.
+    await page.keyboard.down('w');
+    try {
+      await page.waitForFunction(z=>camState.targetZ<z-.2,loaded.looking[1],{timeout:5000});
+    } finally { await page.keyboard.up('w'); }
+    await frame();
     const p=await pose();
     assert(near(p.person,loaded.person)<.01&&near(p.looking,loaded.looking)<3&&p.looking[1]<loaded.looking[1]-.2);
   }
