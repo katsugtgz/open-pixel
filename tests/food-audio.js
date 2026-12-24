@@ -24,15 +24,38 @@ async function testFoodAudio() {
       const evidence = {};
       await key('c');
       await page.waitForFunction(() => foleyCtx?.state === 'running');
-      await page.evaluate(() => {
+      await page.evaluate(async () => {
         // The cue must reach the same shared mix bus as normal game audio.
         // Turn off the test's background melody, not the game sound setting.
         clearInterval(musicTimer);
-        const meter = foleyCtx.createAnalyser();
-        meter.fftSize = 2048;
-        foleyMaster.connect(meter);
-        const waveform = new Float32Array(meter.fftSize);
-        const probe = window.foodProbe = { cue: [], nodes: [], peak: 0, armed: false, start: false };
+        const probe = window.foodProbe = { cue: [], nodes: [], armed: false, start: false };
+        // A short cue can finish between animation frames on a busy renderer.
+        // Observe the existing shared mix continuously on the audio thread;
+        // the probe adds no audible output and changes no product gain.
+        const source=`class FoodMixObserver extends AudioWorkletProcessor {
+          constructor(){super();this.capture=null;this.port.onmessage=({data})=>{
+            if(data==='start'){this.capture={peak:0,frames:0};this.port.postMessage({started:true});}
+            else if(data==='finish'){this.port.postMessage({...this.capture,rate:sampleRate});this.capture=null;}
+          };}
+          process(inputs){
+            const samples=inputs[0]?.[0];
+            if(this.capture && samples){
+              for(const sample of samples)this.capture.peak=Math.max(this.capture.peak,Math.abs(sample));
+              this.capture.frames+=samples.length;
+            }
+            return true;
+          }
+        }
+        registerProcessor('food-mix-observer',FoodMixObserver);`;
+        await foleyCtx.audioWorklet.addModule('data:text/javascript,'+encodeURIComponent(source));
+        const observer=new AudioWorkletNode(foleyCtx,'food-mix-observer',{outputChannelCount:[1],channelCount:1,channelCountMode:'explicit'});
+        const zero=foleyCtx.createGain();zero.gain.value=0;
+        foleyMaster.connect(observer);observer.connect(zero);zero.connect(foleyCtx.destination);
+        probe.observe=command=>new Promise((resolve,reject)=>{
+          const timer=setTimeout(()=>reject(Error('Food audio observer did not respond')),12000);
+          observer.port.onmessage=({data})=>{clearTimeout(timer);resolve(data);};
+          observer.port.postMessage(command);
+        });
         // Capture the transaction on the same event. The idle/render wait in
         // act() can otherwise include a separate passive energy recovery tick.
         const modal = document.getElementById('villageModal');
@@ -77,20 +100,14 @@ async function testFoodAudio() {
             return node;
           };
         }
-        function sample() {
-          if (probe.armed) {
-            meter.getFloatTimeDomainData(waveform);
-            for (const n of waveform) probe.peak = Math.max(probe.peak, Math.abs(n));
-          }
-          requestAnimationFrame(sample);
-        }
-        sample();
+
       });
       async function arm(capture = false) {
         // Let the previously clicked shop/chest/world cue finish first.
         await page.waitForTimeout(550);
-        await page.evaluate((capture) => {
-          Object.assign(foodProbe,{cue:[],nodes:[],peak:0,armed:true,receipt:null});
+        await page.evaluate(async (capture) => {
+          Object.assign(foodProbe,{cue:[],nodes:[],armed:true,receipt:null});
+          await foodProbe.observe('start');
           if (!capture) return;
           const output = foleyCtx.createMediaStreamDestination();
           const recorder = new MediaRecorder(output.stream);
@@ -114,14 +131,17 @@ async function testFoodAudio() {
         await page.waitForTimeout(440);
         const result = await page.evaluate(async () => {
           foodProbe.armed = false;
-          const { cue, nodes, peak, stopRecording } = foodProbe;
+          const { cue, nodes, stopRecording } = foodProbe;
+          const { peak, frames, rate } = await foodProbe.observe('finish');
           delete foodProbe.stopRecording;
-          return { cue, nodes, peak, capture: stopRecording ? await stopRecording() : null };
+          return { cue, nodes, peak, frames, rate, capture: stopRecording ? await stopRecording() : null };
         });
         const {capture, ...compact} = result;
         if (capture) fs.writeFileSync(path.join(dir,name+'.webm'),Buffer.from(capture));
         evidence[name] = compact;
         fs.writeFileSync(path.join(dir,'food-audio.json'),JSON.stringify(evidence,null,2));
+        assert(compact.frames>2400&&Number.isFinite(compact.rate)&&Number.isFinite(compact.peak),
+          name+' must contain actual audio-render samples');
         return compact;
       }
       function exactTransaction(before, after, item) {

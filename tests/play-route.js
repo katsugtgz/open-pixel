@@ -120,10 +120,41 @@ session(async({act,page,snapshot,stage,confirm,shot})=>{
     await shot('03-return-home');return s;
   });
   await step('reload-save','Reload the browser document and verify the carrot and wood survived',async()=>{
+    // Read-only checkpoints distinguish a failed save from browser storage
+    // loss or a startup overwrite. Inspect the first value before game code.
+    const readSave=()=>{
+      const key='skyhaven_save_v2';
+      const checkpoint={key,url:location.href,origin:location.origin,documentId:performance.timeOrigin};
+      try{
+        const store=localStorage;
+        return {...checkpoint,count:store.length,names:Array.from({length:store.length},(_,i)=>store.key(i)),raw:store.getItem(key)};
+      }catch(error){return {...checkpoint,error:String(error)};}
+    };
+    const warning=[];
+    const onConsole=message=>{if(message.type()==='warning'&&message.text().includes('Save unavailable'))warning.push(message.text());};
+    page.on('console',onConsole);
+    const before=await page.evaluate(readSave);
+    await page.addInitScript('window.__skyRouteReloadSave=('+readSave.toString()+')()');
     const s=await act(['reload']);
     // Reload is a browser lifecycle check, not a game control.
-    assert.deepEqual([isHome(s),s.day,s.gold,s.wood,s.ore,s.field[empty].cropType],
-      [true,back.day,back.gold,back.wood,back.ore,'carrot'],'Home progress survives a genuine saved-page reload');
+    try{
+      assert.deepEqual([isHome(s),s.day,s.gold,s.wood,s.ore,s.field[empty].cropType],
+        [true,back.day,back.gold,back.wood,back.ore,'carrot'],'Home progress survives a genuine saved-page reload');
+    }catch(error){
+      const atStartup=await page.evaluate(()=>window.__skyRouteReloadSave);
+      const after=await page.evaluate(readSave);
+      const summary=checkpoint=>{
+        const {raw,...meta}=checkpoint||{};
+        if(typeof raw!=='string')return {...meta,missing:true};
+        const identity={...meta,bytes:Buffer.byteLength(raw),sha256:createHash('sha256').update(raw).digest('hex')};
+        try{
+          const saved=JSON.parse(raw);
+          return {...identity,fields:[saved?.day,saved?.gold,saved?.wood,saved?.ore,saved?.field?.[empty]?.cropType],position:saved?.reserve?.position};
+        }catch(error){return {...identity,parseError:String(error)};}
+      };
+      console.error('Save storage checkpoints',JSON.stringify({before:summary(before),atStartup:summary(atStartup),after:summary(after),warning}));
+      throw error;
+    }finally{page.off('console',onConsole);}
     await shot('04-reloaded');
   },{requiresInput:false});
   console.log('PASS real Skyhaven route: '+mode);
