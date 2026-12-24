@@ -1,0 +1,16 @@
+tests/food-audio.js
+  h_cc1f32aec57e6b 27,31-58,103,108-110,134-135,137,143-144
+tests/play-route.js
+  h_cc1f32aec57e6b 123-137,140-157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aca9634fe98f17c3b3102b5cc8a5351ec9b9db52",
+  "prompts": {},
+  "humans": {
+    "h_cc1f32aec57e6b": {
+      "author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
