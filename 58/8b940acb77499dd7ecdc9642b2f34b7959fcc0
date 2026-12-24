@@ -1,0 +1,22 @@
+public/index.html
+  h_cc1f32aec57e6b 6261-6262,13572-13576
+src/market.js
+  h_cc1f32aec57e6b 678-682
+src/skyhaven_source.html
+  h_cc1f32aec57e6b 3740-3741
+tests/axe-grip.js
+  h_cc1f32aec57e6b 137-138
+tests/freight.js
+  h_cc1f32aec57e6b 6-25,29,37-38,59-62,67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "588b940acb77499dd7ecdc9642b2f34b7959fcc0",
+  "prompts": {},
+  "humans": {
+    "h_cc1f32aec57e6b": {
+      "author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
