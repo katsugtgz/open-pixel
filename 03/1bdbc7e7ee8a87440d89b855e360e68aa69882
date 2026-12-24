@@ -1,0 +1,26 @@
+README.md
+  h_cc1f32aec57e6b 9
+TESTING.md
+  h_cc1f32aec57e6b 140-141,143-145
+docs/PLAYING.md
+  h_cc1f32aec57e6b 64
+tests/cooperative.js
+  h_cc1f32aec57e6b 44-108,211,249
+tests/play-route.js
+  h_cc1f32aec57e6b 15-16,21,140-155,157-163,167
+tests/play.js
+  h_cc1f32aec57e6b 8-9,92-94,101,106,275-290,296,313,353-356
+tests/site.js
+  h_cc1f32aec57e6b 5,154-195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "031bdbc7e7ee8a87440d89b855e360e68aa69882",
+  "prompts": {},
+  "humans": {
+    "h_cc1f32aec57e6b": {
+      "author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
