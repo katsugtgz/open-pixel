@@ -1,0 +1,14 @@
+tests/ferry-tools.js
+  h_cc1f32aec57e6b 5,7,17-30,32-60,78-84,88-94,97-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0fe43aeafb4942382138906ffc9c2c92c5fd74af",
+  "prompts": {},
+  "humans": {
+    "h_cc1f32aec57e6b": {
+      "author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
