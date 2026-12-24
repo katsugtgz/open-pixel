@@ -22,23 +22,33 @@ session(async({page,act,snapshot,shot,dir})=>{
   };
   const capture=async(label,action,x,z,azimuth)=>{
     await page.evaluate(()=>{
-      const rows=[];
+      const rows=[],draws=[];
       let done=false;
+      const pose=()=>{
+        const cover=document.querySelector('#cloudrootLiftCurtain');
+        return {t:performance.now(),x:farmerObj.x,z:farmerObj.z,cx:camState.targetX,cz:camState.targetZ,
+          distance:camState.distance,az:camState.azimuth,mode:state.wasdMode,hidden:cover?.hidden??true,
+          opacity:cover&&!cover.hidden?+getComputedStyle(cover).opacity:0};
+      };
+      const render=renderer.render;
+      renderer.render=function(...args){
+        const value=render.apply(this,args);
+        draws.push(pose());
+        return value;
+      };
       const sample=()=>{
         if(done)return;
-        const cover=document.querySelector('#cloudrootLiftCurtain');
-        rows.push({t:performance.now(),x:farmerObj.x,z:farmerObj.z,cx:camState.targetX,cz:camState.targetZ,
-          distance:camState.distance,az:camState.azimuth,mode:state.wasdMode,opacity:cover&&!cover.hidden?+getComputedStyle(cover).opacity:0});
+        rows.push(pose());
         requestAnimationFrame(sample);
       };
-      window.liftProbe=()=>{done=true;return rows;};sample();
+      window.liftProbe=()=>{done=true;renderer.render=render;return {rows,draws};};sample();
     });
     await action();
     await page.waitForFunction(x=>Math.abs(farmerObj.x-x)<.01,x,{timeout:20000});
     await idle();
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(r)));
-    const rows=await page.evaluate(()=>window.liftProbe());
-    traces.push({label,rows});
+    const {rows,draws}=await page.evaluate(()=>window.liftProbe());
+    traces.push({label,rows,draws});
     fs.writeFileSync(path.join(dir,'camera-traces.json'),JSON.stringify(traces,null,2));
     await shot(label+'-settled');
     const final=rows.at(-1), switched=rows.findIndex(r=>Math.abs(r.x-x)<.01&&Math.abs(r.z-z)<.01);
@@ -46,18 +56,33 @@ session(async({page,act,snapshot,shot,dir})=>{
     assert(Math.abs(final.cx-x)<.02&&Math.abs(final.cz-z)<.02&&Math.abs(final.az-azimuth)<.02,'camera settles on the actual player, correct angle');
     assert.equal(final.mode,original.controls,'lift never turns Free Cam into follow');
     assert.equal(final.opacity,0,'cover clears before play resumes');
+    assert(final.hidden&&Math.abs(final.distance-11.9)<.02,'camera is settled and cover is hidden');
+    const drawSwitch=draws.findIndex(r=>Math.abs(r.x-x)<.01&&Math.abs(r.z-z)<.01);
+    assert(drawSwitch>=0,'destination was actually drawn');
+    const destinationDraws=draws.slice(drawSwitch);
+    const settledDraw=destinationDraws.find(r=>r.hidden&&r.opacity===0&&Math.abs(r.cx-x)<.02&&Math.abs(r.cz-z)<.02&&
+      Math.abs(r.az-azimuth)<.02&&Math.abs(r.distance-11.9)<.02&&r.mode===original.controls);
+    assert(settledDraw,'settled camera was actually drawn without the cover');
     if(reduced){
       assert(rows.every(r=>r.opacity===0),'reduced motion has no cover');
+      assert(draws.every(r=>r.opacity===0),'reduced motion never draws a cover');
       assert(rows.slice(switched).every(r=>Math.abs(r.distance-11.9)<.02),'reduced motion has no zoom sweep');
+      assert(destinationDraws.every(r=>Math.abs(r.distance-11.9)<.02),'reduced motion never draws a zoom sweep');
     }else{
       assert(rows[switched].opacity>=.98,'geographic jump happens behind opaque lift cover');
       const visible=rows.slice(switched).filter(r=>r.opacity<.94&&Math.abs(r.distance-final.distance)>.1);
       assert(visible.length>=3,'several visible easing frames, not merely a fade and snap');
       assert(new Set(visible.map(r=>r.distance.toFixed(2))).size>=3,'camera actually eases across distinct distances');
       assert(rows.slice(switched).every(r=>Math.hypot(r.cx-x,r.cz-z)<1.1),'settle stays near landing, no flight across empty world');
-      assert(rows[switched].t-final.t<=0&&final.t-rows[switched].t<1300,'short bounded reveal');
+      assert(drawSwitch>0&&draws[drawSwitch].opacity>=.98,'geographic cut is covered in the actual scene draws');
+      const visibleDraws=destinationDraws.filter(r=>r.opacity<.94&&Math.abs(r.distance-final.distance)>.1);
+      assert(new Set(visibleDraws.map(r=>r.distance.toFixed(2))).size>=3,'actual scene draws contain distinct visible easing poses');
+      // The idle observer and screenshot may consume extra frames after the
+      // lift is finished. Bound the reveal itself from the covered destination
+      // draw to the first settled visible draw, not post-settle sampling.
+      assert(settledDraw.t>=draws[drawSwitch].t&&settledDraw.t-draws[drawSwitch].t<1300,'short bounded reveal');
     }
-    console.log(label,JSON.stringify({touch,reduced,swapped:rows[switched],final}));
+    console.log(label,JSON.stringify({touch,reduced,swapped:rows[switched],final,revealMs:settledDraw.t-draws[drawSwitch].t}));
   };
   await capture('outbound',()=>touch?tap('#boardCloudroot'):pressGate(0),50.8,4.45,.18);
   if(!reduced&&!touch){
@@ -76,7 +101,10 @@ session(async({page,act,snapshot,shot,dir})=>{
     assert.deepEqual(afterDrag.slice(0,2),beforeDrag.slice(0,2),'camera drag does not move the farmer');
     assert(Math.abs(afterDrag[2]-beforeDrag[2])>.15,'real camera drag is available after the reveal');
     console.log('PASS real pointer drag after lift reveal');
-    await page.keyboard.press('d',{delay:160});
+    await page.keyboard.down('d');
+    try {
+      await page.waitForFunction(()=>camState.targetX>51,null,{timeout:5000});
+    } finally { await page.keyboard.up('d'); }
     const continued=await page.evaluate(()=>[farmerObj.x,camState.targetX]);
     assert(continued[0]===50.8&&continued[1]>51,'Free Cam is available without pressing F');
     // Use the original trail-map route to the return point after manual input.

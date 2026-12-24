@@ -5949,6 +5949,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
     }
 
     let nextShadowUpdate=0;
+    let nextDialogueDraw=0, dialogueWasSettled=false;
     let lastTime = performance.now();
     let remotionAcc = 0;
 
@@ -6076,18 +6077,32 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         });
       }
 
+      let drewWorld=false;
       if (renderer && scene && camera) {
         cloudroot.tickLift(now);
-        // Update slow foliage shadows at 15 Hz. Preserve full-rate motion on contact.
-        if (now>=nextShadowUpdate || farmerObj.acting || state.isRecording || treeGroups.some(t=>t.userData.struck)) {
-          renderer.shadowMap.needsUpdate=true;
-          nextShadowUpdate=now+1000/15;
+        // Once the NPC camera has settled, text and its voice take priority
+        // over expensive repeated backdrop draws. Fast renders remain full
+        // rate; slow frames yield a wall-clock budget to browser timers.
+        const dialogueSettled=byId('npcDialogueModal').open && !gsap.getTweensOf(camState).length;
+        if (!dialogueSettled || !dialogueWasSettled || performance.now()>=nextDialogueDraw) {
+          const drawStarted=performance.now();
+          // Update slow foliage shadows at 15 Hz. Preserve full-rate motion on contact.
+          if (now>=nextShadowUpdate || farmerObj.acting || state.isRecording || treeGroups.some(t=>t.userData.struck)) {
+            renderer.shadowMap.needsUpdate=true;
+            nextShadowUpdate=now+1000/15;
+          }
+          renderer.render(scene, camera);
+          drewWorld=true;
+          const drawEnded=performance.now();
+          const frameCost=Math.max(drawEnded-drawStarted,elapsed*1000);
+          nextDialogueDraw=dialogueSettled && frameCost>50
+            ? drawEnded+Math.min(750,Math.max(60,frameCost*1.5)) : 0;
         }
-        renderer.render(scene, camera);
+        dialogueWasSettled=dialogueSettled;
       }
 
       // Update lightweight Perf HUD every 0.5s when QA panel is open
-      fpsFrames++;
+      if(drewWorld)fpsFrames++;
       fpsTimer += elapsed;
       if (fpsTimer >= 0.5) {
         if (state.qaOpen && renderer) {

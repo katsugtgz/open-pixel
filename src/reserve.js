@@ -69,19 +69,17 @@ const cloudroot = (() => {
   function tickLift(now){
     if(!liftTransition)return;
     const t=liftTransition;
-    // Advance at the world renderer's cadence, not a wall-clock tween. The
-    // first destination draw may compile/upload new scenery; hold the opaque
-    // cover for that draw, then limit each subsequent step so a stalled GPU
-    // cannot consume the entire visible ease while no world frame is drawn.
-    const dt=t.lastFrame===null?0:Math.max(0,Math.min(90,now-t.lastFrame));
+    const elapsed=t.lastFrame===null?0:Math.max(0,now-t.lastFrame);
     t.lastFrame=now;
     if(t.phase==='land'){
+      // The first destination draw may compile/upload new scenery. Keep it
+      // covered, then begin the visible ease on the next world draw.
       t.land();
-      t.phase='reveal';t.elapsed=0;
+      t.phase='reveal';t.elapsed=0;t.nextPose=.25;
       return;
     }
-    t.elapsed+=dt;
     if(t.phase==='cover'){
+      t.elapsed+=Math.min(90,elapsed);
       const p=Math.min(1,t.elapsed/140);
       curtain.style.opacity=String((1-Math.cos(Math.PI*p))/2);
       camState.distance=t.startDistance+(Math.min(82,t.startDistance+.75)-t.startDistance)*p*p;
@@ -89,11 +87,18 @@ const cloudroot = (() => {
       if(p===1)t.phase='land';
       return;
     }
-    const progress=Math.min(1,t.elapsed/450);
+    // Aim for a 450ms ease at normal frame rates. On a slow renderer,
+    // present each quarter-progress pose before settling, instead of either
+    // skipping the sweep or stretching a fixed timestep over too many draws.
+    const progress=Math.min(t.nextPose,(t.elapsed+elapsed)/450);
+    // Do not repay unused time from a stalled draw by rushing through the
+    // remaining poses if the renderer recovers its normal cadence.
+    t.elapsed=progress*450;
+    if(progress===t.nextPose)t.nextPose=Math.min(1,t.nextPose+.25);
     const ease=1-(1-progress)**2;
     for(const key of Object.keys(t.landing))camState[key]=t.from[key]+(t.landing[key]-t.from[key])*ease;
     updateCameraFromState();
-    curtain.style.opacity=String((1+Math.cos(Math.PI*Math.min(1,t.elapsed/310)))/2);
+    curtain.style.opacity=String((1+Math.cos(Math.PI*Math.min(1,progress*450/310)))/2);
     if(progress===1){
       curtain.hidden=true;
       clearMovement();
