@@ -1,0 +1,14 @@
+tests/reserve-camera.js
+  h_cc1f32aec57e6b 124-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "71ff7575ec8ae8e5f61e20e1f15a87a440a93691",
+  "prompts": {},
+  "humans": {
+    "h_cc1f32aec57e6b": {
+      "author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
