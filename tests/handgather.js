@@ -45,12 +45,68 @@ async function action(page,xy){
   if(touch)await page.touchscreen.tap(...xy);
   else {await page.mouse.move(...xy);await page.mouse.click(...xy);}
 }
-function waitStart(page,c){
-  return page.waitForFunction(({label,verb})=>{
-    const p=byId('resourceProgress');
-    return p&&!p.hidden&&p.offsetWidth&&!byId('resourceFocus').hidden&&handGather?.started!=null&&
-      byId('resourceName').textContent===label&&new RegExp(verb).test(byId('resourceDetails').textContent);
-  },{label:c.label,verb:c.verb.source},{timeout:10000});
+// Click walking now advances by rendered simulation steps (at most 50 ms a
+// frame). Keep the 10 s no-progress contract, but measure a real progressing
+// route separately from the short contact animation. This never excuses an
+// unaccepted click, wrong target, stalled walk, or missing visible progress.
+async function armStart(page,c,xy){
+  await page.evaluate(({pos,xy})=>{
+    const node=worldNodes.find(n=>n.x===pos[0]&&n.z===pos[1]);
+    const now=performance.now();
+    const witness=window.__gatherStart={armed:now,lastFrameAt:now,lastMotion:now,clicked:null,
+      frame:renderer.info.render.frame,position:[farmerObj.x,farmerObj.z],
+      routeFrames:0,simulatedMs:0,distance:0,visible:null};
+    function capture(e){
+      if(e.clientX!==xy[0]||e.clientY!==xy[1])return;
+      const r=byId('webglCanvas').getBoundingClientRect(),ray=new THREE.Raycaster();
+      ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);
+      const hit=ray.intersectObjects(interactables,false).find(h=>canTarget(h.object.userData))?.object;
+      witness.clicked={at:performance.now(),trusted:e.isTrusted,receiver:e.target.id,
+        target:hit?.userData.node?.label??hit?.userData.kind??null,
+        exact:hit===node.hitbox,tool:state.selectedTool,position:[farmerObj.x,farmerObj.z]};
+      window.removeEventListener('pointerup',capture,true);
+    }
+    window.addEventListener('pointerup',capture,true);
+  },{pos:c.pos,xy});
+}
+function waitStart(page,c,collect=false){
+  return page.waitForFunction(({pos,label,verb,collect})=>{
+    const w=window.__gatherStart,now=performance.now(),node=worldNodes.find(n=>n.x===pos[0]&&n.z===pos[1]);
+    const h=handGather,p=byId('resourceProgress'),frame=renderer.info.render.frame;
+    const position=[farmerObj.x,farmerObj.z];
+    if(w.clicked&&(!w.clicked.trusted||!w.clicked.exact||w.clicked.receiver!=='webglCanvas'))
+      throw new Error('Native gather click did not hit the requested resource: '+JSON.stringify(w));
+    if(frame!==w.frame){
+      const delta=Math.hypot(position[0]-w.position[0],position[1]-w.position[1]);
+      if(h?.node===node&&h.started===null&&farmerObj.walking&&delta>.002){
+        w.routeFrames+=frame-w.frame;
+        w.simulatedMs+=Math.min(50*(frame-w.frame),now-w.lastFrameAt);
+        w.distance+=delta;
+        w.lastMotion=now;
+      }
+      w.frame=frame;
+      w.lastFrameAt=now;
+      w.position=position;
+    }
+    if(now-w.lastMotion>10000||w.simulatedMs>10000||now-w.armed>30000)
+      throw new Error('Gather did not start within its movement/contact budget: '+JSON.stringify(w));
+    if(w.clicked&&h?.node===node&&h.started!=null&&p&&!p.hidden&&p.offsetWidth&&
+      !byId('resourceFocus').hidden&&byId('resourceName').textContent===label&&
+      new RegExp(verb).test(byId('resourceDetails').textContent)&&
+      (!collect||window.__handGatherTrace.frames.length>0)){
+      w.visible={at:now,started:h.started,frame,position,p:p.value};
+      return true;
+    }
+    return false;
+  },{pos:c.pos,label:c.label,verb:c.verb.source,collect},{timeout:31000});
+}
+async function readStart(page,c,dir,id){
+  const w=await page.evaluate(()=>window.__gatherStart);
+  fs.writeFileSync(path.join(dir,id+'-start.json'),JSON.stringify(w,null,2));
+  assert(w.clicked?.trusted&&w.clicked.exact&&w.clicked.receiver==='webglCanvas');
+  assert(w.visible&&Math.hypot(w.visible.position[0]-c.pos[0],w.visible.position[1]-c.pos[1])<=1.3);
+  const from=w.clicked.position, travelled=Math.hypot(w.visible.position[0]-from[0],w.visible.position[1]-from[1]);
+  if(travelled>1)assert(w.routeFrames>0&&w.distance>=travelled-.4,'Native approach must show real rendered movement to the resource');
 }
 // Record actual visible frames before issuing any native input. A 790 ms
 // gather can complete while a slow caller reads multiple separate locators.
@@ -58,7 +114,7 @@ async function armCollect(page,c){
   await page.evaluate(({pos,key})=>{
     const n=worldNodes.find(n=>n.x===pos[0]&&n.z===pos[1]);
     const trace=window.__handGatherTrace={frames:[],inputs:[],contact:null};
-    const stopAt=performance.now()+18000;
+    const stopAt=performance.now()+32000;
     function pointer(e){
       const h=handGather;
       trace.inputs.push({trusted:e.isTrusted,pointer:e.pointerType,x:e.clientX,y:e.clientY,
@@ -96,10 +152,11 @@ async function collect({page,act,shot,dir},id,c){
   const xy=await point(page,c),before=await observed(page,c),standing=await texture(page);
   assert.equal(before.ready,true);await shot(id+'-before');
   await armCollect(page,c);
+  await armStart(page,c,xy);
   const start=Date.now();
   // Begin the wait before clicking, and send the repeats immediately on the
   // first real progress frame rather than after a screenshot or diagnostics.
-  const repeats=page.waitForFunction(()=>window.__handGatherTrace.frames.length>0,null,{timeout:10000})
+  const repeats=waitStart(page,c,true)
     .then(async()=>{
       if(touch){
         await page.touchscreen.tap(...xy);
@@ -108,6 +165,7 @@ async function collect({page,act,shot,dir},id,c){
     });
   await action(page,xy);
   await repeats;
+  await readStart(page,c,dir,id+'-collect');
   await page.waitForFunction(({pos})=>!worldNodes.find(n=>n.x===pos[0]&&n.z===pos[1]).ready,c,{timeout:8000});
   const trace=await page.evaluate(()=>window.__handGatherTrace);
   fs.writeFileSync(path.join(dir,id+'-progress.json'),JSON.stringify({frames:trace.frames,inputs:trace.inputs},null,2));
@@ -205,6 +263,7 @@ async function interrupt({page,act,shot,dir},id,c,kind=id==='mushroom'?'escape':
   const before=await observed(page,c);
   assert(before.ready,'fresh spec must start ready');
   if(kind!=='reload')await armInterrupt(page,c,kind,alternative);
+  await armStart(page,c,xy);
   // Register the visible-start wait first. Do not serialize a handle, query
   // the terrain, move the pointer or take a screenshot before interrupting.
   const interruption=waitStart(page,c).then(async()=>{
@@ -215,6 +274,7 @@ async function interrupt({page,act,shot,dir},id,c,kind=id==='mushroom'?'escape':
   });
   await action(page,xy);
   await interruption;
+  if(kind!=='reload')await readStart(page,c,dir,id+'-'+kind);
   if(kind==='reload')await page.waitForFunction(()=>document.body.dataset.ready);
   await page.waitForTimeout(1000);
   const end=await observed(page,c);

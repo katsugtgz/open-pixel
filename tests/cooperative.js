@@ -42,12 +42,49 @@ const join = async (page,name) => {
   await page.click('#beaconReturn');
 };
 const hitPlot = async (page,index) => {
-  const point = await page.evaluate(i => {
-    const pt=plots[i].mesh.getWorldPosition(new THREE.Vector3()).project(camera);
-    return [(pt.x+1)*innerWidth/2,(1-pt.y)*innerHeight/2];
+  // A camera tween can settle before its final frame is drawn. Target the
+  // actual canvas after that draw, never a seed button obscuring a plot.
+  const visiblePoint = async () => {
+    const frame=await page.evaluate(()=>renderer.info.render.frame);
+    await page.waitForFunction(f=>renderer.info.render.frame>f,frame);
+    return page.evaluate(i=>{
+      const mesh=plots[i].mesh,canvas=byId('webglCanvas'),rect=canvas.getBoundingClientRect();
+      const pt=mesh.getWorldPosition(new THREE.Vector3()).project(camera);
+      const cx=Math.round(rect.left+(pt.x+1)*rect.width/2),cy=Math.round(rect.top+(1-pt.y)*rect.height/2);
+      const ray=new THREE.Raycaster(),blocked=[];
+      for(const [dx,dy] of [[0,0],[-6,0],[6,0],[0,-6],[0,6],[-12,0],[12,0],[0,-12],[0,12],[-8,-8],[8,-8],[-8,8],[8,8]]){
+        const x=cx+dx,y=cy+dy,receiver=document.elementFromPoint(x,y);
+        ray.setFromCamera(new THREE.Vector2((x-rect.left)*2/rect.width-1,1-(y-rect.top)*2/rect.height),camera);
+        const hit=ray.intersectObjects(interactables,false).find(h=>canTarget(h.object.userData))?.object;
+        if(receiver===canvas&&hit===mesh)return {point:[x,y],blocked};
+        if(hit===mesh&&receiver?.closest('#farmingHotbar'))blocked.push({x,y,tool:receiver.closest('[data-tool]')?.dataset.tool});
+      }
+      return {point:null,blocked};
+    },index);
+  };
+  let target=await visiblePoint();
+  if(!target.point&&target.blocked.length&&await page.locator('#foldBelt[aria-expanded=true]').isVisible()){
+    // Use the ordinary in-game fold control rather than clicking through UI.
+    await page.click('#foldBelt');
+    target=await visiblePoint();
+  }
+  assert(target.point,'Plot '+index+' has no visible native input point: '+JSON.stringify(target));
+  assert.equal(await page.evaluate(()=>state.selectedTool),'seed_wheat');
+  // Confirm the actual trusted pointer-down still lands on this exact plot,
+  // not merely that the projected position was reachable at an earlier frame.
+  await page.evaluate(i=>{
+    window.__coopPlotClick=null;
+    document.addEventListener('pointerdown',e=>{
+      const canvas=byId('webglCanvas'),rect=canvas.getBoundingClientRect(),ray=new THREE.Raycaster();
+      ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)*2/rect.width-1,1-(e.clientY-rect.top)*2/rect.height),camera);
+      const hit=ray.intersectObjects(interactables,false).find(h=>canTarget(h.object.userData))?.object;
+      window.__coopPlotClick={trusted:e.isTrusted,canvas:e.target===canvas,target:hit===plots[i].mesh};
+    },{capture:true,once:true});
   },index);
-  await page.mouse.click(...point);
+  await page.mouse.click(...target.point);
+  assert.deepEqual(await page.evaluate(()=>window.__coopPlotClick),{trusted:true,canvas:true,target:true});
   await page.waitForFunction(i=>plots[i].cropType && !farmerObj.acting && !farmerObj.walking,index);
+  assert.equal(await page.evaluate(i=>plots[i].cropType,index),'wheat');
 };
 const hit = async (page,kind,index,count) => {
   for (let before=count; before; before--) {
