@@ -1,0 +1,14 @@
+tests/handgather.js
+  h_cc1f32aec57e6b 154-157,166-169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "523b4dc9a0cd55a44adab8e702d7cc48d977e0a4",
+  "prompts": {},
+  "humans": {
+    "h_cc1f32aec57e6b": {
+      "author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
