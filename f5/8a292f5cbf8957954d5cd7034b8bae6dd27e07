@@ -1,0 +1,16 @@
+tests/handgather.js
+  h_cc1f32aec57e6b 3-4,49-56,58-97,101-113,115-140,147
+tests/npc-garbled-speech.js
+  h_cc1f32aec57e6b 97-120,125-131,161-171,173-174,176-189,193,198-214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f58a292f5cbf8957954d5cd7034b8bae6dd27e07",
+  "prompts": {},
+  "humans": {
+    "h_cc1f32aec57e6b": {
+      "author": "Muhammad Naufal Mahdi <053792227@ecampus.ut.ac.id>"
+    }
+  }
+}
