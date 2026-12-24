@@ -139,16 +139,94 @@ const hitPlot = async (page,index) => {
   // not merely that the projected position was reachable at an earlier frame.
   await page.evaluate(i=>{
     window.__coopPlotClick=null;
+    const plot=plots[i],f=farmerObj,v=state.village,now=performance.now();
+    const sample=()=>({
+      at:Date.now(),gold:state.gold,seeds:v.seeds.wheat||0,
+      energy:v.energy,restAt:v.restAt,maxEnergy:economy.maxEnergy(v),farm:v.skills.farm,
+      cozy:100*state.cozyLevel+state.cozyXp,level:state.cozyLevel,
+      bag:economy.stock(state,'wheat')+(v.chest.wheat||0),harvested:state.harvested,
+      crops:plots.map(p=>p.cropType),crop:plot.cropType,status:plot.status,
+      watered:plot.watered,stage:plot.stage});
+    const action=window.__coopPlotAction={armed:now,lastMotion:now,frame:renderer.info.render.frame,
+      lastFrameAt:now,position:[f.x,f.z],wasWalking:false,pose:null,routeFrames:0,routeMs:0,distance:0,poses:[],
+      before:null,lastLedger:null,commit:null,finished:null,sample};
     document.addEventListener('pointerdown',e=>{
       const canvas=byId('webglCanvas'),rect=canvas.getBoundingClientRect(),ray=new THREE.Raycaster();
       ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)*2/rect.width-1,1-(e.clientY-rect.top)*2/rect.height),camera);
       const hit=ray.intersectObjects(interactables,false).find(h=>canTarget(h.object.userData))?.object;
       window.__coopPlotClick={trusted:e.isTrusted,canvas:e.target===canvas,target:hit===plots[i].mesh};
+      action.clicked={at:performance.now(),...window.__coopPlotClick,tool:state.selectedTool,
+        position:[f.x,f.z],frame:renderer.info.render.frame};
+      action.before=action.lastLedger=sample();
     },{capture:true,once:true});
   },index);
   await page.mouse.click(...target.point);
   assert.deepEqual(await page.evaluate(()=>window.__coopPlotClick),{trusted:true,canvas:true,target:true});
-  await page.waitForFunction(i=>plots[i].cropType && !farmerObj.acting && !farmerObj.walking,index);
+  // Walking is frame-capped and the seed toss is GSAP lag-smoothed. Under
+  // three software renderers, count observable movement/pose changes rather
+  // than treating those valid frames as an idle timeout. No click retries.
+  try{
+    await page.waitForFunction(i=>{
+      const w=window.__coopPlotAction,now=performance.now(),frame=renderer.info.render.frame;
+      const f=farmerObj,p=plots[i],pos=[f.x,f.z];
+      if(!w.clicked?.trusted||!w.clicked.canvas||!w.clicked.target||w.clicked.tool!=='seed_wheat')
+        throw new Error('Plot input not accepted: '+JSON.stringify(w));
+      if(now-w.lastMotion>12500||w.routeMs>10000||now-w.armed>45000)
+        throw new Error('Plot did not complete within its movement/action budget: '+JSON.stringify(w));
+      if(frame!==w.frame&&document.visibilityState==='visible'&&!renderer.getContext().isContextLost()){
+        const moved=Math.hypot(pos[0]-w.position[0],pos[1]-w.position[1]);
+        const near=Math.hypot(pos[0]-p.x,pos[1]-p.z)<1.3;
+        if((f.walking||(w.wasWalking&&near))&&moved>.002){
+          w.routeFrames+=frame-w.frame;
+          w.routeMs+=Math.min(50*(frame-w.frame),now-w.lastFrameAt);
+          w.distance+=moved;
+          w.lastMotion=now;
+        }
+        const pose=[f.toolMat.rotation,...f.toolSprite.position.toArray(),f.spriteMat.rotation];
+        if(f.acting&&near&&f.toolSprite.visible&&f.toolMat.map?.name==='seed-sack:wheat'&&
+           (!w.pose||Math.hypot(...pose.map((v,j)=>v-w.pose[j]))>1e-5)){
+          w.poses.push({at:now,frame,position:pos,pose});
+          w.pose=pose;
+          w.lastMotion=now;
+        }
+        const ledger=w.sample();
+        if(p.cropType==='wheat'&&!w.commit){
+          w.commit={before:w.lastLedger,after:ledger,frame,position:pos};
+          w.lastMotion=now;
+        }
+        if(p.cropType==='wheat'&&!f.acting&&!f.walking&&near&&frame>w.clicked.frame){
+          w.finished={at:now,frame,position:pos,ledger};
+          return true;
+        }
+        w.lastLedger=ledger;
+        w.position=pos;
+        w.wasWalking=f.walking;
+        w.frame=frame;
+        w.lastFrameAt=now;
+      }
+      return false;
+    },index,{timeout:46000,polling:100});
+  } finally {
+    const witness=await page.evaluate(()=>{const {sample,...w}=window.__coopPlotAction;return w;});
+    fs.writeFileSync(path.join(report,'plot-'+index+'-action.json'),JSON.stringify(witness,null,2));
+  }
+  const w=await page.evaluate(()=>{const {sample,...w}=window.__coopPlotAction;return w;});
+  assert(w.finished&&w.commit,'Native plot must reach a real rendered, settled wheat crop');
+  const {before,finished:{ledger:after}}=w;
+  assert.equal(before.crop,null);assert(['untilled','tilled'].includes(before.status));
+  assert.equal(after.status,'planted');assert.equal(after.stage,0);assert.equal(after.watered,false);
+  assert.deepEqual(after.crops,before.crops.map((crop,j)=>j===index?'wheat':crop));
+  assert.equal(after.seeds,before.seeds-(before.seeds>0?1:0));
+  assert.equal(after.gold,before.gold-(before.seeds>0?0:10)+35*(after.level-before.level));
+  assert.equal(after.farm,before.farm+2);assert.equal(after.cozy,before.cozy+10);
+  assert.equal(after.bag,before.bag);assert.equal(after.harvested,before.harvested);
+  const spend=before.farm>=60?1:2;
+  const pre=w.commit.before,post=w.commit.after;
+  const recovery=pre.restAt?Math.min(pre.maxEnergy-pre.energy,Math.max(0,Math.floor((post.at-pre.restAt)/12000))):0;
+  assert(post.energy>=pre.energy-spend&&post.energy<=pre.energy+recovery-spend,'One seed action consumes bounded energy, allowing only elapsed passive recovery');
+  const from=w.clicked.position,to=w.finished.position;
+  const travel=Math.hypot(to[0]-from[0],to[1]-from[1]);
+  if(travel>1)assert(w.routeFrames>0&&w.distance>=travel-.4,'Actual route must render movement to the planted bed');
   assert.equal(await page.evaluate(i=>plots[i].cropType,index),'wheat');
 };
 const hit = async (page,kind,index,count) => {
@@ -210,10 +288,17 @@ const server = app.listen(0,'127.0.0.1',async()=>{
     await a.click('#beaconReturn');
     await selectCamera(a,'farm');
     await a.keyboard.press('5');
+    const guestLedger=page=>page.evaluate(()=>({gold:state.gold,energy:state.village.energy,
+      farm:state.village.skills.farm,seeds:{...state.village.seeds},bag:{...state.village.bag},
+      harvested:state.harvested,crops:[plots[20].cropType,plots[21].cropType]}));
+    const independent=[await guestLedger(b),await guestLedger(c)];
     await hitPlot(a,20);
     await b.waitForFunction(()=>byId('peerPlots').children[20].title.includes('growing'));
     assert.equal(await b.evaluate(()=>plots[20].cropType),null);
     await hitPlot(a,21);
+    await b.waitForFunction(()=>byId('peerPlots').children[21].title.includes('growing'));
+    assert.deepEqual([await guestLedger(b),await guestLedger(c)],independent,
+      'Both native host crop transactions leave independent guest inventories, energy and soil unchanged');
     await b.setViewportSize({width:360,height:720});
     await b.screenshot({path:path.join(report,'garden.png')});
     await panel(a);
