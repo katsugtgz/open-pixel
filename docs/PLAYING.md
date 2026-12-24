@@ -61,7 +61,7 @@ Under **Farm**, pin the harvest clock to see ripe plots and the next harvest. Ta
 
 ## Moving a save
 
-Progress autosaves to browser local storage with a delayed IndexedDB backup. **Menu → Studios → Island builder** can export a JSON world. Export before moving the file, changing browser origins or clearing storage. Import replaces the active farm and reloads the page. Skyhaven 6 saves retain their field, currency, guild progress and completed daily delivery. New village systems start fresh. Farm reset keeps interface preferences and crest slots.
+Progress autosaves to browser local storage with a delayed IndexedDB backup. **Menu → Studios → Island builder** can export a JSON world. Downloaded `file://` pages have browser-dependent storage and may lose it even at the same file path. Use a stable HTTP(S) URL for regular play, and export before moving the file, changing browser origins or clearing storage. Import replaces the active farm and reloads the page. Skyhaven 6 saves retain their field, currency, guild progress and completed daily delivery. New village systems start fresh. Farm reset keeps interface preferences and crest slots.
 
 ## The first vintage
 

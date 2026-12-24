@@ -41,6 +41,71 @@ const join = async (page,name) => {
   await page.waitForFunction(()=>byId('beaconRoster').textContent.includes('(you)'));
   await page.click('#beaconReturn');
 };
+// Three SwiftShader clients can starve a one-second GSAP tween: lag
+// smoothing preserves its animation instead of skipping straight to the end.
+// Keep the original 12.5 s no-progress bound, with a separate finite ceiling
+// for a trusted click whose camera actually advances in rendered frames.
+const selectCamera = async (page,key) => {
+  if(!await page.isVisible('#camBarPanel'))await page.click('#btnToggleCamBar');
+  await page.evaluate(key=>{
+    const now=performance.now(),preset=CAM_PRESETS[key];
+    const state=window.__coopCamera={armed:now,lastMotion:now,clicked:null,key,
+      preset,firstFrame:renderer.info.render.frame,frame:renderer.info.render.frame,
+      progress:0,draws:0,motion:[],arrived:null,
+      error:Math.max(...Object.entries(preset).map(([k,value])=>Math.abs(camState[k]-value))),
+      position:camera.position.toArray()};
+    function capture(e){
+      const button=e.target.closest('[data-cam]');
+      state.clicked={at:performance.now(),trusted:e.isTrusted,key:button?.dataset.cam,
+        visible:document.visibilityState,frame:renderer.info.render.frame};
+    }
+    document.addEventListener('click',capture,{capture:true,once:true});
+  },key);
+  await page.click('[data-cam='+key+']');
+  try{
+    await page.waitForFunction(()=>{
+      const w=window.__coopCamera,now=performance.now(),frame=renderer.info.render.frame;
+      if(w.clicked&&(!w.clicked.trusted||w.clicked.key!==w.key))
+        throw new Error('Requested camera did not receive trusted click: '+JSON.stringify(w));
+      if(now-w.lastMotion>12500||now-w.armed>45000)
+        throw new Error('Camera did not reach a rendered preset within its progress budget: '+JSON.stringify(w));
+      const tween=gsap.getTweensOf(camState)[0],progress=tween?.progress()??1;
+      const error=Math.max(...Object.entries(w.preset).map(([k,value])=>Math.abs(camState[k]-value)));
+      const selected=document.querySelector('[data-cam='+w.key+']')?.classList.contains('active-tool');
+      const p=w.preset,sin=Math.sin(p.polar),position=camera.position.toArray();
+      const destination=[p.targetX+p.distance*sin*Math.sin(p.azimuth),p.targetY+p.distance*Math.cos(p.polar),
+        p.targetZ+p.distance*sin*Math.cos(p.azimuth)];
+      const positionError=Math.hypot(...position.map((v,i)=>v-destination[i]));
+      if(frame!==w.frame){
+        const moved=Math.hypot(...position.map((v,i)=>v-w.position[i]));
+        if(w.clicked&&selected&&tween&&progress>w.progress&&error<w.error&&moved>1e-7&&
+           document.visibilityState==='visible'&&!renderer.getContext().isContextLost()){
+          w.lastMotion=now;
+          w.draws+=frame-w.frame;
+          w.motion.push({at:now,frame,progress,error,position});
+          w.progress=progress;
+          w.error=error;
+        }
+        if(!tween&&error<1e-5&&positionError<1e-5&&selected&&frame>w.clicked?.frame) {
+          // Require a further actual render after the final camera state.
+          if(w.arrived===null)w.arrived={at:now,frame,error,positionError};
+          else if(frame>w.arrived.frame&&document.visibilityState==='visible'&&!renderer.getContext().isContextLost()){
+            w.finished={at:now,frame,error,positionError};
+            return true;
+          }
+        }
+        w.frame=frame;
+        w.position=position;
+      }
+      return false;
+    },null,{timeout:46000,polling:100});
+  } finally {
+    const witness=await page.evaluate(()=>window.__coopCamera);
+    fs.writeFileSync(path.join(report,'camera-'+key+'.json'),JSON.stringify(witness,null,2));
+  }
+  const witness=await page.evaluate(()=>window.__coopCamera);
+  assert(witness.clicked?.trusted&&witness.clicked.key===key&&witness.arrived&&witness.finished.frame>witness.arrived.frame);
+};
 const hitPlot = async (page,index) => {
   // A camera tween can settle before its final frame is drawn. Target the
   // actual canvas after that draw, never a seed button obscuring a plot.
@@ -143,9 +208,7 @@ const server = app.listen(0,'127.0.0.1',async()=>{
     assert.equal(await b.locator('#peerPlots button').count(),25);
     assert.equal(await c.locator('#peerGardens button').count(),0);
     await a.click('#beaconReturn');
-    if(!await a.isVisible('#camBarPanel'))await a.click('#btnToggleCamBar');
-    await a.click('[data-cam=farm]');
-    await a.waitForFunction(()=>!gsap.getTweensOf(camState).length);
+    await selectCamera(a,'farm');
     await a.keyboard.press('5');
     await hitPlot(a,20);
     await b.waitForFunction(()=>byId('peerPlots').children[20].title.includes('growing'));
@@ -183,9 +246,7 @@ const server = app.listen(0,'127.0.0.1',async()=>{
     await b.waitForSelector('#peerView',{state:'hidden'});
     await a.click('#beaconReturn');
     await b.click('#beaconReturn');
-    if(!await a.isVisible('#camBarPanel'))await a.click('#btnToggleCamBar');
-    await a.click('[data-cam=iso]');
-    await a.waitForFunction(()=>!gsap.getTweensOf(camState).length);
+    await selectCamera(a,'iso');
     await a.keyboard.press('u');
     await b.waitForFunction(()=>byId('toastContainer').textContent.includes('Aster says hello!'));
     await a.keyboard.press('x');

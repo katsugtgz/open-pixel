@@ -5,6 +5,8 @@ const { pathToFileURL } = require('node:url');
 const readline = require('node:readline');
 const assert = require('node:assert/strict');
 const launch = require('./launch');
+const http = require('node:http');
+const {once} = require('node:events');
 const {createHash}=require('node:crypto');
 
 function playFailure(status,message,observed){
@@ -87,19 +89,21 @@ async function session(run, options={}) {
   fs.mkdirSync(dir,{recursive:true});
   const viewport=options.viewport || {width:1200,height:800};
   const recordVideo=process.env.RECORD_VIDEO==='1' ? {dir,size:viewport} : undefined;
-  const settings={hasTouch:!!options.hasTouch,viewport,offline:true,recordVideo};
+  const transport=options.transport||'file';
+  assert(['file','http'].includes(transport));
+  const settings={hasTouch:!!options.hasTouch,viewport,offline:transport==='file',recordVideo};
   const bundle=options.bundle || path.resolve(__dirname,'../public/index.html');
   const pause=Math.min(2000,Math.max(0,Number(process.env.ACTION_PAUSE_MS)||0));
   const timeline=[], attempts=[], stages=[], errors=[], actions=[];
   const epoch=performance.now();
   const manifest={version:1,suite,fixture:options.fixture||'fresh-browser-context',mode:options.mode||'legacy',
     harnessSha256:options.harnessSha256,buildLabel:options.buildLabel,
-    node:process.version,viewport,inputSurface:settings.hasTouch?'simulated-touch-capable':'desktop',
+    node:process.version,viewport,transport,inputSurface:settings.hasTouch?'simulated-touch-capable':'desktop',
     uncovered:options.uncovered||[],boot:{status:'NOT_STARTED'},attempts,stages};
   const now=()=>Math.round(performance.now()-epoch);
   const write=(name,obj)=>fs.writeFileSync(path.join(dir,name),JSON.stringify(obj,null,2)+'\n');
   const evidence=!!options.mode;
-  let browser,page,bootStep='read-bundle',stageName='boot';
+  let browser,page,host,bootStep='read-bundle',stageName='boot';
   const snapshot=()=>page.evaluate(observe);
   const bundleDigest=()=>createHash('sha256').update(fs.readFileSync(bundle)).digest('hex');
   const requirePinnedBundle=()=>{
@@ -268,11 +272,28 @@ async function session(run, options={}) {
   try {
     manifest.bundleSha256=bundleDigest();
     if(options.bundleSha&&options.bundleSha!==manifest.bundleSha256)throw playFailure('FIXTURE','Selected bundle does not match the requested SHA-256');
+    let gameUrl=pathToFileURL(bundle).href;
+    if(transport==='http'){
+      bootStep='serve-pinned-bundle';
+      const bytes=fs.readFileSync(bundle);
+      assert.equal(createHash('sha256').update(bytes).digest('hex'),manifest.bundleSha256);
+      host=http.createServer((req,res)=>{
+        if(req.method==='GET'&&req.url==='/game/'){
+          res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Length':bytes.length,'Cache-Control':'no-store'});
+          res.end(bytes);
+        }else if(req.url==='/favicon.ico'){res.writeHead(204);res.end();}
+        else {res.writeHead(404);res.end();}
+      });
+      host.listen(0,'127.0.0.1');await once(host,'listening');
+      gameUrl='http://127.0.0.1:'+host.address().port+'/game/';
+    }
+    manifest.origin=new URL(gameUrl).origin;
     bootStep='launch-browser';browser=await launch(options.launch);
     manifest.chromium=browser.version();
     bootStep='fresh-browser-context';
     const context=options.multiPage?await browser.newContext(settings):null;
     page=context?await context.newPage():await browser.newPage(settings);
+    if(transport==='http')await page.route('**/*',route=>new URL(route.request().url()).origin===manifest.origin?route.continue():route.abort());
     page.setDefaultTimeout(10000);
     page.on('pageerror',e=>errors.push(e.stack));
     page.on('console',m=>{if(m.type()==='error') errors.push(m.text().slice(0,500))});
@@ -289,7 +310,7 @@ async function session(run, options={}) {
           x:e.clientX,y:e.clientY});
       },{capture:true,passive:true});
     });
-    bootStep='open-bundle';await page.goto(pathToFileURL(bundle).href);
+    bootStep='open-bundle';await page.goto(gameUrl);
     bootStep='game-ready';await ready();
     if(evidence){
       const witness=await page.evaluate(()=>window.__skyPlayWitness.storageKeys);
@@ -329,7 +350,10 @@ async function session(run, options={}) {
         await video.saveAs(path.join(dir,'playthrough.webm'));
         await video.delete();
       }
-    } finally { await browser?.close(); }
+    } finally {
+      try {await browser?.close();}
+      finally {if(host)await new Promise((resolve,reject)=>host.close(error=>error?reject(error):resolve()));}
+    }
   }
 }
 module.exports={session};

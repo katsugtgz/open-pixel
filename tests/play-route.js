@@ -12,12 +12,13 @@ for(const f of ['launch.js','play.js','play-route.js'])harness.update(fs.readFil
 const supports={
   harnessSha256:harness.digest('hex'),buildLabel:process.env.PLAY_BUILD_LABEL,
   mode,diagnostic:true,hasTouch:touch,viewport:touch?{width:390,height:844}:undefined,
-  fixture:'fresh-context / authored Day 1 starter farm',
+  fixture:'fresh-context / authored Day 1 starter farm / stable loopback HTTP origin',
+  transport:'http',
   bundle:process.env.PLAY_BUNDLE,bundleSha:process.env.PLAY_BUNDLE_SHA,
   uncovered:['physical phone and controller','native background-tab audio','multiplayer / third-party services','production deployment']
 };
 
-session(async({act,page,snapshot,stage,confirm,shot})=>{
+session(async({act,page,snapshot,stage,confirm,shot,dir})=>{
   const step=(name,intent,fn,options)=>stage(name,intent,fn,options);
   const click=s=>act(['click',s]);
   const go=async id=>{
@@ -136,23 +137,34 @@ session(async({act,page,snapshot,stage,confirm,shot})=>{
     const before=await page.evaluate(readSave);
     await page.addInitScript('window.__skyRouteReloadSave=('+readSave.toString()+')()');
     const s=await act(['reload']);
-    // Reload is a browser lifecycle check, not a game control.
+    const atStartup=await page.evaluate(()=>window.__skyRouteReloadSave);
+    const summary=checkpoint=>{
+      const {raw,...meta}=checkpoint||{};
+      if(typeof raw!=='string')return {...meta,missing:true};
+      const identity={...meta,bytes:Buffer.byteLength(raw),sha256:createHash('sha256').update(raw).digest('hex')};
+      try{
+        const saved=JSON.parse(raw);
+        return {...identity,fields:[saved?.day,saved?.gold,saved?.wood,saved?.ore,saved?.field?.[empty]?.cropType],position:saved?.reserve?.position};
+      }catch(error){return {...identity,parseError:String(error)};}
+    };
+    const after=await page.evaluate(readSave);
+    const receipt={before:summary(before),atStartup:summary(atStartup),after:summary(after),warning};
+    fs.writeFileSync(path.join(dir,'save-checkpoints.json'),JSON.stringify(receipt,null,2)+'\n');
+    // Reload is a browser lifecycle check, not a game control. Natural crop
+    // growth may save newer bytes while navigating, so require exact intended
+    // progress on both sides; retain complete byte hashes for diagnosis.
     try{
+      assert.match(before.origin,/^http:\/\/127\.0\.0\.1:\d+$/);
+      assert.equal(atStartup.origin,before.origin,'Reload must remain on the same storage origin');
+      assert.equal(atStartup.url,before.url,'Reload must remain on the same game URL');
+      assert.notEqual(atStartup.documentId,before.documentId,'Reload must start a new document');
+      const expected=[back.day,back.gold,back.wood,back.ore,'carrot'];
+      assert.deepEqual(receipt.before.fields,expected,'Save must contain the actual progress before reload');
+      assert.deepEqual(receipt.atStartup.fields,expected,'The new document must see actual saved progress before game code executes');
       assert.deepEqual([isHome(s),s.day,s.gold,s.wood,s.ore,s.field[empty].cropType],
         [true,back.day,back.gold,back.wood,back.ore,'carrot'],'Home progress survives a genuine saved-page reload');
     }catch(error){
-      const atStartup=await page.evaluate(()=>window.__skyRouteReloadSave);
-      const after=await page.evaluate(readSave);
-      const summary=checkpoint=>{
-        const {raw,...meta}=checkpoint||{};
-        if(typeof raw!=='string')return {...meta,missing:true};
-        const identity={...meta,bytes:Buffer.byteLength(raw),sha256:createHash('sha256').update(raw).digest('hex')};
-        try{
-          const saved=JSON.parse(raw);
-          return {...identity,fields:[saved?.day,saved?.gold,saved?.wood,saved?.ore,saved?.field?.[empty]?.cropType],position:saved?.reserve?.position};
-        }catch(error){return {...identity,parseError:String(error)};}
-      };
-      console.error('Save storage checkpoints',JSON.stringify({before:summary(before),atStartup:summary(atStartup),after:summary(after),warning}));
+      console.error('Save storage checkpoints',JSON.stringify(receipt));
       throw error;
     }finally{page.off('console',onConsole);}
     await shot('04-reloaded');

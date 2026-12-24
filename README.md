@@ -6,7 +6,7 @@ Skyhaven is a free, open-source farming RPG. Grow crops on floating islands, tra
 
 **[Play online](https://katsugtgz.github.io/open-pixel/game/)** · [Offline HTML](public/index.html) · [Field guide](docs/PLAYING.md)
 
-The online link opens the published solo build, which may be older than this branch. For an in-progress PR, use its Vercel **Preview** check. To play offline, use GitHub’s **Download raw file** on `public/index.html` and open the downloaded file in your browser. Solo saves stay in the current browser and site.
+The online link opens the published solo build, which may be older than this branch. For an in-progress PR, use its Vercel **Preview** check. To play offline, use GitHub’s **Download raw file** on `public/index.html` and open the downloaded file in your browser. Solo saves are tied to the current browser and site. Storage for downloaded `file://` pages is browser-dependent and can disappear; export your world JSON for backup or use the online/local-server URL for a stable save origin.
 
 ## Run locally
 

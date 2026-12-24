@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
+const {pathToFileURL}=require('node:url');
 const launch = require('./launch');
 const report = path.resolve('test-results/site');
 fs.mkdirSync(report,{recursive:true});
@@ -150,6 +151,48 @@ async function run(){
     await page.click('#villageButton');
     await page.click('[data-page=travel]');
     assert(await page.isVisible('[data-action=travel][data-key=bramble]'));
+    if(!published){
+      // The downloaded standalone retains real offline startup and exports; file:
+      // autosave across documents is browser-dependent, not the HTTP save gate.
+      const standalone=path.join(report,'offline.html');await file.saveAs(standalone);
+      assert.deepEqual(fs.readFileSync(standalone),fs.readFileSync('public/index.html'));
+      const offline=await browser.newPage({offline:true,viewport:{width:1200,height:800}});
+      try{
+        offline.on('pageerror',err=>errors.push(err.message));
+        offline.on('requestfailed',r=>errors.push(r.url()));
+        await offline.goto(pathToFileURL(standalone).href);
+        await offline.waitForFunction(()=>document.body.dataset.ready && renderer.info.render.calls>0);
+        assert.equal(await offline.evaluate(()=>state.day),1);
+        await offline.click('#villageButton');await offline.click('[data-page=travel]');
+        await offline.click('[data-action=travel][data-key=bramble]');await offline.click('#visitGather');
+        await offline.waitForFunction(()=>state.village.bag.popberry===2 && !journey.walking);
+        await offline.click('#visitHome');
+        const progress=await offline.evaluate(()=>({day:state.day,gold:state.gold,berries:state.village.bag.popberry}));
+        assert.equal(progress.berries,2);
+        const storage=await offline.evaluate(()=>{
+          try{return {origin:location.origin,available:!!localStorage.getItem('skyhaven_save_v2')};}
+          catch(error){return {origin:location.origin,available:false,error:String(error)};}
+        });
+        const builder=async p=>{
+          await p.click('#btnOpenGameMenu');await p.click('[data-menu-tab=studios]');await p.click('#btnToggleEngine');
+        };
+        await builder(offline);
+        const [saved]=await Promise.all([offline.waitForEvent('download'),offline.click('#btnEngineExportJson')]);
+        const exportPath=path.join(report,'offline-world.json');await saved.saveAs(exportPath);
+        const payload=JSON.parse(fs.readFileSync(exportPath,'utf8'));
+        assert.deepEqual({day:payload.day,gold:payload.gold,berries:payload.village.bag.popberry},progress);
+        // Restore through the actual file chooser on the stable HTTP origin.
+        await page.keyboard.press('Escape');await builder(page);
+        const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.locator('label:has(#engineImportInput)').click()]);
+        const documentId=await page.evaluate(()=>performance.timeOrigin);
+        await chooser.setFiles(exportPath);
+        await page.waitForFunction(id=>performance.timeOrigin!==id && document.body.dataset.ready && renderer.info.render.calls>0,documentId);
+        const restored=await page.evaluate(()=>({day:state.day,gold:state.gold,berries:state.village.bag.popberry}));
+        assert.deepEqual(restored,progress);
+        fs.writeFileSync(path.join(report,'offline-save-capability.json'),JSON.stringify({startup:'PASS',fileStorage:storage,
+          fileReloadDurability:'UNVERIFIED: browser-dependent',export:'PASS',importOnHttp:'PASS',progress,restored},null,2));
+      }finally{await offline.close();}
+    }
     assert.deepEqual(errors,[]);
     console.log('Film and page roaming, input accessibility, five layouts, guide, offline download and game startup OK');
   } finally { await browser.close(); host?.close(); }

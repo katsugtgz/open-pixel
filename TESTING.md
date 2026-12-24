@@ -137,9 +137,12 @@ Record any difference between expectation and outcome in the player's words. A u
 ### One pinned, actual-play route
 
 Run `npm run test:play-route` on Node 24 with a bundled build. It starts a fresh
-offline Chromium context with the authored Day 1 save, plants/waters a bed,
+Chromium context with the authored Day 1 save, served as exact pinned bytes on
+a stable loopback HTTP origin (outside requests blocked), plants/waters a bed,
 walks via the Cloudroot map, chops a real oak and verifies the lift return plus
-a saved-page reload. The keyboard route specifically verifies three nearby E
+a saved-page reload with the same origin and the pre-game saved progress and recorded byte hashes.
+`test:site` separately checks downloaded file offline startup, actual world JSON
+export and native import on HTTP; it does not claim guaranteed file-origin reload durability. The keyboard route specifically verifies three nearby E
 trips; farming and map navigation still use real pointer controls in that
 variant. The mobile route uses actual touchscreen input dispatched by Chromium
 at 390 × 844; no conclusion about physical phones, controllers, multiplayer,
