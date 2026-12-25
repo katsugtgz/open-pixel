@@ -1,0 +1,117 @@
+name: Skyhaven native QA (isolated)
+
+on:
+  push:
+    branches: [qa/android-native-audio-20261225]
+
+permissions:
+  contents: read
+
+jobs:
+  audio-background:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+        with:
+          ref: f8ff5f04e61801d1bcd5bf3ad96309d0def99f92
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24
+      - name: Build exact green candidate
+        run: |
+          test "$(git rev-parse HEAD)" = f8ff5f04e61801d1bcd5bf3ad96309d0def99f92
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run bundle
+          git diff --exit-code -- public/index.html src/utilities.css
+      - name: Native tab switching and NPC PCM assertions
+        env:
+          NPC_NATIVE_TAB: '1'
+          REPORT: test-results/native-audio
+        run: |
+          set -o pipefail
+          mkdir -p test-results/native-audio
+          xvfb-run -a node tests/npc-garbled-speech.js 2>&1 | tee test-results/native-audio/run.log
+          node -e "const r=require('./test-results/native-audio/native-hidden-tab.json'); if(r.status!=='PASS'||!r.headed||!r.attempts.some(a=>a.hidden?.trusted&&a.shown?.trusted&&a.hiddenPCM?.voiceFrames>0&&a.hiddenPCM?.mixFrames>0&&a.hiddenPCM?.voicePeak<0.00015&&a.hiddenPCM?.mixPeak<0.00015&&a.nextPCM?.mixPeak>0.003)) process.exit(1)"
+      - name: Preserve audio test metadata and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: native-audio-proof
+          path: |
+            test-results/native-audio/native-hidden-tab.json
+            test-results/native-audio/run.log
+          retention-days: 3
+          if-no-files-found: warn
+
+  android:
+    name: Android 14 native Chrome smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: f8ff5f04e61801d1bcd5bf3ad96309d0def99f92
+          path: game-under-test
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: game-under-test/package-lock.json
+      - name: Bundle exact source
+        working-directory: game-under-test
+        run: |
+          test "$(git rev-parse HEAD)" = f8ff5f04e61801d1bcd5bf3ad96309d0def99f92
+          npm ci
+          npm run bundle
+          git diff --exit-code -- public/index.html src/utilities.css
+          sha256sum public/index.html
+          cp ../qa-android.cjs ./qa-android.cjs
+          node --check qa-android.cjs
+      - name: Activate KVM and install official Android image
+        run: |
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          (set +o pipefail; yes | sdkmanager --licenses)
+          sdkmanager 'emulator' 'platform-tools' 'system-images;android-34;google_apis_playstore;x86_64'
+          emulator -accel-check
+          echo no | avdmanager create avd -f -n skyqa -k 'system-images;android-34;google_apis_playstore;x86_64' -d pixel_2
+      - name: Boot and run actual Android Chrome
+        working-directory: game-under-test
+        run: |
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p android-evidence
+          emulator -avd skyqa -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -accel on > android-evidence/emulator.log 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 360 adb wait-for-device
+          for attempt in $(seq 1 72); do
+            if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
+            sleep 5
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb shell pm path com.android.chrome
+          adb shell dumpsys package com.android.chrome | grep versionName | tee android-evidence/chrome-version.txt
+          adb shell wm size 720x1600
+          adb shell wm density 320
+          adb shell input keyevent 82
+          adb reverse tcp:8765 tcp:8765
+          adb forward tcp:9222 localabstract:chrome_devtools_remote
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory public > android-evidence/server.log 2>&1 &
+          curl --retry 5 --retry-connrefused --fail --silent http://127.0.0.1:8765/index.html -o /dev/null
+          node qa-android.cjs
+      - name: Upload evidence even when a gate fails
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: android-native-chrome-evidence
+          path: game-under-test/android-evidence/
+          retention-days: 3
+          if-no-files-found: warn
+
