@@ -14,6 +14,11 @@ function auditRoutes() {
   for (const [fx, fz] of points) {
     if (!isWalkable(fx, fz)) continue;
     for (const [tx, tz] of points) {
+      // Cloudroot is a separate physical destination reached only by trail lift.
+      if(cloudroot.inWorld(fx)!==cloudroot.inWorld(tx)){
+        if(computeSafeWaypoints(fx,fz,tx,tz).length)throw Error("Unintended cross-world footpath");
+        continue;
+      }
       const path = computeSafeWaypoints(fx, fz, tx, tz);
       if (!path.length) throw Error('No route from '+[fx, fz]+' to '+[tx, tz]);
       let x = fx, z = fz;

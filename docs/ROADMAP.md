@@ -4,6 +4,17 @@
 
 The goal is a farm worth visiting after the last letter. A feature counts as playable when a new player can find it, use it, leave, and return to the right state. Each milestone below has a concrete playtest.
 
+## Solo MVP · From the first seed to the Skywhale
+
+A new solo player can start a farm, find and gather supplies (including the Cloudroot lift), deliver all nine letters, take the Skywhale to a natural landing, then close and reopen the game with progress and rewards intact.
+
+- [ ] **First minute:** With no instructions, a new player finds a seed, starts the first crop and can explain the next goal.
+- [ ] **Explore and return:** From Home, the player can find and use the Cloudroot lift, gather a resource and return without getting stuck or losing supplies.
+- [ ] **Finish and resume:** Starting from a blank save, deliver nine letters and let the Skywhale land without skipping. Close and reopen the game. Verify the completed story, inventory and gold persist, with no duplicate rewards.
+- [ ] **Controls and saves:** Verify normal mouse and keyboard play and emulated touch on the same build. Record a physical phone and controller check separately; simulation is not device coverage. Use a disposable save for testing.
+
+Public multiplayer and post-story Skywhale Expeditions are outside this MVP.
+
 ## Available now
 
 - [x] Nine crops, including a regrowing Pop Berry. Eat a harvest, sell it, store it or spend it on a recipe or an order.

@@ -161,24 +161,71 @@ function createEconomy(crops) {
   const maxEnergy = (v) => 100 + (v.story.pip === 3 ? 20 : 0);
   const capacity = (v) => (v.story.flint === 3 ? 3 : 2);
   const level = (v, skill) => Math.min(10, 1 + Math.floor(v.skills[skill] / 30));
-  const stock = (s, k) => (k === 'wood' || k === 'ore' ? s[k] : s.village.bag[k] || 0);
+  const count = (n) => Number.isSafeInteger(n) && n >= 0;
+  // Match the existing village save format for item stacks. Gold and raw
+  // materials retain their normal progression, bounded by integer precision.
+  const stackCount = (n) => count(n) && n < 1e9;
+  const positive = (n) => count(n) && n > 0;
+  const stock = (s, k) => (k === 'wood' || k === 'ore' ? s[k] : Object.hasOwn(s.village.bag,k) ? s.village.bag[k] : 0);
   const size = (v) => Object.values(v.bag).filter(Boolean).length;
   const slots = (v) => (v.upgrades.satchel ? 18 : 12);
   const canCarry = (v, k) => ['wood', 'ore'].includes(k) || v.bag[k] > 0 || size(v) < slots(v);
-  const has = (s, cost) => Object.entries(cost).every(([k, n]) => stock(s, k) >= n);
-  const change = (s, k, n) => {
-    if (k === 'wood' || k === 'ore') s[k] += n;
-    else if (n > 0 && !canCarry(s.village, k)) {
-      const chest = s.village.chest;
-      chest[k] = (chest[k] || 0) + n;
-      return 'chest';
-    } else s.village.bag[k] = stock(s, k) + n;
-    return 'bag';
+  const has = (s, cost) => Object.entries(cost).every(([k, n]) =>
+    Object.hasOwn(items,k) && positive(n) && count(stock(s,k)) && stock(s,k) >= n);
+  function stockChange(s,k,delta) {
+    if (!Object.hasOwn(items,k) || !Number.isSafeInteger(delta)) return;
+    const raw = k === 'wood' || k === 'ore';
+    const where = !raw && delta > 0 && !canCarry(s.village,k) ? 'chest' : 'bag';
+    const bucket = raw ? s : s.village[where];
+    const before = raw || Object.hasOwn(bucket,k) ? bucket[k] : 0;
+    const inRange = raw ? count : stackCount;
+    if (!inRange(before)) return;
+    const after = before + delta;
+    if (!inRange(after)) return;
+    return {bucket,after,where};
+  }
+  const change = (s,k,delta) => {
+    const plan = stockChange(s,k,delta);
+    if (!plan) return;
+    plan.bucket[k] = plan.after;
+    return plan.where;
   };
+  const canPay = (s,delta) =>
+    count(s.gold) && Number.isSafeInteger(delta) && count(s.gold + delta);
+  const canSettle = (s,cost,reward) => canPay(s,reward) && has(s,cost) &&
+    Object.entries(cost).every(([k,n]) => stockChange(s,k,-n));
   function trade(s, cost, reward) {
-    if (!has(s, cost)) return false;
+    if (!canSettle(s,cost,reward)) return false;
     for (const [k, n] of Object.entries(cost)) change(s, k, -n);
     s.gold += reward;
+    return true;
+  }
+  // A world pickup is a single gold/item award, optionally paid for in energy.
+  // Plan both destinations before spending or writing either balance.
+  function worldCreditPlan(s,{gold=0,item,quantity=0}) {
+    if (!count(gold) || (gold && !canPay(s,gold))) return;
+    const stock = item === undefined ? null : positive(quantity) && stockChange(s,item,quantity);
+    if (item === undefined ? quantity !== 0 : !stock) return;
+    if (!gold && !stock) return;
+    return {gold,stock,item};
+  }
+  const canCreditWorld = (s, reward) => !!worldCreditPlan(s,reward);
+  function creditWorld(s,reward,cost=0,now=Date.now()) {
+    const plan = worldCreditPlan(s,reward);
+    if (!plan || !count(cost) || (cost && !spend(s.village,cost,now))) return;
+    if (plan.gold) s.gold += plan.gold;
+    if (plan.stock) plan.stock.bucket[plan.item] = plan.stock.after;
+    return plan.stock?.where ?? true;
+  }
+  function plant(s,key,day,cost=0,now=Date.now()) {
+    const v = s.village;
+    if (day !== s.day || !Object.hasOwn(crops,key) || !count(cost)) return;
+    const packed = v.seeds && Object.hasOwn(v.seeds,key) ? v.seeds[key] : 0;
+    const price = crops[key].cost;
+    if (!count(packed) || packed > 2 || (!packed && (!positive(price) || !canPay(s,-price)))) return;
+    if (cost && !spend(v,cost,now)) return;
+    if (packed) v.seeds[key]--;
+    else s.gold -= price;
     return true;
   }
   const seasons = [
@@ -245,7 +292,12 @@ function createEconomy(crops) {
     const seconds=count*recipe.seconds*(v.upgrades.hearth?0.5:1);
     return {cost,energy,xp,seconds,raw,shortfall,inStock,sell:price(s,'wine')*count};
   }
-  const stockLeft = (s, k) => (recipes[k] ? 0 : Math.max(0, 3 - (s.village.bought[k] || 0)));
+  const boughtToday = (v,k) => Object.hasOwn(v.bought,k) ? v.bought[k] : 0;
+  const stockLeft = (s,k) => {
+    const bought = boughtToday(s.village,k);
+    return Object.hasOwn(items,k) && !Object.hasOwn(recipes,k) && count(bought)
+      ? Math.max(0,3-bought) : 0;
+  };
   const storyReady = (s, row) => !!row && has(s, row[2]) && (!row[5] || s.village.feats[row[5]] > 0);
   const productionCost = (v, r) => (level(v, r.skill) >= 3 ? 1 : 2);
   const unlocked = (v, r) => (!r.vintage || v.vintages > 0) && (!r.friend || v.story[r.friend] > 0) && level(v, r.skill) >= (r.level || 1);
@@ -268,19 +320,32 @@ function createEconomy(crops) {
     if (d % 3 === 0) list.push(['Lantern festival', { light: 1, bread: 1 }, 365, 'smith']);
     return list;
   }
-  // Watering gives an immediate boost as well as faster passive growth.
+  // Watering a dry bed can start a sprout, but cannot finish the last stage.
+  // Moisture is already persisted: reload, tools and guests share one allowance.
+  const canWater = p => !p.hasSprinkler && !p.watered && (p.status === 'planted' || p.status === 'tilled');
+  const stageMs = p => p.watered ? 45000 : 90000;
+  function water(p, now) {
+    if (!canWater(p)) return false;
+    p.watered = true;
+    if (p.status === 'planted') {
+      p.stage = Math.min(p.stage + 1, crops[p.cropType].stages - 1);
+      schedule(p, now);
+    }
+    return true;
+  }
+  const ripensAt = p => p.growAt + Math.max(0,crops[p.cropType].stages - p.stage - 1) * stageMs(p);
   // Persist the next deadline, so restoring a save cannot restart a timer.
   function schedule(p, now) {
     if (p.status !== 'planted') {
       p.growAt = 0;
       return;
     }
-    const deadline = now + (p.watered ? 45000 : 90000);
+    const deadline = now + stageMs(p);
     p.growAt = Math.min(p.growAt || deadline, deadline);
   }
   function grow(p, now) {
     if (p.status !== 'planted' || !p.growAt || p.growAt > now) return false;
-    const ms = p.watered ? 45000 : 90000;
+    const ms = stageMs(p);
     const count = 1 + Math.floor((now - p.growAt) / ms);
     p.stage = Math.min(crops[p.cropType].stages, p.stage + count);
     if (p.stage >= crops[p.cropType].stages) {
@@ -289,17 +354,22 @@ function createEconomy(crops) {
     } else p.growAt += ms * count;
     return true;
   }
+  const validEnergy = (v) => count(v.energy) && v.energy <= maxEnergy(v) && count(v.restAt);
+  const restGain = (v,now) => v.restAt && now > v.restAt
+    ? Math.floor((now-v.restAt)/12000) : 0;
   function recover(v, now) {
-    if (v.energy >= maxEnergy(v) || !v.restAt) return false;
-    const gain = Math.floor((now - v.restAt) / 12000);
+    if (!validEnergy(v) || !count(now) || v.energy === maxEnergy(v)) return false;
+    const gain = restGain(v,now);
     if (gain <= 0) return false;
     v.energy = Math.min(maxEnergy(v), v.energy + gain);
     v.restAt = v.energy === maxEnergy(v) ? 0 : v.restAt + gain * 12000;
     return true;
   }
+  const canSpend = (v,n,now) => positive(n) && count(now) && validEnergy(v) &&
+    Math.min(maxEnergy(v),v.energy+restGain(v,now)) >= n;
   function spend(v, n, now) {
-    recover(v, now);
-    if (v.energy < n) return false;
+    if (!canSpend(v,n,now)) return false;
+    recover(v,now);
     v.energy -= n;
     if (!v.restAt) v.restAt = now;
     return true;
@@ -334,22 +404,18 @@ function createEconomy(crops) {
       v.seedDay = s.day;
       return item.name + ' · Pouch filled to 2 seeds';
     }
-    if (action === 'sow' && ref === s.day && Object.hasOwn(crops, key)) {
-      if (v.seeds?.[key]) v.seeds[key]--;
-      else if (s.gold >= crops[key].cost) s.gold -= crops[key].cost;
-      else return;
-      return true;
-    }
+    if (action === 'sow') return plant(s,key,ref);
     if (action === 'age' && ref === s.day && !v.cellarDue && key === 'wine' && trade(s, { wine: 1 }, 0)) {
       v.cellarDue = s.day + 1;
       return cellarLabel(s);
     }
     if (action === 'commission' && key === 'wine' && v.cellarDue && ref === v.cellarDue && ref <= s.day) {
+      const reward = commission(s.day);
+      if (!trade(s,{},reward)) return;
       v.cellarDue = 0;
       const festival = s.day % 3 === 0;
       if (festival) v.medals++;
-      s.gold += commission(s.day);
-      return '+' + commission(s.day) + 'G · ' + (festival ? 'Festival medal!' : 'Visiting cook served');
+      return '+' + reward + 'G · ' + (festival ? 'Festival medal!' : 'Visiting cook served');
     }
     if (action === 'keepsake' && typeof key === 'string' && Object.hasOwn(keepsakeCosts, key)) {
       if (v.keepsakes?.[key] || !keepsakeCosts[key].includes(ref) || !trade(s, { [ref]: 1 }, 0)) return;
@@ -359,8 +425,8 @@ function createEconomy(crops) {
     // Visits are part of the same ledger as production. Day guards reject stale clicks.
     if (action === 'visitFarm' && ref === s.day && !v.visits?.[key]) {
       const gift = { bramble: 'popberry', copper: 'honey' }[key];
-      if (typeof gift !== 'string' || !spend(v, 2, now)) return;
       const qty = key === 'bramble' ? 2 : 1;
+      if (typeof gift !== 'string' || !stockChange(s,gift,qty) || !spend(v,2,now)) return;
       const dest = change(s, gift, qty);
       (v.visits ??= {})[key] = true;
       v.skills.farm += 5;
@@ -372,26 +438,29 @@ function createEconomy(crops) {
       v.skills.cook += 10;
       return '+165G · +10 Cooking XP' + (v.vintages === 1 ? ' · Starlight Reserve unlocked!' : '');
     }
-    if (action === 'store' && item && stock(s, key)) {
-      const amount = stock(s, key);
-      change(s, key, -amount);
-      v.chest[key] = (v.chest[key] || 0) + amount;
+    if (action === 'store' && item) {
+      const amount = stock(s,key);
+      const before = Object.hasOwn(v.chest,key) ? v.chest[key] : 0;
+      if (!positive(amount) || !stackCount(before) || !stackCount(before+amount) ||
+          !change(s,key,-amount)) return;
+      v.chest[key] = before + amount;
       return amount + ' × ' + item.name + ' safely stored';
     }
-    if (action === 'withdraw' && item && v.chest[key] && canCarry(v, key)) {
-      change(s, key, v.chest[key]);
+    if (action === 'withdraw' && item && positive(v.chest[key]) && canCarry(v,key)) {
+      if (!stackCount(v.chest[key]) || !change(s,key,v.chest[key])) return;
       delete v.chest[key];
       return item.name + ' moved to your bag';
     }
-    if (action === 'buy' && item && canCarry(v, key) && stockLeft(s, key) > 0 && s.gold >= buyPrice(s, key)) {
-      s.gold -= buyPrice(s, key);
-      change(s, key, 1);
-      v.bought[key] = (v.bought[key] || 0) + 1;
-      return 'Bought ' + item.name + ' · −' + buyPrice(s, key) + 'G';
+    if (action === 'buy' && item && canCarry(v,key) && stockLeft(s,key) > 0) {
+      const price = buyPrice(s,key);
+      if (!positive(price) || !canPay(s,-price) || !change(s,key,1)) return;
+      s.gold -= price;
+      v.bought[key] = boughtToday(v,key) + 1;
+      return 'Bought ' + item.name + ' · −' + price + 'G';
     }
     if (action === 'sell' && item && trade(s, { [key]: 1 }, price(s, key)))
       return 'Sold ' + item.name + ' · +' + price(s, key) + 'G';
-    if (action === 'eat' && item?.food && v.energy < maxEnergy(v) && trade(s, { [key]: 1 }, 0)) {
+    if (action === 'eat' && item?.food && validEnergy(v) && v.energy < maxEnergy(v) && trade(s, { [key]: 1 }, 0)) {
       const gain = Math.min(item.food + (v.story.pip >= 2 ? 5 : 0), maxEnergy(v) - v.energy);
       v.energy += gain;
       if (v.energy === maxEnergy(v)) v.restAt = 0;
@@ -402,7 +471,7 @@ function createEconomy(crops) {
       if (
         !unlocked(v, r) ||
         v.jobs.length >= capacity(v) ||
-        !has(s, r.cost) ||
+        !canSettle(s, r.cost, 0) ||
         !spend(v, productionCost(v, r), now)
       )
         return;
@@ -413,16 +482,16 @@ function createEconomy(crops) {
     if (action === 'take') {
       const i = v.jobs.findIndex((j) => j.id === ref && j.key === key && j.end <= now);
       if (i < 0) return;
-      v.jobs.splice(i, 1);
-      const where = change(s, key, 1);
+      const where = change(s,key,1);
+      if (!where) return;
+      v.jobs.splice(i,1);
       v.skills[recipes[key].skill] += 15;
       s.itemsCrafted++;
       return item.name + ' added to your ' + where + ' · +15 skill XP';
     }
     if (action === 'story' && Object.hasOwn(stories, key) && ref === v.story[key]) {
       const row = stories[key][ref];
-      if (!storyReady(s, row)) return;
-      trade(s, row[2], row[3]);
+      if (!storyReady(s,row) || !validEnergy(v) || !trade(s,row[2],row[3])) return;
       v.story[key]++;
       v.rep++;
       if (key === 'pip' && ref === 2) v.energy += 20;
@@ -508,6 +577,7 @@ function createEconomy(crops) {
   return {
     grow,
     schedule,
+    canWater, water, ripensAt,
     productionCost,
     size,
     slots,
@@ -526,6 +596,7 @@ function createEconomy(crops) {
     stock,
     has,
     change,
+    canCreditWorld, creditWorld, plant, canSpend, trade,
     season,
     cellarLabel,
     commission,

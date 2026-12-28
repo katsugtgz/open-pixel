@@ -22,9 +22,43 @@ session(async({act,shot,page})=>{
   assert.equal(s.field[20].cropType,'carrot');
   assert.equal(s.gold,154);
   await key('3');
-  await hit('plot:20');
+  const first=await hit('plot:20');
+  // Record presence and overlap during the clicks: the toast can expire
+  // while a slower runner waits for idle and snapshots the scene.
+  await page.evaluate(() => {
+    const container = document.getElementById('toastContainer');
+    const matches = el => el.nodeType === Node.ELEMENT_NODE
+      && el.querySelector('span')?.textContent === 'Already watered. Explore while it grows.';
+    let live = Array.from(container.children).filter(matches).length;
+    let peak = live;
+    const record = records => {
+      for (const {addedNodes, removedNodes} of records) {
+        live -= Array.from(removedNodes).filter(matches).length;
+        live += Array.from(addedNodes).filter(matches).length;
+        peak = Math.max(peak, live);
+      }
+    };
+    const witness = new MutationObserver(record);
+    witness.observe(container, {childList:true});
+    window.__readWaterToastPeak = () => {
+      record(witness.takeRecords());
+      witness.disconnect();
+      delete window.__readWaterToastPeak;
+      return peak;
+    };
+  });
   s=await hit('plot:20');
-  assert.equal(s.field[20].status,'ripe');
+  assert.equal(s.field[20].status,'planted','second pour must leave an exploration window');
+  assert.deepEqual(s.field[20],first.field[20],'second pour must not change the deadline or stage');
+  assert.equal(s.village.skills.farm,first.village.skills.farm,'no XP for a wet bed');
+  assert.equal(s.xp,first.xp);
+  s=await act(['burst',['plot:20','plot:20','plot:20','plot:20']]);
+  assert.equal(await page.evaluate(() => window.__readWaterToastPeak()), 1,
+    'One repeated-watering toast must appear; duplicate toasts must not stack');
+  assert.deepEqual(s.field[20],first.field[20]);
+  assert.equal(s.village.skills.farm,first.village.skills.farm);
+  assert.equal(s.xp,first.xp);
+  await act(['wait-ripe',20]);
   await key('4');
   s=await hit('plot:20');
   assert.equal(s.gold,154);
@@ -51,6 +85,8 @@ session(async({act,shot,page})=>{
   await key('1');
   await hit('plot:21');
   s=await hit('plot:22');
+  assert.equal(s.field[22].status,'planted');
+  s=await act(['wait-ripe',22]);
   assert.equal(s.village.bag.blueberry,1);
   await key('v');
   await click('[data-page=orders]');
@@ -79,8 +115,10 @@ session(async({act,shot,page})=>{
   assert.equal(s.trees[1],0);
   assert.equal(s.rocks[0],0);
   s=await click('#btnNextDay');
-  assert.equal(s.trees[1],3);
-  assert.equal(s.rocks[0],2);
+  assert.equal(s.trees[1],0);
+  assert.equal(s.rocks[0],0);
+  await page.evaluate(()=>{const real=Date.now.bind(Date);Date.now=()=>real()+91000;});
+  await page.waitForFunction(()=>choppableTrees[1].hp===3 && oreNodes[0].hp===2);
   await key('j');
   await click('[data-qc-tab=craft]');
   await click('#qcPane_craft button');

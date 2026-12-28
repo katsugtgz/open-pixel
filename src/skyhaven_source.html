@@ -142,6 +142,21 @@
   <div id="flightModal" class="fixed inset-0 hidden" role="dialog" aria-label="Skywhale flight">
     <span id="flightName"></span><button id="landNow" class="marketAction">Land now</button>
   </div>
+  <dialog id="npcDialogueModal" class="hidden" aria-labelledby="npcDialogueName" aria-describedby="npcDialogueHelp">
+    <section id="npcDialogueBox">
+      <header>
+        <img id="npcDialoguePortrait" alt="">
+        <h2 id="npcDialogueName"></h2><small id="npcDialogueRole"></small>
+        <button type="button" id="npcDialogueClose" aria-label="End conversation">×</button>
+      </header>
+      <p id="npcDialogueLine" aria-hidden="true"></p>
+      <span id="npcDialogueAnnouncement" class="sr-only" aria-live="polite" aria-atomic="true"></span>
+      <footer>
+        <span id="npcDialogueHelp">Click to continue <span aria-hidden="true">·</span> <span id="npcDialogueCount"></span></span>
+        <button type="button" id="npcDialogueNext" autofocus>Next</button>
+      </footer>
+    </section>
+  </dialog>
   <div id="villageModal" class="fixed inset-0 z-50 hidden items-center justify-center" role="dialog" aria-modal="true" aria-label="Lantern Market">
     <div id="marketBook">
       <div id="marketHeader">
@@ -157,10 +172,11 @@
   </div>
   <!-- 3D Three.js Viewport -->
   <div id="viewportContainer" class="relative w-full h-full overflow-hidden">
-    <canvas id="webglCanvas"></canvas>
+    <canvas id="webglCanvas" tabindex="-1"></canvas>
     <canvas id="remotionOverlayCanvas" class="absolute inset-0 w-full h-full hidden"></canvas>
   </div>
 
+  <div id="resourceFocus" hidden><strong id="resourceName"></strong><span id="resourcePips" aria-hidden="true"></span><span id="resourceDetails"></span><progress id="resourceProgress" max="1" value="0" aria-label="Gathering progress" hidden></progress></div>
   <button id="btnExitZen" class="hidden fixed top-3 right-3 z-50" title="Show controls (H)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0"/></svg> Show HUD</button>
   <div id="hudTopContainer" class="fixed inset-x-0 top-0 z-20 flex flex-col pointer-events-none">
     <header>
@@ -217,7 +233,8 @@
           <button type="button" data-cam="mountain" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">▲ Mountain</button>
           <button type="button" data-cam="uppersky" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">✦ Upper Sky</button>
           <button type="button" data-cam="sakura" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Sakura Isle</button>
-          <button type="button" data-cam="falls" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Falls &amp; Pier</button>
+          <button type="button" data-cam="falls" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Falls &amp; Ferry Pier</button>
+          <button type="button" class="cam-preset-btn pixel-btn" data-cam="trailhead">Cloudroot lift</button>
           <button type="button" data-cam="quarry" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Starfall Quarry</button>
           <button type="button" data-cam="orchard" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Amber Orchard</button>
           <button type="button" data-cam="bay" class="cam-preset-btn pixel-btn px-2 py-0.5 text-[11px] font-bold whitespace-nowrap">Tidewatch Bay</button>
@@ -326,7 +343,7 @@
             <span class="text-[10px] font-extrabold text-amber-950 mt-0.5">Hoe</span>
           </button>
 
-          <button type="button" data-tool="water" data-cat="tools" class="tool-btn pixel-btn px-2 py-1 flex flex-col items-center min-w-[54px] relative" title="Water soil &amp; advance crop growth stage">
+          <button type="button" data-tool="water" data-cat="tools" class="tool-btn pixel-btn px-2 py-1 flex flex-col items-center min-w-[54px] relative" title="Water dry soil once; pin the harvest clock while you explore">
             <span class="absolute top-0.5 left-1 text-[9px] font-bold text-amber-800">3</span>
             <img src="../assets/sprites/ico_watercan.png" alt="Water" class="w-6 h-6 pixel-img" />
             <span class="text-[10px] font-extrabold text-amber-950 mt-0.5">Water</span>
@@ -397,7 +414,7 @@
   </nav>
 
   <!-- COZY 4-TAB IN-GAME PAUSE & NAVIGATION MENU (☰ Menu / Esc) -->
-  <div id="gameMenuModal" class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs hidden items-center justify-center p-2.5 sm:p-4">
+  <div id="gameMenuModal" role="dialog" aria-modal="true" aria-label="Skyhaven menu" class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs hidden items-center justify-center p-2.5 sm:p-4">
     <div class="pixel-card max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
       <!-- Top Title Bar -->
       <div class="px-4 py-2.5 bg-amber-100/90 border-b-2 border-amber-900/25 flex items-center justify-between">
@@ -1095,6 +1112,15 @@
     // 1.  PIXEL ART SPRITES REGISTRY
     // =========================================================================
     const ASSETS = {
+      "cloudroot-log-buck": "../assets/sprites/cloudroot-log-buck.png",
+      "cloudroot-fern-stump": "../assets/sprites/cloudroot-fern-stump.png",
+      "cloudroot-cairn": "../assets/sprites/cloudroot-cairn.png",
+      "cloudroot-clover": "../assets/sprites/cloudroot-clover.png",
+      "cloudroot-wicker": "../assets/sprites/cloudroot-wicker.png",
+      "cloudroot-stepping-stones": "../assets/sprites/cloudroot-stepping-stones.png",
+      "cloudroot-ore-cart": "../assets/sprites/cloudroot-ore-cart.png",
+      "cloudroot-tool-roll": "../assets/sprites/cloudroot-tool-roll.png",
+      "cloudroot-talus": "../assets/sprites/cloudroot-talus.png",
       flintIdle: "../assets/sprites/flintIdle.png",
       flintWork: "../assets/sprites/flintWork.png",
       coals: "../assets/sprites/coals.png",
@@ -1443,6 +1469,7 @@
       if (!ctx) return;
       const now = ctx.currentTime;
       const audible = state.soundOn && !document.hidden;
+      if (!audible) npcSpeech.stop();
       foleyMaster.gain.setTargetAtTime(audible ? 1 : 0, now, 0.008);
       if (!state.soundOn && musicTimer !== null) {
         clearInterval(musicTimer);
@@ -1508,6 +1535,20 @@
       if (type === "trade") {
         mode(1710,.044,.12); mode(2320,.032,.15,.06);
         scatter(4,0,.12,3400,.026);
+        return;
+      }
+      if (type === "eat" || type === "drink") {
+        // Contact first, then one quiet recovery tone. Keep the same shared
+        // mix and mute controls; these are not trade jingles or animal cues.
+        if (type === "drink") {
+          grit(890, 0.18, 0.106, 0, 355, 0.85);
+          grit(440, 0.13, 0.079, 0.085, 240, 1.1);
+        } else {
+          grit(1800, 0.21, 0.057, 0, 710, 1.15);
+          grit(490, 0.15, 0.079, 0.011, 270, 0.75);
+          grit(1130, 0.15, 0.074, 0.082, 410, 1.0);
+        }
+        playToneTransient(ctx, t + 0.155, 0.126, "sine", 278, 359, 0.043);
         return;
       }
       if (type === "kitchen") {
@@ -2065,6 +2106,35 @@
       return tex;
     }
 
+    // Keep the actual seed sack, replacing only its generic printed stamp.
+    // Crop emblems are the project's existing raster art, cached at the sack's
+    // native resolution so the whole game remains self-contained and pixel-crisp.
+    const seedSackTextures = new Map();
+    function seedSackArt(cropKey) {
+      const sack = SPRITE_TEX.seed;
+      if (!Object.hasOwn(CROPS, cropKey)) return sack;
+      const cached = seedSackTextures.get(cropKey);
+      if (cached) return cached;
+      const base = sack?.image, emblem = SPRITE_TEX[cropKey]?.image;
+      if (!base?.width || !emblem?.width) return sack;
+      const texture = makePixelTexture(ctx => {
+        ctx.drawImage(base, 0, 0, 64, 64);
+        ctx.globalCompositeOperation = "source-atop";
+        // A stepped-edge sewn tag covers the generic seedling stamp, not the
+        // sack's transparent outline, tied top, or shaded cloth sides.
+        ctx.fillStyle = "#87623b";
+        ctx.fillRect(17, 30, 30, 23);
+        ctx.fillRect(19, 28, 26, 27);
+        ctx.fillStyle = "#f4dc9c";
+        ctx.fillRect(18, 31, 28, 21);
+        ctx.fillRect(20, 29, 24, 25);
+        ctx.drawImage(emblem, 21, 30, 22, 22);
+      }, 64);
+      texture.name = 'seed-sack:' + cropKey;
+      seedSackTextures.set(cropKey, texture);
+      return texture;
+    }
+
     function initTextures() {
       PIXEL_TEX.grass = makePixelTexture((ctx, s) => {
         ctx.fillStyle = "#75ad4f";
@@ -2364,6 +2434,7 @@
     };
 
     const CAM_PRESETS = {
+      trailhead:{azimuth:-1.25,polar:.92,distance:11.9,targetX:-9.35,targetY:.85,targetZ:2.7},
       quarry: { azimuth: .29, polar: .89, distance: 21, targetX: -16, targetY: 1.4, targetZ: -14 },
       orchard: { azimuth: -.35, polar: .86, distance: 21, targetX: 22, targetY: 1, targetZ: 0 },
       bay: { azimuth: .32, polar: .91, distance: 21, targetX: 22, targetY: 1.5, targetZ: 17 },
@@ -3528,6 +3599,7 @@
             node.badge = bSpr;
           }
           hit.userData = { kind: "node", node };
+          node.hitbox = hit;
           built.group.add(hit);
           interactables.push(hit);
           worldNodes.push(node);
@@ -3545,7 +3617,7 @@
       addWorldProp("barrel", -2.5, -4.4, 0.95, 0.95);
       addWorldProp("sakura", 4.7, -2.1, 1.15, 1.15);
 
-      // 2 Honey Beehives on Cottage Terrace (Collectable Golden Honey every day!)
+      // Two beehives on the cottage terrace with a real-time refill.
       addWorldProp("beehive", 8.8, -2.2, 1.2, 1.2, { type: "beehive", label: "Apiary Beehive", reward: 40, ready: true, badgeTex: "honey" });
       addWorldProp("beehive", 8.8, -3.6, 1.2, 1.2, { type: "beehive", label: "Royal Beehive", reward: 40, ready: true, badgeTex: "honey" });
 
@@ -3553,6 +3625,11 @@
       addWorldProp("mushroom", -15.2, -2.2, 1.05, 1.05, { type: "mushroom", label: "Crystal Mushroom", reward: 35, ready: true });
       addWorldProp("mushroom", -16.6, 0.3, 1.05, 1.05, { type: "mushroom", label: "Crystal Mushroom", reward: 35, ready: true });
       addWorldProp("mushroom", -14.5, 0.9, 0.95, 0.95, { type: "mushroom", label: "Crystal Mushroom", reward: 35, ready: true });
+
+      // A visible world route, separate from the fishing rod at the far end.
+      const ferryPost = addWorldProp("lantern", -2.04, 6.25, 1.35, 1.65,
+        {type:"ferry", label:"Free ferry · Bramblebank / Copperwick · Return home anytime"});
+      journey.sign(ferryPost.group);
 
       // Cozy Campfire, Daily Treasure Chest & South Fishing Pier Spot
       addWorldProp("campfire", 3.6, 1.4, 1.25, 1.25, { type: "campfire", label: "Cozy Stone Campfire", ready: true });
@@ -3583,9 +3660,11 @@
           x: ox,
           z: oz,
           hp: 2,
+          maxHp: 2,
           mined: false,
           group: built.group,
           sprite: built.sprite,
+          resourceArt: { map: built.mat.map, x: 1.18, y: 1.18 },
           hitbox: hit,
           isCustom,
           customId
@@ -3619,6 +3698,7 @@
         const built = addWorldProp(spec.tex, px, pz, spec.sz, spec.sz, spec.info ? { ...spec.info } : { type: "decor", label: prefabId });
         const lastHit = interactables[interactables.length - 1];
         lastHit.userData.customId = customId;
+        if (isResource(lastHit.userData.node)) lastHit.userData.node.customId = customId;
         spawnedCustomGroups.push({ id: customId, group: built.group, hit: lastHit });
         return built;
       };
@@ -3643,6 +3723,7 @@
       farmerObj.group = farmerBuilt.group;
       farmerObj.sprite = farmerBuilt.sprite;
       farmerObj.spriteMat = farmerBuilt.mat;
+      fitQuarryActorDepth(farmerBuilt.mat,farmerBuilt.sprite);
 
       // Articulated 3D Held-Tool Swing Sprite + Impact Slash Crescent attached to Farmer!
       const toolMat = new THREE.SpriteMaterial({ map: SPRITE_TEX.axe, transparent: true, alphaTest: 0.08 });
@@ -3656,7 +3737,8 @@
       farmerObj.toolMat = toolMat;
 
       const slashGeo = new THREE.RingGeometry(0.42, 0.78, 14, 1, -0.4, 2.2);
-      const slashMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+      // A zero-opacity slash must never mask the first wind-up by writing depth.
+      const slashMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false });
       const slashMesh = new THREE.Mesh(slashGeo, slashMat);
       slashMesh.position.set(0.55, 0.78, 0.2);
       farmerBuilt.group.add(slashMesh);
@@ -3866,9 +3948,9 @@
       });
     }
 
-    function showToast(msg, iconKey = "sprout") {
+    function showToast(msg, iconKey = "sprout", uniqueWhileVisible = false) {
       const container = document.getElementById("toastContainer");
-      if (!container) return;
+      if (!container || (uniqueWhileVisible && Array.from(container.children).some(el => el.textContent === msg))) return;
       // Cap stacked toasts at 3 so rapid stress actions never flood screen
       while (container.children.length >= 3) {
         container.firstChild.remove();
@@ -3894,6 +3976,11 @@
       });
     }
 
+    function nextComboReward() {
+      const n = state.comboCount + 1;
+      return n >= 3 ? Math.min(15,n * 2) : 0;
+    }
+
     function registerCombo() {
       state.comboCount += 1;
       state.comboTimer = 2.8;
@@ -3902,7 +3989,6 @@
         badge.textContent = `COMBO x${state.comboCount}!`;
         badge.classList.remove("hidden");
       }
-      return state.comboCount >= 3 ? Math.min(15, state.comboCount * 2) : 0;
     }
 
     function addCozyXp(amount) {
@@ -3910,8 +3996,8 @@
       while (state.cozyXp >= 100) {
         state.cozyXp -= 100;
         state.cozyLevel += 1;
-        state.gold += 35;
-        showToast(`Cozy Level Up! Lv.${state.cozyLevel} ♥ (+35G)`, "heart");
+        const credited = economy.creditWorld(state,{gold:35});
+        showToast(`Cozy Level Up! Lv.${state.cozyLevel} ♥${credited ? " (+35G)" : ""}`, "heart");
       }
       updateHud();
     }
@@ -4180,7 +4266,34 @@
     }
 
     let queuedWalk = null;
-    function swingFarmerTool(toolTexKey, targetX, targetZ, slashColorHex, mode, onImpact) {
+    let renderedStrike = null;
+    // Heavy resource strikes have to paint their key poses before advancing.
+    // A slow WebGL frame must not spend all the swing time on the GSAP clock
+    // and hide the tool before its wind-up/contact/follow-through is drawn.
+    function stepRenderedStrike() {
+      const strike = renderedStrike;
+      if (!strike) return;
+      const now = performance.now();
+      const stop = strike.stops[strike.index];
+      strike.clock.time = Math.min(stop, strike.clock.time + Math.max(0, (now - strike.last) / 1000));
+      strike.last = now;
+      strike.pose();
+      strike.reached = strike.clock.time === stop;
+    }
+    function completeRenderedStrikeDraw() {
+      const strike = renderedStrike;
+      if (!strike?.reached) return;
+      strike.reached = false;
+      strike.index++;
+      // stepRenderedStrike already discards elapsed overshoot at each stop.
+      // Do not restart the clock after the draw: that would needlessly hold
+      // the same key pose again on expensive render frames.
+      if (strike.index === strike.stops.length) {
+        renderedStrike = null;
+        finishFarmerAction();
+      }
+    }
+    function swingFarmerTool(toolTexKey, targetX, targetZ, slashColorHex, mode, onImpact, seedCrop) {
       const f = farmerObj;
       const tool = f.toolSprite;
       const material = f.toolMat;
@@ -4204,10 +4317,12 @@
       tool.visible = true;
       tool.renderOrder = 2;
       material.depthWrite = false;
-      material.map = orientedArt(toolTexKey, pour ? dir > 0 : dir < 0);
-      const arm = toolArm(f);
+      material.map = toolTexKey === "seed" ? seedSackArt(seedCrop) : orientedArt(toolTexKey, pour ? dir > 0 : dir < 0);
+      const twoHands = isAxe ? axeGripRig(f) : null;
+      const arm = twoHands ? null : toolArm(f);
       if (arm) arm.visible = true;
-      f.spriteMat.map = arm ? orientedArt("farmerTorso", dir < 0) : SPRITE_TEX.farmerIdle;
+      f.spriteMat.map = twoHands ? orientedArt("farmerAxeTorso", dir < 0)
+        : arm ? orientedArt("farmerTorso", dir < 0) : SPRITE_TEX.farmerIdle;
       const clock = { time: 0 };
       let struck = false, swung = false;
       const clamp = x => Math.min(1, Math.max(0, x));
@@ -4218,6 +4333,7 @@
       // One clock coordinates body weight, handle pivot, contact, sound and recovery.
       function pose() {
         const t = clock.time;
+        if (toolTexKey === "seed" && material.map === SPRITE_TEX.seed) material.map = seedSackArt(seedCrop);
         const lift = Math.sin(clamp(t / (impact * 0.56)) * Math.PI / 2);
         const strike = clamp((t / impact - 0.56) / 0.44) ** 2;
         const recovery = clamp((t - impact - (pour ? 0.27 : 0.06)) / (duration - impact - (pour ? 0.27 : 0.06)));
@@ -4239,12 +4355,15 @@
         const hand = sx + length * Math.sin(turn);
         const height = sy - length * Math.cos(turn);
 
-        if (arm) {
-          anchor(arm, sx, sy, 0.045);
-          arm.material.rotation = turn;
-          arm.scale.set(0.14, length * 1.17, 1);
+        if (twoHands) poseAxeGrip(twoHands, tool, anchor, dir, lean, bend, wind, drive);
+        else {
+          if (arm) {
+            anchor(arm, sx, sy, 0.045);
+            arm.material.rotation = turn;
+            arm.scale.set(0.14, length * 1.17, 1);
+          }
+          anchor(tool, hand, height, 0.035);
         }
-        anchor(tool, hand, height, 0.035);
         if (!swung && heavy && t >= impact * 0.56) {
           swung = true;
           playSfx("swing");
@@ -4267,16 +4386,24 @@
         onImpact?.();
       }
       pose();
-      gsap.to(clock, {
-        time: duration, duration, ease: "none", onUpdate: pose,
-        onComplete: finishFarmerAction
-      });
+      if (isAxe || pick) {
+        // Peak wind-up, exact contact, visible recovery, then settle. Keep the
+        // existing timings and rig; only the renderer can advance past a pose.
+        renderedStrike = {clock, pose, stops: [impact * 0.56, impact, impact + 0.20, duration],
+          index: 0, last: performance.now(), reached: false};
+      } else {
+        gsap.to(clock, {
+          time: duration, duration, ease: "none", onUpdate: pose,
+          onComplete: finishFarmerAction
+        });
+      }
     }
 
     function finishFarmerAction() {
       const f = farmerObj;
       f.toolSprite.visible = false;
       if (f.arm) f.arm.visible = false;
+      hideAxeGrip(f.axeGrip);
       f.acting = false;
       f.spriteMat.rotation = 0;
       f.spriteMat.map = SPRITE_TEX.farmerIdle;
@@ -4375,11 +4502,11 @@
 
     // Work beside the resource in camera space so its canopy cannot hide the swing.
     // Prefer the nearer side and stay on the same terrace whenever possible.
-    function approachResource(target, reach, onArrive) {
+    function approachResource(target, reach, onArrive, preferredSide=0) {
       const {x, z} = target;
       const c = Math.cos(camState.azimuth), s = Math.sin(camState.azimuth);
       const right = (farmerObj.x - x) * c - (farmerObj.z - z) * s;
-      const nearSide = right > 0 ? 1 : -1;
+      const nearSide = preferredSide || (right > 0 ? 1 : -1);
       for (const side of [nearSide, -nearSide]) {
         const tx = x + c * reach * side + s * 0.28;
         const tz = z - s * reach * side + c * 0.28;
@@ -4393,19 +4520,19 @@
 
     function interactWithTree(tree, screenX, screenY) {
       ensureAudio();
-      if (tree.felled) {
-        playSfx("hoe");
-        gsap.fromTo(tree.stumpGroup.scale, { x: 1.18, y: 0.82 }, { x: 1, y: 1, duration: 0.25, ease: "back.out(2)" });
-        showToast("Cut tree stump — saplings regrow fresh timber tomorrow ☀!", "stump");
-        return;
-      }
+      focusResource(tree);
+      if (tree.felled || !resourceToolReady(tree)) return;
       approachResource(tree, 1.16, () => {
-        if (tree.felled || !tree.root.parent) return;
+        if (tree.felled || !tree.root.parent || !resourceToolReady(tree)) return;
         swingFarmerTool("axe", tree.x, tree.z, 0xfef08a, "cleave", () => {
-          if (tree.felled || !tree.root.parent) return;
-          if(!work(3,"wood",5)) return;
+          if (tree.felled || !tree.root.parent || !resourceToolReady(tree)) return;
+          const accepted = tree.hp === 1
+            ? workForReward(3,"wood",5,{gold:15,item:"wood",quantity:3})
+            : work(3,"wood",5);
+          if(!accepted) return;
           playSfx("chop");
           tree.hp -= 1;
+          focusResource(tree);
           tree.crownGroup.userData.struck = true;
           const ty = getTerrainHeight(tree.x, tree.z);
           const away = tree.x >= farmerObj.x ? 1 : -1;
@@ -4429,14 +4556,12 @@
               { x: 1.12, y: 0.90, z: 1.12 },
               { x: 1, y: 1, z: 1, duration: 0.3 }
             );
-            spawnFloatingWorldText(`CHOP! (${3 - tree.hp}/3)`, tree.x, ty + 1.9, tree.z, "#fde047");
           } else {
             // Realistic Two-Stage Timber Fall: Slow creaking tip -> accelerating crash + bouncing 3D Logs!
-            tree.felled = true;
+            startResourceCooldown(tree,{falling:true});
             tree.crownGroup.userData.lean = 0;
             const finishFall = () => { tree.crownGroup.userData.struck = false; };
             playSfx("tree_fall");
-            tree.stumpGroup.visible = true;
             gsap.to(tree.crownGroup.rotation, {
               onInterrupt: finishFall,
               z: -away * 0.38,
@@ -4461,8 +4586,6 @@
               }
             });
 
-            state.wood += 3;
-            state.gold += 15;
             state.treesChopped += 1;
             state.village.feats.chop++;
             // 3 physical 3D Oak Wood Logs pop out & bounce on the grass!
@@ -4480,14 +4603,20 @@
 
     function interactWithOre(ore, screenX, screenY) {
       ensureAudio();
-      if (ore.mined) return;
+      focusResource(ore);
+      if (ore.mined || !resourceToolReady(ore)) return;
       approachResource(ore, 0.95, () => {
-        if (ore.mined || !ore.group.parent) return;
+        if (ore.mined || !ore.group.parent || !resourceToolReady(ore)) return;
         swingFarmerTool("pickaxe", ore.x, ore.z, 0x38bdf8, "cleave", () => {
-          if (ore.mined || !ore.group.parent) return;
-          if(!work(state.village.story.flint>=2?2:4,"ore",8)) return;
+          if (ore.mined || !ore.group.parent || !resourceToolReady(ore)) return;
+          const cost = state.village.story.flint>=2?2:4;
+          const accepted = ore.hp === 1
+            ? workForReward(cost,"ore",8,{gold:25,item:"ore",quantity:2})
+            : work(cost,"ore",8);
+          if(!accepted) return;
           playSfx("mine");
           ore.hp -= 1;
+          focusResource(ore);
           const oy = getTerrainHeight(ore.x, ore.z);
           triggerCameraImpulse(0.14);
           // Bright cyan crystal sparks + grey stone chips!
@@ -4503,18 +4632,12 @@
               { x: 1.06, y: 0.98, duration: 0.34, ease: "elastic.out(1.3, 0.35)" }
             );
             ore.sprite.material.rotation = 0.14;
-            spawnFloatingWorldText("CLANG! Cracked (1/2)", ore.x, oy + 1.45, ore.z, "#7dd3fc");
           } else {
-            ore.mined = true;
-            ore.sprite.material.rotation = 0;
-            ore.sprite.scale.set(1.18, 1.18, 1);
-            ore.group.visible = false;
+            startResourceCooldown(ore);
             playSfx("ore_break");
             triggerCameraImpulse(0.18);
             spawnPooledBurst(ore.x, oy + 0.6, ore.z, 0x7dd3fc, 16);
 
-            state.ore += 2;
-            state.gold += 25;
             state.oresMined += 1;
             state.village.feats.mine++;
             // Physical bouncing Crystal Ore & Coin pickups!
@@ -4533,7 +4656,9 @@
     // Multi-waypoint terrain-clamped farmer walking!
     let walkQueueId = 0;
     let keyboardWalking = false;
+    let clickWalkLeg = null;
     function endStride() {
+      clickWalkLeg = null;
       const f = farmerObj;
       f.walking = keyboardWalking = false;
       f.hop = f.stepDistAcc = 0;
@@ -4554,15 +4679,13 @@
       f.lastStepX = f.x;
       f.lastStepZ = f.z;
       const previous = Math.floor(f.stepDistAcc);
+      // Sweep the feet through the stride, not the entire character into the air.
       f.stepDistAcc += distance / length;
-      const phase = f.stepDistAcc * Math.PI;
-      f.hop = Math.abs(Math.sin(phase)) * 0.135;
-      f.spriteMat.rotation = Math.sin(phase) * 0.095;
-      f.spriteMat.map = orientedArt("farmerWalk", f.facing < 0);
-      f.sprite.scale.set(1.36, 1.30 + f.hop * 0.6, 1);
-      // Keep the shadow grounded as the feet lift.
+      f.spriteMat.rotation = 0;
+      f.spriteMat.map = farmerStride.imageAt(f.stepDistAcc, f.facing < 0);
+      f.sprite.position.y = 0.02;
+      f.sprite.scale.set(1.36, 1.36, 1);
       placeFootGroup(f.group, f.x, f.z);
-      f.sprite.position.y = 0.02 + f.hop;
       if (Math.floor(f.stepDistAcc) !== previous) {
         playSfx("footstep");
         spawnPooledBurst(f.x, getTerrainHeight(f.x, f.z) + 0.08, f.z, 0xfef3c7, 2);
@@ -4571,6 +4694,7 @@
 
     function walkFarmerSmart(tx, tz, actionSpriteKey, onArrive, instant = false) {
       const f = farmerObj;
+      if(handGather && !handGather.routing)cancelHandGather();
       // Finish the active impact exactly once; keep only the most recent follow-up.
       if (f.acting) {
         queuedWalk = [tx, tz, actionSpriteKey, onArrive, instant];
@@ -4607,30 +4731,44 @@
         const wp = waypoints[index];
         const dist = Math.hypot(wp.x - f.x, wp.z - f.z);
         if (dist < 0.01) { runNextLeg(index + 1); return; }
-        gsap.to(f, {
-          x: wp.x, z: wp.z,
-          duration: dist / 7.8,
-          ease: "none",
-          onUpdate: () => advanceStride(1.10),
-          onComplete: () => runNextLeg(index + 1)
-        });
+        clickWalkLeg = {id:myId, x:wp.x, z:wp.z, next:()=>runNextLeg(index + 1)};
       }
       runNextLeg(0);
     }
 
-    function triggerSprinklerPulse(centerPlot) {
-      plots.forEach((p) => {
-        if (Math.abs(p.row - centerPlot.row) <= 1 && Math.abs(p.col - centerPlot.col) <= 1 && !p.hasSprinkler) {
-          if (p.status === "untilled") p.status = "tilled";
-          p.watered = true;
-          if (p.status === "planted") {
-            p.stage += 1;
-            const maxSt = CROPS[p.cropType]?.stages || 2;
-            if (p.stage >= maxSt) p.status = "ripe";
-          }
-          refreshPlotVisual(p, true);
+    // Match keyboard movement's capped simulation delta. A slow or stalled
+    // renderer must not consume a whole walk before showing its footfalls.
+    function tickClickWalk(dt) {
+      const f=farmerObj;
+      let budget=7.8*dt;
+      while(clickWalkLeg && budget>0){
+        const leg=clickWalkLeg;
+        if(leg.id!==walkQueueId || !f.walking || keyboardWalking){clickWalkLeg=null;return;}
+        const dx=leg.x-f.x,dz=leg.z-f.z,dist=Math.hypot(dx,dz);
+        if(dist>budget){
+          f.x+=dx*budget/dist;f.z+=dz*budget/dist;
+          advanceStride(1.10);
+          return;
         }
-      });
+        f.x=leg.x;f.z=leg.z;
+        advanceStride(1.10);
+        budget-=dist;
+        clickWalkLeg=null;
+        leg.next();
+        if(leg.id!==walkQueueId)return;
+      }
+    }
+
+    function sprinklerTargets(center) {
+      return plots.filter(p => !p.hasSprinkler && Math.abs(p.row-center.row)<=1 && Math.abs(p.col-center.col)<=1 &&
+        (p.status === "untilled" || economy.canWater(p)));
+    }
+    function triggerSprinklerPulse(centerPlot, targets = sprinklerTargets(centerPlot)) {
+      for (const p of targets) {
+        if (p.status === "untilled") p.status = "tilled";
+        economy.water(p, Date.now());
+        refreshPlotVisual(p, true);
+      }
       spawnPooledBurst(centerPlot.x, 0.9, centerPlot.z, 0x38bdf8, 10);
     }
 
@@ -4654,8 +4792,13 @@
       ensureAudio();
 
       if (plot.hasSprinkler && tool !== "hoe") {
+        const dry = sprinklerTargets(plot);
+        if (!dry.length) {
+          if (!isBrushDrag) showToast("No dry beds in range.", "watercan", true);
+          return;
+        }
         if(!work(2,"farm")) return;
-        triggerSprinklerPulse(plot);
+        triggerSprinklerPulse(plot, dry);
         updateHud();
         playSfx("water");
         if (!isBrushDrag) showToast("Sprinkler pulsed 3×3 plots with fresh sky water! 💦", "sprinkler");
@@ -4669,16 +4812,20 @@
         else if (plot.status === "ripe") tool = "harvest";
       }
 
+      if (tool === "water" && !economy.canWater(plot)) {
+        if (!isBrushDrag && plot.status === "planted" && plot.watered)
+          showToast("Already watered. Explore while it grows.", "watercan", true);
+        return;
+      }
       const executeMutation = () => {
         if (plot.hasSprinkler && tool !== "hoe") return;
         if (tool === "sprinkler") {
           if (plot.hasSprinkler) return;
           if (plot.cropType) { showToast("Choose an empty plot first.", "sprinkler"); return; }
-          if (state.gold < 60) {
+          if (!economy.trade(state,{},-60)) {
             if (!isBrushDrag) showToast("Need 60G for an Auto-Sprinkler!", "coin");
             return;
           }
-          state.gold -= 60;
           plot.hasSprinkler = true;
           plot.status = "tilled";
           plot.cropType = null;
@@ -4689,8 +4836,8 @@
           addCozyXp(25, "Awesome! Sprinklers auto-water 3×3 neighbors every morning.");
         } else if (tool === "hoe") {
           if (plot.hasSprinkler) {
+            if (!economy.creditWorld(state,{gold:30})) return;
             plot.hasSprinkler = false;
-            state.gold += 30;
             refreshPlotVisual(plot, true);
             showToast("Removed Sprinkler (+30G refund)", "hoe");
             updateHud();
@@ -4714,8 +4861,7 @@
             if (!isBrushDrag) showToast(`Not enough gold (${info.cost}G)! Sell goods at the Village.`, "coin");
             return;
           }
-          if(!work(2,"farm",2)) return;
-          economy.command(state, "sow", cropKey, state.day);
+          if(!plantWithWork(cropKey)) return;
           plot.status = "planted";
           plot.cropType = cropKey;
           plot.stage = 0;
@@ -4732,16 +4878,9 @@
           spawnFloatingWorldText(packed ? "−1 seed" : `-${info.cost}G`, plot.x, 1.2, plot.z, "#fcd34d");
           addCozyXp(10, "Water your sprouts or click ☀️ Next Day!");
         } else if (tool === "water") {
-          if (plot.status === "untilled" || plot.status === "ripe" || (plot.status==="tilled" && plot.watered)) return;
-          if(!work(1,"farm",1)) return;
-          plot.watered = true;
-          if (plot.status === "planted") {
-            plot.stage += 1;
-            const needed = CROPS[plot.cropType]?.stages || 2;
-            if (plot.stage >= needed) {
-              plot.status = "ripe";
-            }
-          }
+          // Recheck at impact: rain or an invited helper can water during the approach.
+          if (!economy.canWater(plot) || !work(1,"farm",1)) return;
+          economy.water(plot, Date.now());
           refreshPlotVisual(plot, true);
           spawnPooledBurst(plot.x, 0.82, plot.z, 0x38bdf8, 7);
           playSfx("water");
@@ -4749,10 +4888,10 @@
         } else if (tool === "harvest") {
           if (plot.status !== "ripe") return;
           const info = CROPS[plot.cropType] || CROPS.wheat;
-          if(!work(1,"farm",6)) return;
-          const count=storeCrop(plot);
-          const comboBonus = registerCombo();
-          state.gold += comboBonus;
+          const comboBonus=nextComboReward();
+          const count=storeCrop(plot,comboBonus);
+          if(!count) return;
+          registerCombo();
           if (!isBrushDrag) spawnPhysicalWorldDrop(plot.cropType, plot.x, 0.85, plot.z, "harvestHudBox", 0);
           state.harvested += 1;
 
@@ -4794,7 +4933,7 @@
           } else if (tool === "water") {
             swingFarmerTool("watercan", plot.x, plot.z, 0x38bdf8, "pour", executeMutation);
           } else if (tool.startsWith("seed_")) {
-            swingFarmerTool("seed", plot.x, plot.z, 0x4ade80, "toss", executeMutation);
+            swingFarmerTool("seed", plot.x, plot.z, 0x4ade80, "toss", executeMutation, tool.slice(5));
           } else if (tool === "harvest" && plot.status === "ripe") {
             swingFarmerTool("basket", plot.x, plot.z, 0xfacc15, "toss", executeMutation);
           } else {
@@ -4849,8 +4988,8 @@
           spawnFloatingWorldText("♥",animal.x,getTerrainHeight(animal.x,animal.z)+1.35,animal.z,"#ff9ccc");
           return;
         }
+        if (!economy.creditWorld(state,{gold:animal.reward})) return;
         animal.lastGift=state.day;
-        state.gold += animal.reward;
         state.animalsPetted += 1;
         spawnFloatingWorldText(`♥ +${animal.reward}G`, animal.x, getTerrainHeight(animal.x, animal.z) + 1.35, animal.z, "#f9a8d4");
         if (screenX && screenY) spawnFlyingHudIcon(ASSETS.coin, screenX, screenY, "goldHudBox");
@@ -4859,8 +4998,38 @@
       });
     }
 
+    function awardWorldForage(node, screenX, screenY) {
+      if (!node.ready || !node.group.parent) return;
+      const honey=node.type==="beehive", item=honey?"honey":"mushroom";
+      const destination=workForReward(2,"farm",3,{item,quantity:1});
+      if (!destination) return;
+      startResourceCooldown(node);
+      state.harvested += 1;
+      const y=getTerrainHeight(node.x,node.z);
+      if(honey){
+        playSfx("beehive");
+        spawnPhysicalWorldDrop("honey",node.x,y+.9,node.z,"harvestHudBox",0);
+        spawnPooledBurst(node.x,y+.9,node.z,0xfbbf24,9);
+        spawnFloatingWorldText("+1 Wild honey",node.x,y+1.4,node.z,"#fde047");
+        if(screenX && screenY)spawnFlyingHudIcon(ASSETS.honey,screenX,screenY,"harvestHudBox");
+        showToast("Wild honey added to your "+destination,"honey");
+      }else {
+        playSfx("harvest");
+        spawnPooledBurst(node.x,y+.25,node.z,0x38bdf8,10);
+        spawnFloatingWorldText("+1 Moon cap",node.x,y+.75,node.z,"#7dd3fc");
+        showToast("Moon cap added to your "+destination,"mushroom");
+      }
+      addCozyXp(honey?22:20);
+    }
+
     function interactWithNode(node, screenX, screenY) {
       ensureAudio();
+      if (isResource(node)) {
+        focusResource(node);
+        if (!node.ready) return;
+      }
+      const kind=handGatherKind(node);
+      if(kind){approachHandGather(node,kind);return;}
       if (node.type === "relic" && !node.ready) return;
       if (node.type === "fishing") {
         approachPier(node);
@@ -4872,55 +5041,31 @@
           return;
         }
         if (node.type === "villager") {
-          if (!hasDialog()) openVillage("stories",node.villagerId);
+          if (!hasDialog()) talkToNpc(node.villagerId);
           return;
         }
+        if (node.type === "reserveGate") { cloudroot.enter(node); return; }
+        if (node.type === "mineDoor") { if(!hasDialog())quarryRoom.enter(); return; }
         if (node.type === "cottage") {
           if (!hasDialog()) cottageRoom.enter();
           return;
         }
+        if (node.type === "ferry") {
+          if(!hasDialog()) journey.board();
+          return;
+        }
         if (node.type === "mailbox") {
           openVillage("orders");
-        } else if (node.type === "beehive") {
-          if (!node.ready) {
-            showToast("Bees are making fresh honey! Check back tomorrow ☀️", "beehive");
-            return;
-          }
-          if(!work(2,"farm",3)) return;
-          node.ready = false;
-          if (node.badge) node.badge.visible = false;
-          const destination=economy.change(state,"honey",1);
-          state.harvested += 1;
-          playSfx("beehive");
-          spawnPhysicalWorldDrop("honey", node.x, getTerrainHeight(node.x, node.z) + 0.9, node.z, "harvestHudBox", 0);
-          spawnPooledBurst(node.x, getTerrainHeight(node.x, node.z) + 0.9, node.z, 0xfbbf24, 9);
-          spawnFloatingWorldText("+1 Wild honey", node.x, getTerrainHeight(node.x, node.z) + 1.4, node.z, "#fde047");
-          if (screenX && screenY) spawnFlyingHudIcon(ASSETS.honey, screenX, screenY, "harvestHudBox");
-          showToast("Wild honey added to your "+destination, "honey");
-          addCozyXp(22);
-        } else if (node.type === "mushroom") {
-          if (!node.ready) {
-            showToast("Crystal spores regrow at dawn ☀️", "mushroom");
-            return;
-          }
-          if(!work(2,"farm",3)) return;
-          node.ready = false;
-          node.group.visible = false;
-          const destination=economy.change(state,"mushroom",1);
-          state.harvested += 1;
-          playSfx("harvest");
-          spawnPooledBurst(node.x, 1.0, node.z, 0x38bdf8, 10);
-          spawnFloatingWorldText("+1 Moon cap", node.x, 1.5, node.z, "#7dd3fc");
-          showToast("Moon cap added to your "+destination, "mushroom");
-          addCozyXp(20);
+        } else if (node.type === "beehive" || node.type === "mushroom") {
+          awardWorldForage(node,screenX,screenY);
         } else if (node.type === "chest") {
           if (!node.ready) {
             showToast("Daily Sky Chest refills tomorrow morning! ☀️", "chest");
             return;
           }
+          if (!economy.creditWorld(state,{gold:node.reward})) return;
           node.ready = false;
           if (node.badge) node.badge.visible = false;
-          state.gold += node.reward;
           playSfx("chest");
           gsap.fromTo(node.sprite.scale, { x: 1.35, y: 0.8 }, { x: 1.15, y: 1.15, duration: 0.35, ease: "elastic.out(1.3, 0.4)" });
           spawnPhysicalWorldDrop("coin", node.x, getTerrainHeight(node.x, node.z) + 0.8, node.z, "goldHudBox", 60);
@@ -4953,6 +5098,7 @@
     }
 
     function advanceNextDay() {
+      cancelHandGather();
       pendingPlots.length = 0;
       ensureAudio();
       state.day += 1;
@@ -4990,42 +5136,21 @@
         }
       });
 
-      // 3. Regrow Felled Timber Trees, Crystal Ore Boulders, Beehives & Mushrooms!
-      choppableTrees.forEach((tr) => {
-        if (tr.felled) {
-          tr.felled = false;
-          tr.hp = tr.maxHp;
-          tr.stumpGroup.visible = false;
-          tr.crownGroup.visible = true;
-          gsap.killTweensOf(tr.crownGroup.rotation);
-          tr.crownGroup.userData.struck = false;
-          tr.crownGroup.rotation.z = 0;
-          gsap.fromTo(tr.crownGroup.scale, { x: 0.4, y: 0.4, z: 0.4 }, { x: 1, y: 1, z: 1, duration: 0.55, ease: "back.out(2)" });
-        }
-      });
-      oreNodes.forEach((or) => {
-        if (or.mined) {
-          or.mined = false;
-          or.hp = 2;
-          or.group.visible = true;
-        }
-      });
+      brambleGarden.dawn(Date.now());
+
+      // Daily chest and island treasures stay distinct from real-time resources.
       worldNodes.forEach((nd) => {
-        if (nd.type === "beehive" || nd.type === "chest") {
-          nd.ready = true;
-          if (nd.badge) nd.badge.visible = true;
-        } else if (nd.type === "mushroom" || nd.type === "relic") {
-          nd.ready = true;
-          if (nd.badge) nd.badge.visible = true;
-          nd.group.visible = true;
-        }
+        if (nd.type !== "chest" && nd.type !== "relic") return;
+        nd.ready = true;
+        if (nd.badge) nd.badge.visible = true;
+        nd.group.visible = true;
       });
 
       gsap.fromTo(islandGroup.position, { y: -0.2 }, { y: 0, duration: 0.7, ease: "elastic.out(1, 0.5)" });
       showToast(
         maturedCount > 0
-          ? `Day ${state.day} dawned! ${maturedCount} crops matured + fresh Honey & Crystals!`
-          : `Good morning, Day ${state.day}! Honey, Chest & Crystals refreshed.`,
+          ? `Day ${state.day} dawned! ${maturedCount} crops matured.`
+          : `Good morning, Day ${state.day}! Daily chest and treasures refreshed.`,
         "sprout"
       );
       updateHud();
@@ -5753,6 +5878,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
     }
 
     function moveFarmerByKeyboard(dt) {
+      if (cloudroot.transitioning()) return;
       let mx = 0;
       let mz = 0;
       let my = 0;
@@ -5780,7 +5906,8 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
             const sinA = Math.sin(camState.azimuth);
             const wx = nmx * cosA + nmz * sinA;
             const wz = -nmx * sinA + nmz * cosA;
-            camState.targetX = Math.max(-29, Math.min(32, camState.targetX + wx * camSpd));
+            const {min,max} = cloudroot.cameraX();
+            camState.targetX = Math.max(min, Math.min(max, camState.targetX + wx * camSpd));
             camState.targetZ = Math.max(-25, Math.min(27, camState.targetZ + wz * camSpd));
           }
           if (my !== 0) {
@@ -5794,6 +5921,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       // MODE 2: DIRECT FARMER WASD WALKING (with gentle camera follow!)
       if (mx !== 0 || mz !== 0) {
         pendingPlots.length = 0;
+        if(handGather)cancelHandGather();
         if (farmerObj.acting) { queuedWalk = null; return; }
         if (!keyboardWalking) {
           walkQueueId++;
@@ -5851,16 +5979,31 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         consider(choppableTrees, interactWithTree, t => !t.felled && t.root.parent);
       if (state.selectedTool === "pickaxe" || state.selectedTool === "auto")
         consider(oreNodes, interactWithOre, o => !o.mined && o.group.parent);
-      if (!["axe", "pickaxe"].includes(state.selectedTool)) {
+      if (["axe", "pickaxe"].includes(state.selectedTool)) {
+        // A route is not a tool action. Let visible entrances compete with
+        // ready trees/ore using the same nearest-distance selection.
+        consider(worldNodes, interactWithNode, n =>
+          ["mineDoor", "ferry", "reserveGate"].includes(n.type) && n.group.parent && n.group.visible);
+      } else {
         consider(plots, applyPlotAction, () => true);
         consider(animals, interactWithAnimal, a => !a.jumping);
-        consider(worldNodes, interactWithNode, n => n.group.parent && n.group.visible && n.type !== "decor");
+        consider(worldNodes, interactWithNode, n => n.group.parent && n.group.visible && n.type !== "decor" && (!isResource(n) || n.ready));
+      }
+      // A spent node can be inspected, but must not steal the nearest ready action.
+      if (!best) {
+        if (state.selectedTool === "axe" || state.selectedTool === "auto")
+          consider(choppableTrees, interactWithTree, t => t.felled && t.root.parent);
+        if (state.selectedTool === "pickaxe" || state.selectedTool === "auto")
+          consider(oreNodes, interactWithOre, o => o.mined && o.group.parent);
+        if (!["axe", "pickaxe"].includes(state.selectedTool))
+          consider(worldNodes, interactWithNode, n => isResource(n) && !n.ready && n.group.parent);
       }
       if (best) best();
       else showToast("Move closer to a target for this tool.", "farmerWalk");
     }
 
     let nextShadowUpdate=0;
+    let nextDialogueDraw=0, dialogueWasSettled=false;
     let lastTime = performance.now();
     let remotionAcc = 0;
 
@@ -5871,7 +6014,11 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       const dt = Math.min(0.05, elapsed);
       lastTime = now;
       const tSec = now * 0.001;
+      tickResourceTimers(tSec);
+      tickHandGather(now);
+      drawResourceFeedback();
 
+      if (quarryRoom.active) { tickMarket(tSec); quarryRoom.tick(dt); return; }
       if (cottageRoom.active) {
         tickMarket(tSec);
         cottageRoom.tick(dt);
@@ -5925,6 +6072,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         islandGroup.position.y = Math.sin(tSec * 1.05) * 0.1 * state.engBobMult;
         updateEnvironmentByTime(tSec, dt);
         moveFarmerByKeyboard(dt);
+        tickClickWalk(dt);
 
         // Continuous Living Idle Breathing on Farmer (Never frozen!)
         if (!farmerObj.walking && !farmerObj.acting) {
@@ -5984,17 +6132,34 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         });
       }
 
+      let drewWorld=false;
       if (renderer && scene && camera) {
-        // Update slow foliage shadows at 15 Hz. Preserve full-rate motion on contact.
-        if (now>=nextShadowUpdate || farmerObj.acting || state.isRecording || treeGroups.some(t=>t.userData.struck)) {
-          renderer.shadowMap.needsUpdate=true;
-          nextShadowUpdate=now+1000/15;
+        cloudroot.tickLift(now);
+        // Once the NPC camera has settled, text and its voice take priority
+        // over expensive repeated backdrop draws. Fast renders remain full
+        // rate; slow frames yield a wall-clock budget to browser timers.
+        const dialogueSettled=byId('npcDialogueModal').open && !gsap.getTweensOf(camState).length;
+        if (!dialogueSettled || !dialogueWasSettled || performance.now()>=nextDialogueDraw) {
+          const drawStarted=performance.now();
+          stepRenderedStrike();
+          // Update slow foliage shadows at 15 Hz. Preserve full-rate motion on contact.
+          if (now>=nextShadowUpdate || farmerObj.acting || state.isRecording || treeGroups.some(t=>t.userData.struck)) {
+            renderer.shadowMap.needsUpdate=true;
+            nextShadowUpdate=now+1000/15;
+          }
+          renderer.render(scene, camera);
+          completeRenderedStrikeDraw();
+          drewWorld=true;
+          const drawEnded=performance.now();
+          const frameCost=Math.max(drawEnded-drawStarted,elapsed*1000);
+          nextDialogueDraw=dialogueSettled && frameCost>50
+            ? drawEnded+Math.min(750,Math.max(60,frameCost*1.5)) : 0;
         }
-        renderer.render(scene, camera);
+        dialogueWasSettled=dialogueSettled;
       }
 
       // Update lightweight Perf HUD every 0.5s when QA panel is open
-      fpsFrames++;
+      if(drewWorld)fpsFrames++;
       fpsTimer += elapsed;
       if (fpsTimer >= 0.5) {
         if (state.qaOpen && renderer) {
@@ -6248,29 +6413,68 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       });
     }
 
+    // Menu and full Market have many controls. Keep the world out of their tab sequence.
+    // NPC conversations keep their existing stop/focus behavior and are not managed here.
+    const menuFocus = new Map();
+    const menuCloseButton = {gameMenuModal:"btnCloseGameMenu",villageModal:"closeMarket"};
+    function managedMenu(m) {
+      return Boolean(menuCloseButton[m.id]) && !m.dataset.speaker;
+    }
+    function canFocusMenuItem(el) {
+      return el instanceof HTMLElement && el.isConnected && !el.matches(":disabled")
+        && !el.closest("[hidden],[inert],[aria-hidden=true]") && el.getClientRects().length > 0
+        && getComputedStyle(el).visibility === "visible";
+    }
+    function trapMenuTab(e) {
+      if(e.key!=="Tab" || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey)return;
+      const top=[...document.querySelectorAll('[id$="Modal"]:not(.hidden),#ferryBoard[open]')].at(-1);
+      if(!top || !managedMenu(top))return;
+      const items=[...top.querySelectorAll('button,input,select,textarea,summary,a[href],[tabindex],[contenteditable=true]')]
+        .filter(el=>el.tabIndex>=0 && canFocusMenuItem(el));
+      const active=document.activeElement, first=items[0], last=items.at(-1);
+      if(!first || !items.includes(active) || (e.shiftKey?active===first:active===last)){
+        e.preventDefault();
+        (e.shiftKey?last:first)?.focus({preventScroll:true});
+      }
+    }
+
     function openModal(id) {
+      cancelHandGather();
       pendingPlots.length = 0;
       const m = document.getElementById(id);
       if (!m) return;
       clearMovement();
+      const focusManaged=managedMenu(m) && m.classList.contains("hidden");
+      if(focusManaged){
+        const source=document.activeElement;
+        // A pointer or keyboard launcher remains the logical return point. World shortcuts
+        // may begin on BODY; restore the canvas rather than dropping focus into browser chrome.
+        menuFocus.set(id,source!==document.body && !m.contains(source) && canFocusMenuItem(source)?source:byId("webglCanvas"));
+      }
       m.classList.remove("hidden");
       m.classList.add("flex");
+      if(focusManaged)byId(menuCloseButton[id]).focus({preventScroll:true});
     }
 
-    function closeModal(id) {
+    function closeModal(id,fromPointer=false) {
+      if(id==="villageModal")endNpcDialogue(fromPointer);
       const m = document.getElementById(id);
       if (!m) return;
+      const returnTo=menuFocus.get(id);
+      menuFocus.delete(id);
       m.classList.add("hidden");
       m.classList.remove("flex");
+      if(returnTo)(canFocusMenuItem(returnTo)?returnTo:byId("webglCanvas")).focus({preventScroll:true});
     }
 
     function wireUiAndInput() {
+      document.addEventListener("keydown", trapMenuTab);
       window.addEventListener("resize", handleResize);
       window.addEventListener("pointerdown", (ev) => {
         initFoleyEngine();
-        if (ev.target && ev.target.closest && ev.target.closest("button")) {
-          playSfx("ui");
-        }
+        const button = ev.target?.closest?.("button");
+        // Bag food provides its own feedback only after a successful action.
+        if (button && button.dataset.action !== "eat") playSfx("ui");
       }, { passive: true });
       window.addEventListener("keydown", () => { initFoleyEngine(); }, { passive: true });
 
@@ -6411,13 +6615,16 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       function cancelPointer() { pointerMode = "none"; brushedPlotsThisStroke.clear(); }
       window.addEventListener("pointercancel", cancelPointer);
       window.addEventListener("blur", cancelPointer);
+      window.addEventListener("blur",cancelHandGather);
+      window.addEventListener("pagehide",cancelHandGather);
+      document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelHandGather();});
       window.addEventListener("pointerup", (e) => {
         if (!e.isPrimary || pointerMode === "none") return;
         const wasOrbitClick = (pointerMode === "orbit" && !dragMoved && e.button === 0);
         pointerMode = "none";
         brushedPlotsThisStroke.clear();
 
-        if (!wasOrbitClick || state.remotionOpen) return;
+        if (!wasOrbitClick || state.remotionOpen || cloudroot.transitioning()) return;
         // Handle Active 3D Engine Prefab Placement / Crafted Structure Placement / Bulldoze!
         if (state.pendingPlacement) {
           const mode = state.pendingPlacement;
@@ -6461,14 +6668,14 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
             const pz = Number(th[0].point.z.toFixed(2));
             if (mode.fromCraft) {
               const recipe = CRAFT_RECIPES.find(r=>r.id===mode.prefabId);
-              if (!recipe || state.gold<recipe.gold || state.wood<recipe.wood || state.ore<recipe.ore) {
+              const materials = {};
+              if (recipe?.wood) materials.wood=recipe.wood;
+              if (recipe?.ore) materials.ore=recipe.ore;
+              if (!recipe || !economy.trade(state,materials,-recipe.gold)) {
                 cancelCraft();
                 showToast("Insufficient materials", "workbench");
                 return;
               }
-              state.gold-=recipe.gold;
-              state.wood-=recipe.wood;
-              state.ore-=recipe.ore;
               cancelCraft();
             }
             const cid = "ent_" + Date.now() + "_" + Math.floor(Math.random() * 999);
@@ -6492,12 +6699,19 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
         }
 
         const hit = getHitAtClient(e.clientX, e.clientY);
+        if(handGather && hit?.node!==handGather.node)cancelHandGather();
         if (!hit) {
           // Accurate 3D Terrain Mesh Click-to-Move (works on Elevated Hill, Sakura Isle, Mountain Lookout & Meadows!)
-          const tHits = raycaster.intersectObjects(terrainWalkMeshes, false);
+          const groundHit = raycaster.intersectObjects(terrainWalkMeshes, false)[0];
+          // Only a real Cloudroot island/bridge hit can request its lift.
+          // Empty sky's virtual fallback plane must not trigger travel.
+          if (e.pointerType === "mouse" && !cloudroot.inside() && groundHit?.object.userData.cloudrootTerrain) {
+            cloudroot.approachFromHome();
+            return;
+          }
           let targetPt = null;
-          if (tHits.length > 0) {
-            targetPt = tHits[0].point;
+          if (groundHit) {
+            targetPt = groundHit.point;
           } else {
             const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.5);
             const pt = new THREE.Vector3();
@@ -6534,7 +6748,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       const TOOL_DESCRIPTIONS = {
         auto: "1 • Auto Brush ✨ — Smart farm plots, chop 3D trees for Wood & mine Crystal Ore!",
         hoe: "2 • Wooden Hoe — Till grassy plots or refund an installed Sprinkler (+30G)",
-        water: "3 • Watering Can — Water soil & immediately boost sprout growth stage",
+        water: "3 • Watering Can — Water dry soil once; crops finish growing while you explore",
         harvest: "4 • Harvest Basket — Gather ripe crops for your bag (I)",
         axe: "X • Steel Woodcutter Axe — Click any 3D tree (3 chops) to fell timber for +3 Oak Wood Logs!",
         pickaxe: "Z • Iron Mining Pickaxe — Strike glowing Sky Crystal boulders (2 hits) for +2 Crystal Ore!",
@@ -6591,7 +6805,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       };
       window.addEventListener("keydown", (e) => {
         if (e.target && e.target.tagName === "INPUT") return;
-        if (e.altKey || e.ctrlKey || e.metaKey || hasDialog()) return;
+        if (e.altKey || e.ctrlKey || e.metaKey || hasDialog() || cloudroot.transitioning()) return;
         if (e.repeat && !["KeyW","KeyA","KeyS","KeyD"].includes(e.code)) return;
         if (e.code === "KeyV" || e.code === "KeyI") {openVillage(e.code==="KeyI"?"bag":"stories");return;}
         if (e.code === "KeyH") { setZenHud(!document.body.classList.contains("zen-hud")); return; }
@@ -6620,10 +6834,11 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
 
       // Camera Presets (Both Sub-HUD Strip & Game Menu Fast-Travel Cards)
       const CAM_NAMES = {
+        trailhead:"Cloudroot lift",
         quarry: "Starfall Quarry", orchard: "Amber Orchard", bay: "Tidewatch Bay", atlas: "Map",
         iso: "Overview", farm: "5×5 Farm", cottage: "Cottage",
         pasture: "Windmill", mountain: "Mountain", uppersky: "Upper Sky",
-        sakura: "Sakura Isle", falls: "Falls & Pier"
+        sakura: "Sakura Isle", falls: "Falls & Ferry Pier"
       };
 
       function toggleWasdControlMode() {
@@ -6668,6 +6883,7 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       });
       function focusFarmer(){
         if (state.remotionOpen) return;
+        cloudroot.offerBoard(false);
         gsap.killTweensOf(camState);
         gsap.to(camState,{targetX:farmerObj.x,targetZ:farmerObj.z,targetY:getTerrainHeight(farmerObj.x,farmerObj.z)+.85,
           distance:8.6,...farmerView(),duration:.65,ease:"power2.inOut",onUpdate:updateCameraFromState});
@@ -6679,6 +6895,8 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       const camBtns = document.querySelectorAll(".cam-preset-btn");
       function flyToCameraPreset(camKey) {
         if (state.remotionOpen) return;
+        cloudroot.offerBoard(camKey==="trailhead");
+        if(cloudroot.inside()){focusFarmer();showToast("In Cloudroot: use the trail map or take the lift home.", "farmerWalk",true);return;}
         camBtns.forEach((b) => {
           if (b.dataset.cam === camKey) b.classList.add("active-tool");
           else b.classList.remove("active-tool");
@@ -6859,9 +7077,10 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
       // Escape / M Shortcut for Zen Exit, Modal Close, or Game Menu Toggle
       window.addEventListener("keydown", (e) => {
         if (e.target && e.target.tagName === "INPUT" && e.code!=="Escape") return;
-        if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || cloudroot.transitioning()) return;
         if (e.code === "Escape") {
           pendingPlots.length = 0;
+          if(cancelHandGather())return;
           if (mailFlight) { landMailFlight();return; }
           if (!byId("villageModal").classList.contains("hidden")) { closeModal("villageModal"); return; }
           if (!hasDialog() && state.engineOpen) { setEngineMode(false); return; }
@@ -7015,9 +7234,10 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
             btn.addEventListener("click", () => {
               if(state.claimedQuests[q.id] || q.progressFn()<q.target) return;
               ensureAudio();
+              const reward = q.rewardWood
+                ? {gold:q.rewardGold,item:"wood",quantity:q.rewardWood} : {gold:q.rewardGold};
+              if (!economy.creditWorld(state,reward)) return;
               state.claimedQuests[q.id] = true;
-              state.gold += q.rewardGold;
-              state.wood += q.rewardWood;
               playSfx("quest_claim");
               addCozyXp(q.rewardXp, `Completed: ${q.title}!`);
               showToast(`Quest Claimed: +${q.rewardGold}G!`, "questScroll");
@@ -7056,6 +7276,8 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
             ? "pixel-btn !bg-amber-300 hover:!bg-amber-200 w-full py-1.5 text-xs font-black text-amber-950"
             : "w-full py-1.5 rounded bg-amber-200/50 text-[11px] font-bold text-amber-800/70 cursor-not-allowed";
           btn.textContent = canAfford ? "🔨 Craft & Place on Island" : "Need More Wood / Crystal / Gold";
+          // Keep the recipe and its missing-material hint discoverable by Tab.
+          if (!canAfford) btn.setAttribute("aria-disabled", "true");
           if (canAfford) {
             btn.addEventListener("click", () => {
               ensureAudio();
@@ -7321,18 +7543,27 @@ export const SkyhavenArchipelagoTrailer: React.FC<{
   </script>
   <script src="scenery.js"></script>
   <script src="haven.js"></script>
+  <script src="handgather.js"></script>
+  <script src="resources.js"></script>
+  <script src="axegrip.js"></script>
+  <script src="farmerstride.js"></script>
   <script src="playtest.js"></script>
+  <script src="reserveart.js"></script>
+  <script src="reserve.js"></script>
   <script src="islands.js"></script>
   <script src="fishing.js"></script>
   <script src="economy.js"></script>
   <script src="ledger.js"></script>
   <script src="market.js"></script>
   <script src="villagers.js"></script>
+  <script src="npcdialogue.js"></script>
   <script src="cooperative.js"></script>
+  <script src="bramble.js"></script>
   <script src="wharfs.js"></script>
   <script src="interiors.js"></script>
   <script src="district.js"></script>
   <script src="travel.js"></script>
   <script src="cottage.js"></script>
+  <script src="quarry.js"></script>
 </body>
 </html>

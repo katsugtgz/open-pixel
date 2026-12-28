@@ -2,12 +2,13 @@ const { session } = require('./play');
 const assert = require('node:assert/strict');
 
 // Exercise persisted payloads, separate from the input-only campaign.
-session(async ({ page, act }) => {
+session(async ({ page, act, snapshot }) => {
   const legacy = await page.evaluate(() => {
     const data = getSerializableWorldPayload();
     data.version = '6.0.0';
     data.orderDone = true;
     data.gold = 177;
+    delete data.brambleBeds;
     delete data.village;
     delete data.trackedQuest;
     for (const p of data.field) delete p.growAt;
@@ -20,6 +21,11 @@ session(async ({ page, act }) => {
   };
   let s = await load(legacy);
   assert.equal(s.trackedQuest, null);
+  assert(s.brambleBeds.length===6 && s.brambleBeds.every(p=>p.status==='tilled'));
+  assert(await page.evaluate(()=>{
+    const data=getSerializableWorldPayload();data.brambleBeds[2]={...data.brambleBeds[2],status:'planted',cropType:'wheat',growAt:0};
+    try{validateExport(data);return false}catch{return true}
+  }));
   assert(s.orderDone && s.gold === 177 && s.village.delivered.includes(0));
   await act(['key', 'v']);
   await act(['click', '[data-page=orders]']);
@@ -57,8 +63,20 @@ session(async ({ page, act }) => {
   });
   assert(ok);
   await act(['camera', 'pasture']);
-  const after = await act(['hit', 'animal:0']);
-  const another = await act(['hit', 'animal:0']);
+  const hitSheep = async () => {
+    // Sheep wander behind trees; wait for the normal world ray to reach
+    // the same visible animal, then use the original trusted input.
+    const deadline = Date.now() + 12000;
+    let sheep;
+    do {
+      sheep = (await snapshot()).targets['animal:0'];
+      if (sheep?.click) return act(['hit', 'animal:0']);
+      await page.waitForTimeout(100);
+    } while (Date.now() < deadline);
+    assert.fail('Fluffy Sheep never became reachable: ' + JSON.stringify(sheep));
+  };
+  const after = await hitSheep();
+  const another = await hitSheep();
   assert(after.fedToday.includes('sheep'));
   assert.equal(another.gold, after.gold);
   const reloaded = await act(['reload']);

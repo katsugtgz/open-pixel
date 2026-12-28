@@ -16,6 +16,128 @@ function villageTexture(canvas) {
   tex.minFilter=tex.magFilter=THREE.NearestFilter;
   return tex;
 }
+// Original voiced syllable grains and breath, synthesized while letters appear.
+// No recorded audio, speech APIs, borrowed melodies or lookahead phrase.
+const npcSpeech=(()=>{
+  const voices={
+    // Warm, lilting trader · bright, fast cook · low, clipped smith.
+    mira:{pitch:292,cadence:[3,4,3,5,3,4],span:.075,gain:.138,breath:.20,color:1.0,
+      harmonics:[1,.51,.29,.28,.11,.11,.04],curve:[.98,1.11,.95,1.04,.89,1.07]},
+    pip:{pitch:441,cadence:[2,3,2,4,2,3],span:.052,gain:.122,breath:.14,color:1.27,
+      harmonics:[1,.31,.60,.20,.33,.075,.11],curve:[1.08,.89,1.15,.96,1.03,.85]},
+    flint:{pitch:151,cadence:[4,5,3,6,4,5],span:.086,gain:.151,breath:.30,color:.82,
+      harmonics:[1,.74,.54,.48,.21,.31,.16,.05],curve:[.93,1.01,.88,1.04,.81,.96]}
+  };
+  const mouth=[[540,1480],[730,1170],[390,1900],[610,1630],[460,1100],[680,1360]];
+  const waves=new WeakMap();
+  let current=null;
+  const letter=/[\p{L}\p{N}]/u;
+  function dispose(phrase){
+    phrase.bus?.disconnect();
+    if(current===phrase)current=null;
+  }
+  function finish(){
+    if(!current)return;
+    current.done=true;
+    if(!current.nodes.size)dispose(current);
+  }
+  function stop(){
+    const s=current;current=null;
+    if(!s)return;
+    s.done=true;
+    if(!s.nodes.size){dispose(s);return;}
+    const now=s.ctx.currentTime, cut=document.hidden||!state.soundOn||s.ctx.state!=='running';
+    if(cut)s.bus.disconnect();
+    else {
+      s.bus.gain.setValueAtTime(s.bus.gain.value,now);
+      s.bus.gain.linearRampToValueAtTime(0,now+.008);
+    }
+    for(const src of s.nodes)try{src.stop(now+(cut?0:.008));}catch{}
+  }
+  function play(id){
+    stop();
+    if(!Object.hasOwn(voices,id)||!state.soundOn||document.hidden)return;
+    const ctx=initFoleyEngine();
+    if(!ctx||!ctx.createPeriodicWave)return;
+    // First user click resumes Web Audio. The next visible syllable can sound,
+    // but a still-suspended context must never queue the skipped ones.
+    current={ctx,voice:voices[id],nodes:new Set(),bus:null,beat:0,left:0,pause:0,clause:0,done:false};
+  }
+  function syllable(s, char, still){
+    const {voice:v,ctx}=s, i=s.beat++, j=(i+s.clause+(char.codePointAt(0)%3))%mouth.length;
+    const [f1,f2]=mouth[j], skew=v.curve[(i+s.clause)%v.curve.length];
+    const duration=still ? .145 : v.span*(.85+(i%4)*.09);
+    const hz=v.pitch*skew;
+    const t=ctx.currentTime+.003, end=t+duration;
+    s.bus??=ctx.createGain();
+    if(!s.nodes.size && !s.connected){s.bus.gain.value=v.gain;s.bus.connect(foleyMaster);s.connected=true;}
+    let wave=waves.get(v);
+    if(!wave){
+      const imag=Float32Array.from([0,...v.harmonics]);
+      wave=ctx.createPeriodicWave(new Float32Array(imag.length),imag);
+      waves.set(v,wave);
+    }
+    const carrier=ctx.createOscillator(), air=ctx.createBufferSource();
+    carrier.setPeriodicWave(wave);
+    carrier.frequency.setValueAtTime(hz*(i%3===1?.94:1.04),t);
+    carrier.frequency.exponentialRampToValueAtTime(hz*(j%2===0?1.10:.91),t+duration*.39);
+    carrier.frequency.exponentialRampToValueAtTime(hz*(j%2===0?.94:.83),end);
+    air.buffer=foleyNoiseBuf;
+    const tone=ctx.createGain(), airGain=ctx.createGain();
+    tone.gain.setValueAtTime(0,t);
+    tone.gain.linearRampToValueAtTime(.87,t+.008);
+    if(still){
+      // A brief two-lobed utterance for instant/reduced-motion text. It has
+      // one start and no pending syllable timer.
+      tone.gain.linearRampToValueAtTime(.16,t+.061);
+      tone.gain.linearRampToValueAtTime(.74,t+.088);
+    } else tone.gain.linearRampToValueAtTime(.64,t+duration*.46);
+    tone.gain.exponentialRampToValueAtTime(.001,end);
+    const breathEnd=t+Math.min(.055,duration*.69);
+    airGain.gain.setValueAtTime(0,t);
+    airGain.gain.linearRampToValueAtTime(v.breath*(j%2?.65:1),t+.004);
+    airGain.gain.exponentialRampToValueAtTime(.001,breathEnd);
+    const channels=[];
+    function color(source,into,type,hz0,q,level,hz1=hz0){
+      const filter=ctx.createBiquadFilter(), mix=ctx.createGain();
+      filter.type=type;filter.Q.value=q;mix.gain.value=level;
+      filter.frequency.setValueAtTime(hz0,t);
+      if(hz1!==hz0)filter.frequency.exponentialRampToValueAtTime(hz1,end);
+      source.connect(filter).connect(mix).connect(into);
+      channels.push(filter,mix);
+    }
+    color(carrier,tone,'lowpass',690*v.color,.52,.59);
+    color(carrier,tone,'bandpass',f1*v.color,1.8,.49,f1*v.color*(j%2?.88:1.14));
+    color(carrier,tone,'bandpass',f2*v.color,2.4,.35,f2*v.color*(j%2?1.10:.89));
+    color(air,airGain,'bandpass',(860+210*j)*v.color,1.6,1);
+    tone.connect(s.bus);airGain.connect(s.bus);
+    for(const src of [carrier,air]){
+      s.nodes.add(src);
+      src.onended=()=>{
+        src.disconnect();s.nodes.delete(src);
+        if(!s.nodes.has(carrier)&&!s.nodes.has(air)){
+          for(const node of [...channels,tone,airGain])node.disconnect();
+        }
+        if(s.done&&!s.nodes.size)dispose(s);
+      };
+    }
+    carrier.start(t);carrier.stop(end+.003);
+    air.start(t,(i*.127+j*.37)%1.7,breathEnd-t+.003);
+  }
+  function glyph(char,still=false){
+    const s=current;
+    if(!s||s.done||!state.soundOn||document.hidden)return;
+    if(/[,.!?:;]/.test(char)){s.left=0;s.pause=char===','?2:3;s.clause++;return;}
+    if(!letter.test(char))return;
+    if(s.pause>0){s.pause--;return;}
+    if(s.left>0){s.left--;return;}
+    if(s.ctx.state!=='running')return;
+    s.left=s.voice.cadence[s.beat%s.voice.cadence.length]-1;
+    syllable(s,char,still);
+  }
+  return {play,glyph,finish,stop};
+})();
+
 // Small world-space speech markers are part of the same clickable hitbox.
 function chatMarker() {
   const canvas=document.createElement('canvas');
@@ -71,12 +193,17 @@ function buildMarket() {
   for(const [cx,cz,y,r] of [[x,z,.5,1.12],[23.85,-2,.5,1.55],[fx,fz,.75,.82]]) {
     for(const side of [-1,1]){
       const px=cx+side*r;
-      blooms.push([px,y+.2,cz+.39,.41,.4,.43,0xb0523c],
-        [px,y+.4,cz+.39,.48,.1,.48,0xff9764]);
+      // Leave Flint's speaking position clear after the first letter. The
+      // flowers stay at the forge, just behind its left corner instead of
+      // intersecting the smith's billboard as the camera pitches overhead.
+      const bloomX = cx===fx && side<0 ? px-.72 : px;
+      const bloomZ = cx===fx && side<0 ? cz-.12 : cz+.39;
+      blooms.push([bloomX,y+.2,bloomZ,.41,.4,.43,0xb0523c],
+        [bloomX,y+.4,bloomZ,.48,.1,.48,0xff9764]);
       for(let i=-1;i<=1;i++){
         const h=y+.65+.15*Math.cos(i*3);
-        blooms.push([px+.13*i,h-.12,cz+.39,.16,.21,.17,0x29805a],
-          [px+.14*i,h+.02,cz+.39,.18,.18,.18,[0xff6e8e,0xffeb89,0xf76042][i+1]]);
+        blooms.push([bloomX+.13*i,h-.12,bloomZ,.16,.21,.17,0x29805a],
+          [bloomX+.14*i,h+.02,bloomZ,.18,.18,.18,[0xff6e8e,0xffeb89,0xf76042][i+1]]);
       }
       festival.push([px,y+1.95,cz,.07,3.9,.07,cocoa],
         [px,y+3.94,cz,.18,.17,.18,gold],[px,y+3.36,cz,.44,.52,.44,0xff6950],
@@ -162,9 +289,9 @@ function initVillagers() {
     SPRITE_TEX[id]=SPRITE_TEX[id+'Idle'];
     villagePortraits[id]=ASSETS[id+'Idle'];
     const {group,sprite,mat}=makeFootBillboard(id,1.57,1.57);
-    // Mid-body sprite origin stops the countertop occluding Mira's face
-    // when the player zooms into the overhead farm view.
-    if(id==='mira') {
+    // A mid-body depth anchor keeps an overhead view from drawing terrain
+    // or the workstation through the actor. Never disable depth testing.
+    if(id==='mira' || id==='flint') {
       sprite.position.y=.81;
       sprite.center.y=.5;
     }

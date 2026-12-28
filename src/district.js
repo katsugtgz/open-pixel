@@ -59,11 +59,11 @@ const district = (() => {
   }
   function enter(kind, options, action) {
     dispose();
-    const indoor=['cottage','forge','studio'].includes(kind);
+    const indoor=['cottage','forge','studio','drift'].includes(kind);
     const world=new THREE.Scene(), view=new THREE.OrthographicCamera(-8,8,5,-5,.1,100);
     const root=new THREE.Group(), materials=new Set(),geometries=new Set(),ticks=[],targets=[];
     const cache=new Map(),cube=new THREE.BoxGeometry();
-    const a=active={kind,indoor,world,view,root,materials,geometries,targets,ticks,action,
+    const a=active={kind,indoor,brambleYard:kind==='yard'&&!options.copper,world,view,root,materials,geometries,targets,ticks,action,
       yaw:indoor?.16:.11,zoom:1,time:0,focus:0,pulse:0,first:true};
     document.body.classList.add('away');
     world.background=new THREE.Color(indoor?(kind==='forge'?0x302339:0x263540):options.copper?0xffbe89:0x8dddef);
@@ -117,18 +117,20 @@ const district = (() => {
     }
     const kit={root,box,cyl,group,sprite,animate,target,shadow};
     const {copper,gift,picked}=options;
-    if(indoor) buildInterior(kit,kind,gift);
+    if(kind==='drift') quarryRoom.buildScene(kit);
+    else if(indoor) buildInterior(kit,kind,gift);
     else buildWharf(kit,copper,kind==='lookout',gift,picked);
     if (kind==='yard') {
       target('door',0,1.04,-2.68,2.4,2.3,1);
-      target('gather',-3.6,.6,-2,3.1,1.5,1.85);
+      if(copper)target('gather',-3.6,.6,-2,3.1,1.5,1.85);
+      else target('gather',-5.58,.45,-.95,.84,.9,.78);
       target('trail',5,.78,-1.4,1.4,1.9,1);
       target('exit',0,.08,3.46,2.1,.5,1.5);
     } else if(kind==='lookout'){
       target('talk',3.92,1,-1,1.7,2.5,1.6);
       target('exit',-5.2,.12,.45,1.45,.7,2.1);
     }
-    if(kind!=='cottage' && kind!=='lookout'){
+    if(kind!=='cottage' && kind!=='lookout' && kind!=='drift'){
       const id=indoor?(copper?'sol':'nell'):(copper?'pip':'mira');
       const x=indoor?0:3.52, z=indoor?-1.73:-1.6;
       const npc=sprite(id+'Idle',x,.055,z,1.83);
@@ -153,7 +155,42 @@ const district = (() => {
     const actor=group(0,0,0);
     a.actor=actor;
     actor.userData.dynamic=true;
-    a.body=sprite('farmerIdle',0,.05,0,1.71,actor);
+    if (kind==='cottage' || kind==='drift' || kind==='yard') {
+      // A camera-facing Sprite puts the hat at the same camera depth as the
+      // boots. At this downward angle, a barrel behind the player can then
+      // cover the face. An upright, foot-anchored cutout has actual height;
+      // normal depth testing still lets nearer furniture obscure it.
+      const card=new THREE.PlaneGeometry(1,1).translate(0,.475,0);
+      a.body=put(new THREE.Mesh(card,new THREE.MeshBasicMaterial({
+        map:SPRITE_TEX.farmerIdle,alphaTest:.36,transparent:false
+      })),0,.05,0,actor);
+      a.cameraForward=v3();
+    } else {
+      a.body=sprite('farmerIdle',0,.05,0,1.71,actor);
+    }
+    if(kind==='yard'&&!copper){
+      // Hand toss, water arc and basket lift use the same tool sprites as home.
+      const tool=sprite('seed',0,0,0,.49);tool.userData.dynamic=true;
+      tool.visible=false;
+      const grains=Array.from({length:4},()=>{const grain=box(0,0,0,.065,.075,.065,0xffe7a0);grain.userData.dynamic=true;grain.visible=false;return grain});
+      animate((t,dt,pulse,name)=>{
+        const match=/^(seed|water|harvest):([0-5])$/.exec(name||'');
+        const elapsed=1.25-pulse;
+        tool.visible=!!match&&pulse>0&&elapsed<.76;
+        if(!tool.visible){for(const grain of grains)grain.visible=false;return;}
+        const [tx,tz]=brambleGarden.pos(+match[2]),u=Math.max(0,Math.min(1,elapsed/.56));
+        const sx=actor.position.x+.28,sz=actor.position.z+.10;
+        tool.material.map=match[1]==='seed' ? seedSackArt(a.actionCrop) : SPRITE_TEX[match[1]==='water'?'watercan':'basket'];
+        tool.position.set(sx+(tx-sx)*u,.8+Math.sin(Math.PI*u)*.52-u*.58,sz+(tz-sz)*u);
+        tool.material.rotation=-.4*Math.sin(Math.PI*u);
+        a.body.position.y-=.17*Math.sin(Math.PI*u);
+        for(const [i,grain] of grains.entries()){
+          const v=(elapsed-.12-.047*i)/.40;
+          grain.visible=match[1]==='seed' && v>0 && v<1;
+          if(grain.visible)grain.position.set(sx+(tx-sx)*v+(i-1.5)*.07*v,.78+Math.sin(Math.PI*v)*.44-v*.59,sz+(tz-sz)*v);
+        }
+      });
+    }
     shadow(0,0,.46,actor);
     const ring=new THREE.Mesh(new THREE.RingGeometry(.19,.24,20),new THREE.MeshBasicMaterial({color:0xfff1a5,side:THREE.DoubleSide}));
     ring.rotation.x=-Math.PI/2;
@@ -169,7 +206,8 @@ const district = (() => {
     actor.position.set(x,0,z);
     body.material.map=orientedArt(moving?'farmerWalk':'farmerIdle',facing<0);
     body.position.y=.045+(moving?.12*Math.abs(Math.sin(11*t)):.014*Math.sin(3*t));
-    body.material.rotation=moving?.055*Math.sin(11*t):0;
+    const roll=moving?.055*Math.sin(11*t):0;
+    if(body.isSprite)body.material.rotation=roll;
     ring.visible=!!goal;
     if(goal)ring.position.set(goal[0],.067,goal[1]);
     for(const fn of a.ticks)fn(t,dt,a.pulse,a.actionName);
@@ -179,7 +217,10 @@ const district = (() => {
     view.left=-half;view.right=half;view.top=half/ratio;view.bottom=-view.top;
     view.updateProjectionMatrix();
     const follow=Math.max(0,6.8-half);
-    const aim=THREE.MathUtils.clamp(x*.87,-follow-.35,follow+.35);
+    // On a portrait screen the dock and six beds sit on opposite sides of the view.
+    // Lead left from the wharf entrance; walking to another target eases back to actor follow.
+    const bedLead=a.brambleYard ? 1.5*THREE.MathUtils.clamp((.85-ratio)/.25,0,1)*Math.max(0,1-Math.abs(x)/4) : 0;
+    const aim=THREE.MathUtils.clamp(x*.87-bedLead,-follow-.35,follow+.35);
     const amount=a.first?1:1-Math.exp(-5*dt);
     a.focus+=(aim-a.focus)*amount;
     a.first=false;
@@ -188,6 +229,12 @@ const district = (() => {
     view.position.set(a.focus+16*Math.sin(a.yaw),height+11.45,back+16*Math.cos(a.yaw));
     view.lookAt(a.focus,height,back);
     view.updateMatrixWorld();
+    if(a.cameraForward){
+      const dir=view.getWorldDirection(a.cameraForward);
+      body.rotation.set(0,Math.atan2(-dir.x,-dir.z),roll,'YXZ');
+      // Keep the pixel art's displayed height unchanged as the camera pitches.
+      body.scale.set(1.71,1.71/Math.max(.01,Math.hypot(dir.x,dir.z)),1);
+    }
     renderer.render(a.world,view);
   }
   function pick(px,py) {
@@ -235,7 +282,7 @@ const district = (() => {
     const x=Math.round((v.x+1)*innerWidth/2),y=Math.round((1-v.y)*innerHeight/2);
     return {x,y,visible:!!document.elementFromPoint(x,y)?.classList.contains('roomView') && pick(x,y).id===id};
   }
-  return {enter,step,bind,project,dispose,react(actionName){if(active){active.pulse=1.25;active.actionName=actionName;}},
+  return {enter,step,bind,project,dispose,react(actionName,cropKey){if(active){active.pulse=1.25;active.actionName=actionName;active.actionCrop=cropKey;}},
     get current(){return active;}};
 })();
 

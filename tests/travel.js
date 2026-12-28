@@ -59,7 +59,7 @@ session(async ({ page, act, shot }) => {
   assert.equal(planted.field[20].cropType,'popberry');
   await key('3');
   await act(['hit','plot:20']);
-  await act(['hit','plot:20']);
+  await act(['wait-ripe',20]);
   await key('4');
   const harvest = await act(['hit','plot:20']);
   assert.equal(harvest.village.bag.popberry,3);

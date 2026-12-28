@@ -5,9 +5,17 @@
 ## First letter
 
 1. Press **V** for Village, choose Mira under Stories and select **Plant carrots**. The camera flies to the farm with seeds equipped.
-2. Click an empty plot. Press **3** and water twice. Press **4** and click the ripe carrot. You can also use **1** for Auto, drag across a row, or let crops grow while you explore.
+2. Click an empty plot. Press **3** and water once, then explore or pin **Village → Farm → Harvest clock** and wait for it to ripen. Press **4** and click the ripe carrot. You can also use **1** for Auto, drag across a row, or let crops grow while you explore.
 3. Press **V**, choose Mira and **Deliver**. The carrot leaves your bag. You earn gold, a letter and flowers at the stalls. Save your next two carrots for Pip’s juice.
 4. Visit Pip in Amber Orchard and Flint in Starfall Quarry. You can also send goods through Stories from anywhere. Six letters reopen the Skywhale mail routes. All nine letters unlock the full set of friendship rewards.
+
+## Starfall Quarry
+
+Follow the sleepers from the bridge to the timber headframe marked **MINE**. Click or tap the entrance, or stand near it in Farmer mode and press **E** (or **Space**). Inside, tap the sample seam to hear the hammer or read the shift board to check the actual remaining outdoor boulders. Walk with arrows/WASD, tap the lit threshold, choose **Return to quarry**, or press **Esc**. Inspection costs nothing and gives no ore: mine the four outdoor boulders as before. The Moonstone and Flint's letters stay outside; this is not a ferry to Copperwick.
+
+## Talking to neighbours
+
+Tap Mira, Pip or Flint in the world to speak to that person. Track or deliver their current letter, or ask to visit their own stall, kitchen or forge. Escape or **Say goodbye** returns to the field. The short voice sounds use the game's sound setting; the full text is always visible. For the entire village directory, press **V** or use **Village**.
 
 ## Village
 
@@ -21,7 +29,7 @@
 | Travel | Take the ferry to Bramblebank and Copperwick. The ferry home is free. |
 | Farm | Enter the cottage, pin your harvest clock, track five professions and buy permanent upgrades with gold and materials. Larger bags, double front-row harvests, faster crafting and daily bread reward village progress. |
 
-Energy regenerates by one point every 12 seconds. Rest at the campfire once per day for up to 30, eat, or choose **Next day** for a full refill. A dry crop grows a stage in 90 seconds, a watered one in 45. Watering also advances a stage immediately. Timers continue while the game is closed. Days advance manually. Each morning renews trees, mines, mushrooms, honey, orders and exploration rewards.
+Energy regenerates by one point every 12 seconds. Rest at the campfire once per day for up to 30, eat, or choose **Next day** for a full refill. A dry crop grows a stage in 90 seconds, a watered one in 45. Watering dry soil helps a sprout along, but the last stage needs time. Wet beds do not consume more water actions, energy or XP. A newly watered Pop Berry normally ripens in about 45 seconds. **Next day** still advances the entire farm and replaces the daily orders. Timers continue while the game is closed. Days advance manually. Each morning renews trees, mines, mushrooms, honey, orders and exploration rewards.
 
 Open **Camera → Map** to visit the islands. Click a tree three times or a crystal twice. Let the farmer reach it first. Collect all three treasures on the same day for 135G and two crystals. Open **Quests → Craft** for placeable structures. Materials are charged on placement. Canceling is free.
 
@@ -31,7 +39,7 @@ Each season lasts seven farm days. Blossom favors Pop Berry on row 2, Suncrest f
 
 **Trade** and **Farm** share one free refill each day. **Fill pouch** tops up the featured seed to two. Choose **Plant** to equip it. The belt shows your remaining seeds, then the gold price. The pouch is used before gold. Select a seed and tap up to six empty plots in quick succession, or drag across a row. Opening a dialog or walking away clears waiting taps.
 
-Under **Farm**, pin the harvest clock to see ripe plots and the next harvest. Tap the clock for a breakdown by crop and the next energy gain. On the ferry or inside the cottage the pinned clock names the next crop. When crops ripen during the visit, it turns green and shows the latest one plus a count of the others. Tap **Back to field** to frame the garden. The ferry remembers the room you left. Times assume no further watering. Hovering a plot shows the next growth stage. You can also use the star in **Trade** and **Make** to keep a list of favorites on this device.
+Under **Farm**, pin the harvest clock to see ripe plots and the next harvest. Tap the clock for a breakdown by crop and the next energy gain. On the ferry or inside the cottage the pinned clock names the next crop. When crops ripen during the visit, it turns green and shows the latest one plus a count of the others. Tap **Back to field** to frame the garden. The ferry remembers the room you left. Times assume no further watering. Hovering a planted plot shows wet/dry soil and the expected time to harvest. You can also use the star in **Trade** and **Make** to keep a list of favorites on this device.
 
 ## Controls
 
@@ -53,7 +61,7 @@ Under **Farm**, pin the harvest clock to see ripe plots and the next harvest. Ta
 
 ## Moving a save
 
-Progress autosaves to browser local storage with a delayed IndexedDB backup. **Menu → Studios → Island builder** can export a JSON world. Export before moving the file, changing browser origins or clearing storage. Import replaces the active farm and reloads the page. Skyhaven 6 saves retain their field, currency, guild progress and completed daily delivery. New village systems start fresh. Farm reset keeps interface preferences and crest slots.
+Progress autosaves to browser local storage with a delayed IndexedDB backup. **Menu → Studios → Island builder** can export a JSON world. Downloaded `file://` pages have browser-dependent storage and may lose it even at the same file path. Use a stable HTTP(S) URL for regular play, and export before moving the file, changing browser origins or clearing storage. Import replaces the active farm and reloads the page. Skyhaven 6 saves retain their field, currency, guild progress and completed daily delivery. New village systems start fresh. Farm reset keeps interface preferences and crest slots.
 
 ## The first vintage
 
@@ -97,4 +105,14 @@ Choose **Track** beside a Guild quest, story letter, daily order or the vintage 
 
 ## Visiting a friend
 
-On a private LAN host, join the same Co-op room. The owner turns on **Allow garden invitations** and chooses **Invite** beside a connected farmer. The guest selects **Visit** and taps a blue bed to water one dry growing crop. This advances one stage for free, with no XP. Harvest and inventory stay with the owner. Each invitation allows one watering. Choose **Revoke** to close the view. After a connection loss, invite again. Public and offline solo games do not offer LAN visits.
+On a private LAN host, join the same Co-op room. The owner turns on **Allow garden invitations** and chooses **Invite** beside a connected farmer. The guest selects **Visit** and taps a blue bed to water one dry growing crop. This gives the same one-time dry-bed boost for free, with no XP. The last stage still takes time. Harvest and inventory stay with the owner. Each invitation allows one watering. Choose **Revoke** to close the view. After a connection loss, invite again. Public and offline solo games do not offer LAN visits.
+
+## Chopping, mining and repeatable materials
+
+At the node, the hit pips and label show what remains. Use Auto or the matching tool: Axe for three tree hits, Pickaxe for two vein hits. Unfinished hits stay marked. A stump regrows in 75 real seconds, a depleted vein in 90, a local beehive in 90 and a picked world mushroom in 60. The remaining time is shown on hover, tap or nearby interaction and still elapses when you leave the game. Sleeping advances the farm day but cannot skip those clocks. Daily chests, relics, visitors' harvests and quests keep their own rules.
+
+### The ferry pier and Bramblebank beds
+
+At **Falls & Ferry Pier**, tap the FERRY sign beside (not on) the fishing rod. Choose **Bramblebank** or **Copperwick**. Both rides are free, without a ticket or story requirement. **Home** returns you to the homestead. Only the lookout trails require the first story letter; the Travel page and return ticket still work.
+
+Bramblebank’s six prepared beds are personal to your save. Pick a seed and tap a bed: watch the farmer approach and scatter seeds. In Auto, a second visit waters a dry sprout and a ripe crop can be picked. Watering an already-wet crop does not accelerate it or spend energy. For precise actions, choose Plant, Water or Harvest; **Choose a bed** provides a keyboard-friendly alternative to tapping the ground. Use the bed’s countdown, explore, and return: crops use the home growth clock, seed supply, energy, bag and overflow chest. **Mira’s daily basket** still grants its separate once-a-day forage; neither it nor Copperwick’s hives are seed beds. LAN guests still help only on the 25 homestead plots.

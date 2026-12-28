@@ -41,7 +41,7 @@ session(async ({page, act, dir}) => {
   await act(['hit','plot:20']);
   await act(['key','3']);
   await act(['hit','plot:20']);
-  await act(['hit','plot:20']);
+  await act(['wait-ripe',20]);
   await act(['key','4']);
   await act(['hit','plot:20']);
   await act(['camera','iso']);
@@ -51,7 +51,7 @@ session(async ({page, act, dir}) => {
   await act(['hit','ore:0']);
   const samples = await page.evaluate(()=>window.timeline);
   fs.writeFileSync(path.join(dir,'timing.json'), JSON.stringify(samples,null,2));
-  const expected = ['seed','water','water','harvest','chop','mine'];
+  const expected = ['seed','water','harvest','chop','mine'];
   assert.equal(samples.length,expected.length);
   const results = samples.map(({walkMs,poses,cues,idleMs},i)=>{
     const impacts = cues.filter(c=>c.type===expected[i]);

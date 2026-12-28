@@ -3,10 +3,39 @@ const {session}=require('./play');
 session(async({act,page,shot})=>{
   const click=selector=>act(['click',selector]);
   const key=k=>act(['key',k]);
+  const toggleDuringRefresh=async(id,open)=>{
+    await page.evaluate(id=>{
+      window.__ledgerRefresh={trusted:false,changes:0};
+      // Arm against the current live book only on a trusted click: a market
+      // refresh between preparing the input and clicking can replace the summary.
+      const onClick=e=>{
+        const book=byId(id),summary=e.target.closest?.('#'+id+' summary');
+        if(!e.isTrusted||!summary||summary!==book?.querySelector('summary'))return;
+        document.removeEventListener('click',onClick,true);
+        window.__ledgerRefresh.trusted=true;
+        // After native default changes .open, reproduce the same market refresh
+        // as energy recovery before the queued toggle task can persist it.
+        new MutationObserver((_,observer)=>{
+          observer.disconnect();
+          const intended=book.open;
+          renderMarket(byId('marketNote').textContent,true);
+          Object.assign(window.__ledgerRefresh,{changes:1,intended,replaced:!book.isConnected});
+        }).observe(book,{attributes:true,attributeFilter:['open']});
+      };
+      document.addEventListener('click',onClick,true);
+    },id);
+    // A natural energy tick can replace the summary after arming, before input.
+    await page.evaluate(()=>renderMarket(byId('marketNote').textContent,true));
+    const after=await click('#'+id+' summary');
+    assert.deepEqual(await page.evaluate(()=>window.__ledgerRefresh),
+      {trusted:true,changes:1,intended:open,replaced:true});
+    assert.equal(await page.locator('#'+id).evaluate(book=>book.open),open,'Native ledger intent survives market refresh');
+    return after;
+  };
   const trade=async()=>{
     await key('v');
     await click('[data-page=trade]');
-    if (!await page.isVisible('#quoteKey')) await click('#freightBook summary');
+    if (!await page.isVisible('#quoteKey')) await toggleDuringRefresh('freightBook',true);
   };
   await key('v');
   await click('[data-page=travel]');
@@ -14,6 +43,8 @@ session(async({act,page,shot})=>{
   await click('#visitGather');
   await click('#visitHome');
   await trade();
+  await toggleDuringRefresh('freightBook',false);
+  await toggleDuringRefresh('freightBook',true);
   const before=await act(['choose','#quoteKey','popberry']);
   assert.equal(await page.locator('.quote').count(),1);
   const ship='[data-action=ship][data-key=copper]';
@@ -34,11 +65,15 @@ session(async({act,page,shot})=>{
   assert(await page.isEnabled(ship));
   await act(['choose','#quoteKey','wine']);
   assert.match(await page.innerText('#quoteHistory'),/115G/);
+  await toggleDuringRefresh('freightBook',false);
+  await toggleDuringRefresh('freightBook',true);
+  assert.equal(await page.inputValue('#quoteKey'),'wine');
+  assert.match(await page.innerText('#quoteHistory'),/115G/);
   const fits=()=>page.evaluate(()=>byId('marketContent').scrollWidth<=byId('marketContent').clientWidth);
   assert(await fits());
   await shot('freight');
   await click('[data-page=make]');
-  const preview=await click('#winePlan summary');
+  const preview=await toggleDuringRefresh('winePlan',true);
   assert.equal(preview.gold,after.gold);
   assert.equal(preview.village.bag.popberry,1);
   assert.deepEqual(preview.village.jobs,[]);
